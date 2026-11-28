@@ -1,9 +1,8 @@
 // Checks built JavaScript and CSS against the initial-load budget in docs/DESIGN.md.
 //
-// In Phase 1 nothing heavy exists yet, so this counts every script and stylesheet the build
-// emits: the shell, both app screens and both catalogs. That is more than any one page load
-// fetches, so passing here means every first load is inside the budget. When 3D arrives its
-// chunks load on demand and must be left out of this count by name.
+// This counts every script and stylesheet the build emits except the 3D view: the shell, every
+// app screen, the catalogs and the premade layouts. That is more than any one page load
+// fetches, so passing here means every first load is inside the budget.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
@@ -19,8 +18,29 @@ try {
   process.exit(1)
 }
 
-const rows = files
-  .map((file) => [gzipSync(readFileSync(join(dir, file))).length, file])
+// The 3D view is fetched on demand the first time it is opened, so it is not part of any
+// first load. Its chunks are told apart by what they contain, and it is an error for any
+// page's HTML to ask for one up front.
+const sizes = files.map((file) => {
+  const bytes = readFileSync(join(dir, file))
+  return { file, size: gzipSync(bytes).length, lazy: bytes.includes('WebGLRenderer') }
+})
+const lazy = sizes.filter((f) => f.lazy)
+const html = readdirSync('apps/web/.output/public', { recursive: true })
+  .filter((f) => String(f).endsWith('.html'))
+  .map((f) => readFileSync(join('apps/web/.output/public', String(f)), 'utf8'))
+for (const { file } of lazy) {
+  if (html.some((page) => page.includes(file))) {
+    console.error(`${file} holds the 3D code but a page loads it up front.`)
+    process.exit(1)
+  }
+}
+const lazyTotal = lazy.reduce((sum, f) => sum + f.size, 0) / 1024
+console.log(`${lazyTotal.toFixed(1).padStart(7)} KB  3D view, loaded on demand (not counted)`)
+
+const rows = sizes
+  .filter((f) => !f.lazy)
+  .map((f) => [f.size, f.file])
   .sort((a, b) => b[0] - a[0])
 const total = rows.reduce((sum, [size]) => sum + size, 0) / 1024
 

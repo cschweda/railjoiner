@@ -99,3 +99,54 @@ test('a turnout set against the train derails it, and gaps leave track dead', as
   await expect(page.locator('[data-test^="route-"]')).toHaveText('set diverging')
   expect(onSpur?.item).toBeTruthy()
 })
+
+test('the 3D views load on demand and follow the train', async ({ page }) => {
+  const requested: string[] = []
+  page.on('request', (r) => requested.push(r.url()))
+  await openPremade(page, /^basic oval/, 'atlas-c80')
+  await page.getByRole('link', { name: 'run', exact: true }).click()
+  await expect(page.locator('.rn-loco')).toBeVisible()
+  const before = requested.length
+  const scene = () =>
+    page.evaluate(() =>
+      (
+        window as never as {
+          __railjoinerRun: {
+            scene(): { triangles: number; vehicles: number; mode: string; camera: number[] } | null
+          }
+        }
+      ).__railjoinerRun.scene(),
+    )
+  expect(await scene()).toBeNull()
+
+  // Choosing a 3D view fetches its code, then draws the track and the train.
+  await page.getByRole('button', { name: 'trackside' }).click()
+  await expect(page.locator('.rn canvas')).toBeVisible()
+  expect(requested.length).toBeGreaterThan(before)
+  const trackside = await scene()
+  expect(trackside?.mode).toBe('trackside')
+  expect(trackside?.triangles).toBeGreaterThan(500)
+  expect(trackside?.vehicles).toBe(5)
+
+  // The camera buttons move it.
+  await page.getByRole('button', { name: 'turn left' }).click()
+  expect((await scene())?.camera).not.toEqual(trackside?.camera)
+
+  // In the cab the camera rides with the locomotive.
+  await page.getByRole('button', { name: 'cab', exact: true }).click()
+  const parked = await scene()
+  expect(parked?.mode).toBe('cab')
+  await page.locator('#throttle').fill('60')
+  await advance(page, 5)
+  const moving = await scene()
+  expect(moving?.camera).not.toEqual(parked?.camera)
+  await expect(page.locator('.rn')).toHaveAttribute(
+    'aria-label',
+    /view ahead from the locomotive cab/,
+  )
+
+  // Back to the plan: the 2D view returns.
+  await page.getByRole('button', { name: 'plan', exact: true }).click()
+  await expect(page.locator('.rn-loco')).toBeVisible()
+  await expect(page.locator('.rn canvas')).toHaveCount(0)
+})

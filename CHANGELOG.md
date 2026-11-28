@@ -7,6 +7,7 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 ### Added
 
 - **Phase 1: the 2D track editor.** Lay sectional track piece by piece with a ghost preview, by mouse, touch or keyboard alone; drag with snapping; rotate, nudge and delete; pan and zoom; undo and redo.
+- **Phase 5: 3D and the cab view.** Overhead, trackside and cab cameras on the run screen, with roadbed, rails and ties generated from the plan. The 3D code is fetched only when a 3D view is chosen.
 - **Phase 4: run mode in 2D.** A per-rail DC electrical model (feeders, gaps, blocks, shorts, power-routing turnouts), train physics at a fixed step, wiring controls on the plan, and a run view with a throttle, direction switch, readouts and turnout control.
 - **Phase 3, in part: benchwork and the first premade layouts.** Seven benchwork styles with tips; a frame laid out under a rectangle, L or U tabletop; a cut list packed into 8 ft boards with sheets and hardware; top and side views with a reach overlay and a fit check; and a layout library with 10 of the planned 22 premade layouts (16 files across Atlas and Kato) that open as your own copy.
 - Bumpers, as a piece type and in both catalogs. The Atlas #4 turnouts are now verified.
@@ -20,7 +21,7 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 - CI: formatting, lint, type checks, unit tests, build, bundle budget, axe-core on every screen in both themes, and a keyboard-only walkthrough.
 - `netlify.toml` for static hosting.
 - Plausible analytics (cookieless, no personal data) on the production site only.
-- Design document (`docs/DESIGN.md`, draft 11): goals, stack, storage, the layout document, catalogs and buying, premade layouts, benchwork, terrain, run mode, accessibility, phases and decisions.
+- Design document (`docs/DESIGN.md`, draft 12): goals, stack, storage, the layout document, catalogs and buying, premade layouts, benchwork, terrain, run mode, accessibility, phases and decisions.
 - Benchwork guide (`docs/BENCHWORK.md`): eight benchwork styles with measurements.
 - UI direction (`docs/UI.md`): the "Line diagram" look, tokens, contrast, focus and the Nuxt UI mapping.
 - Kickoff prompt for Phase 1 (`docs/KICKOFF_PROMPT.md`).
@@ -30,6 +31,7 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 
 ### Changed
 
+- Nuxt's prefetch hints are off, so on-demand code and data are fetched only when asked for.
 - Draft 11 of the design: the electrical model and run mode as built.
 - Draft 9 of the design: how the frame and cut list are worked out, and how premade layouts are generated and checked.
 - Draft 8 of the design: how flex is fitted, heights and grades, limits, and bounds on untrusted layout files.

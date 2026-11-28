@@ -1,6 +1,6 @@
 # Railjoiner: design document
 
-railjoiner.com. Draft 11, 2026-11-28.
+railjoiner.com. Draft 12, 2026-11-28.
 
 **Precedence:** this document wins over `docs/UI.md`, and `docs/UI.md` wins over the mockups in `ui/`. Color and type tokens live only in `docs/UI.md`.
 
@@ -84,7 +84,8 @@ Heavy assets are never part of the initial bundle. They are fetched when first n
 
 - **What counts as heavy:** 3D models (glTF/GLB), textures, HDR environments, and the 3D and photo-render code itself.
 - **First load stays small:** opening the app downloads the shell, the engine and the 2D editor. The plan view must be usable before any 3D asset is requested.
-- **By view:** the Three.js scene code loads when the user first opens scenery or run. The path tracer loads when they first press "render a photo".
+- **By view:** the Three.js scene code loads when the user first chooses a 3D view. The path tracer loads when they first press "render a photo".
+- **No background fetching:** Nuxt's prefetch hints for chunks a page might import later are switched off, so on-demand code and data are fetched only when asked for. CI fails if any page's HTML names the 3D chunk.
 - **By catalog:** each track system is its own JSON file, loaded when selected. Each premade layout is its own file; the library screen loads a small index with thumbnails generated at build time.
 - **By object:** a structure, locomotive or tree model is fetched the first time it is placed or comes into view. Until it arrives, the scene shows its footprint as a simple box.
 - **Compression:** meshes use Draco or Meshopt, textures use KTX2/Basis, and every model has a low-detail version for the overhead view.
@@ -314,7 +315,8 @@ Realism comes from simulating the electricity as well as the motion. Fixed times
 
 ### Cameras
 
-- Overhead, trackside (free camera at scale eye height) and cab (parented to the locomotive).
+- Overhead, trackside (a camera that circles the table, turned by dragging or by buttons) and cab (at the front of the locomotive, at the engineer's eye height; the locomotive itself is hidden from its own cab).
+- The 2D plan stays the default run view. The 3D views are never needed to do anything, only to look.
 - Readouts: track volts, amps, scale mph.
 - Phase 4 has the overhead view only, drawn in 2D: live track solid, dead track thin and broken, turnouts as rings with the route shown.
 
@@ -326,7 +328,7 @@ Measured performance figures are scattered across magazine reviews and hobbyist 
 
 No game engine is required. All three tiers build from the same layout document.
 
-1. **Editor:** fast Three.js rasterization, simple materials. Runs on a laptop with integrated graphics.
+1. **Editor:** fast Three.js rasterization, simple materials. Runs on a laptop with integrated graphics. *Built:* the table as a slab of foam, roadbed, rails and ties built as meshes from the same paths the 2D views draw, and box vehicles. Always lit as daytime.
 2. **Run mode:** physically based materials, an HDR environment for lighting, shadows, ambient occlusion. Real time.
 3. **Photo:** a "Render a photo" action path-traces the current camera in the browser, refining over seconds to minutes, then saves a PNG. Candidate library to evaluate: three-gpu-pathtracer. Stills only.
 
@@ -375,7 +377,7 @@ Two rules that touch the design as a whole:
 2. **Flex track and elevations.** *Built.* Flex chains with easements, heights on connection points, grades, over-and-under crossings, the layout checks list.
 3. **Premade layouts and benchwork.** *Benchwork built; 10 of 22 layouts built.* Layout library, benchwork view, cut list, print.
 4. **Run mode, 2D top-down.** *Built.* Strict wiring schema, gaps, blocks, feeders, one DC pack, one locomotive, turnout control, shorts. Proves the electrical and physics core before any 3D.
-5. **3D and cab view.** Scene builder, three cameras, extruded track and roadbed.
+5. **3D and cab view.** *Built at the first rendering tier.* Scene builder, three cameras, extruded track and roadbed.
 6. **Foam terrain and scenery.** Layer editor, templates, tunnels, bridges, structures, trees.
 7. **Photo render, DCC, second pack, Atlas Code 55, Peco.** Signals and sound after that.
 

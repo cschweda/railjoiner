@@ -12,6 +12,19 @@ const graph = session.graph
 const container = ref<HTMLElement | null>(null)
 let view: RunView | null = null
 let runner: Runner | null = null
+/** The 3D scene, once it has been asked for. Its code is fetched on first use. */
+let scene3d: import('@railjoiner/render3d').Scene3D | null = null
+
+type Mode = 'plan' | 'overhead' | 'trackside' | 'cab'
+const mode = ref<Mode>('plan')
+const loading3d = ref(false)
+const problem3d = ref<string | null>(null)
+const modes: { id: Mode; name: string }[] = [
+  { id: 'plan', name: 'plan' },
+  { id: 'overhead', name: 'overhead, 3D' },
+  { id: 'trackside', name: 'trackside' },
+  { id: 'cab', name: 'cab' },
+]
 const hasTrain = ref(false)
 
 const roster = computed(() => doc.value.roster?.r1 ?? { loco: LOCOS[0]!.id, cars: 4 })
@@ -54,12 +67,78 @@ function throwTurnout(id: string) {
 }
 
 function redraw() {
+  scene3d?.setLayout(doc.value, graph.value)
   view?.draw({
     doc: doc.value,
     graph: graph.value,
     circuit: session.circuit.value,
     turnouts: session.turnouts.value,
   })
+}
+
+/** Switches between the 2D plan and the three 3D cameras. */
+async function setMode(next: Mode) {
+  if (!container.value || !runner || loading3d.value) return
+  problem3d.value = null
+  if (next === 'plan') {
+    scene3d?.destroy()
+    scene3d = null
+    if (!view) view = new RunView(container.value, throwTurnout)
+    mode.value = next
+    redraw()
+    runner.setView(view)
+    return
+  }
+  if (!scene3d) {
+    loading3d.value = true
+    try {
+      const { Scene3D } = await import('@railjoiner/render3d')
+      view?.destroy()
+      view = null
+      scene3d = new Scene3D(container.value)
+    } catch (error) {
+      problem3d.value =
+        'The 3D view could not start in this browser, so the plan view is shown instead. ' +
+        (error instanceof Error ? error.message : '')
+      loading3d.value = false
+      if (!view) view = new RunView(container.value, throwTurnout)
+      mode.value = 'plan'
+      redraw()
+      runner.setView(view)
+      return
+    }
+    loading3d.value = false
+  }
+  mode.value = next
+  scene3d.setLayout(doc.value, graph.value)
+  scene3d.setCamera(next)
+  runner.setView(scene3d)
+  announce(`${modes.find((m) => m.id === next)?.name} view`)
+}
+
+function orbit(change: { azimuth?: number; elevation?: number; zoom?: number }) {
+  scene3d?.moveOrbit(change)
+}
+
+// Dragging turns the trackside camera; the wheel moves it in and out.
+let dragFrom: { x: number; y: number } | null = null
+function onPointerDown(e: PointerEvent) {
+  if (mode.value !== 'trackside') return
+  dragFrom = { x: e.clientX, y: e.clientY }
+  ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+}
+function onPointerMove(e: PointerEvent) {
+  if (!dragFrom || mode.value !== 'trackside') return
+  orbit({ azimuth: -(e.clientX - dragFrom.x) * 0.008, elevation: (e.clientY - dragFrom.y) * 0.006 })
+  dragFrom = { x: e.clientX, y: e.clientY }
+}
+function onPointerUp() {
+  dragFrom = null
+}
+function onWheel(e: WheelEvent) {
+  if (mode.value !== 'trackside') return
+  e.preventDefault()
+  orbit({ zoom: Math.exp(e.deltaY * 0.0012) })
 }
 
 function placeTrain() {
@@ -112,6 +191,7 @@ onMounted(() => {
       for (let t = 0; t < seconds; t += 0.1) runner?.advance(0.1)
     },
     where: () => runner?.where() ?? null,
+    scene: () => scene3d?.stats() ?? null,
   }
 })
 
@@ -129,13 +209,15 @@ watch(feeders, () => {
 onBeforeUnmount(() => {
   runner?.stop()
   view?.destroy()
+  scene3d?.destroy()
+  scene3d = null
   controls.throttle.value = 0
 })
 
 const mph = computed(() => Math.round(controls.readout.mph))
 const sceneLabel = computed(
   () =>
-    `the layout from above with a train of one ${loco.value.name} and ${roster.value.cars} cars. ` +
+    `${mode.value === 'cab' ? 'the view ahead from the locomotive cab, in daylight' : mode.value === 'trackside' ? 'the layout in 3D from the side' : 'the layout from above'}, with a train of one ${loco.value.name} and ${roster.value.cars} cars. ` +
     `${turnouts.value.length} turnouts. ${dead.value} of ${pieces.value.length} pieces have no power.`,
 )
 </script>
@@ -186,10 +268,53 @@ const sceneLabel = computed(
 
     <div class="work">
       <div class="stage">
-        <div ref="container" class="rn" role="img" :aria-label="sceneLabel"></div>
-        <p class="lb">
+        <div role="group" aria-labelledby="view-h" class="row no-print">
+          <span id="view-h" class="sr-only">view</span>
+          <button
+            v-for="m in modes"
+            :key="m.id"
+            type="button"
+            class="nv"
+            :aria-pressed="mode === m.id"
+            :disabled="loading3d"
+            @click="setMode(m.id)"
+          >
+            {{ m.name }}
+          </button>
+        </div>
+        <p v-if="loading3d" class="lb" role="status">loading the 3D view…</p>
+        <p v-if="problem3d" class="notice" role="alert">{{ problem3d }}</p>
+        <div
+          ref="container"
+          class="rn"
+          :class="{ 'is-3d': mode !== 'plan' }"
+          role="img"
+          :aria-label="sceneLabel"
+          :data-mode="mode"
+          @pointerdown="onPointerDown"
+          @pointermove="onPointerMove"
+          @pointerup="onPointerUp"
+          @pointercancel="onPointerUp"
+          @wheel="onWheel"
+        ></div>
+        <div v-if="mode === 'trackside'" class="row no-print" role="group" aria-label="camera">
+          <button type="button" class="tx" @click="orbit({ azimuth: -0.25 })">turn left</button>
+          <button type="button" class="tx" @click="orbit({ azimuth: 0.25 })">turn right</button>
+          <button type="button" class="tx" @click="orbit({ elevation: 0.12 })">higher</button>
+          <button type="button" class="tx" @click="orbit({ elevation: -0.12 })">lower</button>
+          <button type="button" class="tx" @click="orbit({ zoom: 0.8 })">closer</button>
+          <button type="button" class="tx" @click="orbit({ zoom: 1.25 })">further</button>
+        </div>
+        <p v-if="mode === 'plan'" class="lb">
           solid track has power; thin broken track has none. the filled block is the locomotive.
           select a turnout's ring, or use the list, to throw it.
+        </p>
+        <p v-else class="lb">
+          the 3D views are always in daylight. the locomotive has the bright hood.
+          <template v-if="mode === 'trackside'">
+            drag to look round the table, scroll to move in and out.
+          </template>
+          use the turnout list to throw turnouts.
         </p>
       </div>
 

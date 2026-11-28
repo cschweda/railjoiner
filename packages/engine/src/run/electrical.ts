@@ -240,3 +240,13 @@ export function poseOnPath(item: TrackItem, pathIndex: number, s: number): Pose 
   }
   return pose
 }
+
+/** The height of the track a distance along a path: the two ends' heights, sloped evenly. */
+export function heightOnPath(item: TrackItem, pathIndex: number, s: number): number {
+  const def = item.def!
+  const path = def.paths[pathIndex]!
+  const length = path.parts.reduce((sum, p) => sum + primitiveLength(p), 0)
+  const from = item.placement.z[path.from] ?? 0
+  const to = item.placement.z[path.to] ?? 0
+  return length > 0 ? from + ((to - from) * Math.max(0, Math.min(length, s))) / length : from
+}

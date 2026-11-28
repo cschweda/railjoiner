@@ -66,11 +66,23 @@ The ten: basic oval, oval with passing siding, oval with spur, double-track main
 | Three generic locomotives and one generic power pack | Done |
 | Premade layouts come with a feeder and a short train | Done |
 
+## Done: Phase 5, 3D and the cab view (first rendering tier)
+
+| Part | State |
+|---|---|
+| `packages/render3d`: Three.js used directly, no Vue | Done |
+| Track meshes from the plan's own paths: roadbed, two rails, ties; heights and grades followed | Done |
+| The table as a slab of foam in the benchwork outline | Done |
+| Train as box vehicles that follow the simulation | Done |
+| Cameras: overhead, trackside (drag, wheel or buttons), cab | Done |
+| Loaded on demand; left out of the first-load budget; no prefetch | Done |
+| Fallback to the plan view if 3D cannot start | Done |
+
 ## How it is checked
 
-183 unit tests and 15 browser tests: axe-core on every screen in both themes; walkthroughs for the Phase 1 oval, Phase 2 flex and grade, Phase 3 library to benchwork, and Phase 4 running a train (throttle, reverse, a bumper, a thrown turnout, a gap). Built JavaScript and CSS are inside the 400 KB budget. CI runs all of it on every push to `staging`.
+187 unit tests and 16 browser tests: axe-core on every screen in both themes; walkthroughs for the Phase 1 oval, Phase 2 flex and grade, Phase 3 library to benchwork, Phase 4 running a train, and Phase 5 switching to the 3D cameras and riding in the cab. First-load JavaScript and CSS are about 271 KB against the 400 KB budget; the 3D view is a further 141 KB fetched only when chosen. CI runs all of it on every push to `staging`.
 
-**Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only; Firefox and Safari have not been tried, and neither has a real touch screen or a screen reader. Dragging a flex end with the mouse has no automated test. Nobody has built a frame from the cut list. **The locomotive figures are invented**: plausible, not measured, so speeds and currents are illustrative. The browser tests step the simulation directly instead of waiting on the clock, so the animation loop itself is only checked by eye.
+**Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only, and the 3D view only in headless Chromium's software renderer: it has not been tried on a real graphics card, in Firefox or Safari, or on a phone or tablet. Frame rate has not been measured. Dragging a flex end with the mouse has no automated test. Nobody has built a frame from the cut list. The locomotive figures are invented. The browser tests step the simulation directly instead of waiting on the clock.
 
 ## Next
 
@@ -78,7 +90,7 @@ The ten: basic oval, oval with passing siding, oval with spur, double-track main
 2. Connect the repository to Netlify with `staging` as a branch deploy, and look at the result.
 3. Try the editor in Safari and Firefox, on a tablet, and with a screen reader.
 4. Finish Phase 3: crossings and piers in the catalogs, then the remaining twelve layouts.
-5. Phase 5: 3D and the cab view.
+5. Phase 6: foam terrain and scenery.
 
 ## Catalog facts to verify
 
@@ -154,6 +166,16 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - **The locomotive is drawn in the accent color** on the run view, as the mockup does. That is a fourth use of the accent beyond the three in `docs/UI.md`.
 - **Draft 5 wiring and roster are dropped by the migration** rather than carried over; they were sketches in a different shape.
 
+## Decisions made in Phase 5
+
+- **3D is a choice on the run screen, not a screen of its own.** The 2D plan is the default; overhead, trackside and cab are switches beside it.
+- **Track meshes are generated, not modeled.** Roadbed, rails and ties are built from the same line, arc and spiral segments everything else uses, so flex and grades need nothing extra.
+- **Vehicles are boxes.** A dark locomotive with a bright hood, cars in a few muted colors. Real models, trucks and overhang wait for assets.
+- **The cab camera hides the locomotive** and sits at its front, about 9 scale feet above the rail.
+- **The 3D views cannot throw a turnout by clicking**; the turnout list does it in every view.
+- **Prefetch hints are off for the whole site**, so catalogs and premade layouts are also fetched only when chosen.
+- **No shadows, no environment map, no physically based lighting yet.** That is the second rendering tier.
+
 ## Known gaps
 
 - No way to delete a saved layout from the browser.
@@ -165,7 +187,8 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - The index column shows layouts, plan, benchwork, run and the parts list; scenery appears when it is built.
 - One train, one pack, no block switches, no DCC, no sound, no signals.
 - A wheelset bridging a gap is not modeled, and neither is a stall drawing extra current.
-- The run view cannot pan or zoom.
+- The 2D run view cannot pan or zoom. The cab camera looks straight ahead and does not lean into curves or grades.
+- Turnout points are not shown moving in 3D, and dead track looks the same as live track there.
 - A custom tabletop outline (not a rectangle, L or U) cannot be resized in the benchwork view.
 - Lumber and sheets are listed on the benchwork view, not in the parts list with the track.
 - No PDF export; printing uses the browser.

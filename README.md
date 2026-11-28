@@ -4,7 +4,7 @@
 
 [railjoiner.com](https://railjoiner.com) · A free, open source, browser-based planner for N-scale model railroad layouts: lay track, check the benchwork, shape foam terrain, add scenery, get a shopping list with real part numbers, then run trains on it with modeled power packs and a view from the cab.
 
-**Status: Phase 4 of 7.** The 2D track editor and the parts list work: sectional track in Atlas Code 80 and Kato Unitrack, flex track with easements, heights and grades, and a list of layout checks. The benchwork view draws a frame and a cut list. The layout library has 10 of a planned 22 premade layouts. You can wire the plan and run a train on it, seen from above. 3D, the cab view and scenery are designed but not built. Progress is in `docs/PROGRESS.md`.
+**Status: Phase 5 of 7.** The 2D track editor and the parts list work: sectional track in Atlas Code 80 and Kato Unitrack, flex track with easements, heights and grades, and a list of layout checks. The benchwork view draws a frame and a cut list. The layout library has 10 of a planned 22 premade layouts. You can wire the plan and run a train on it, seen from above, from trackside in 3D, or from the cab. Scenery is designed but not built. Progress is in `docs/PROGRESS.md`.
 
 ## What is here
 
@@ -18,6 +18,7 @@
 | `ui/` | Four static HTML reference screens: `layouts.html`, `plan.html`, `scenery.html`, `run.html`. Open them in a browser. |
 | `apps/web/` | The Nuxt app: landing page, track editor and parts list. |
 | `packages/engine/` | Geometry, the track graph, the layout document, undo and the parts list, in plain TypeScript with no DOM. |
+| `packages/render3d/` | The 3D view: Three.js scene, track meshes and cameras. Loaded on demand. |
 | `packages/layouts/` | Premade layouts, generated from step lists and checked by test. |
 | `packages/catalogs/` | Track catalogs as JSON, one file per track system, with their tests. |
 | `docs/PROGRESS.md` | What is done, what is next, and decisions made while building. |
@@ -35,7 +36,7 @@ pnpm dev           # the app, at http://localhost:3000
 | `pnpm test` | Unit tests for the engine and the catalogs, including the closed-loop geometry tests. |
 | `pnpm build` | Generates the static site into `apps/web/.output/public`. |
 | `pnpm e2e` | Accessibility checks and the keyboard-only walkthrough, against the built site. Run `pnpm build` first, and `pnpm --filter @railjoiner/web exec playwright install chromium` once. |
-| `pnpm budget` | Checks the built JavaScript and CSS against the 400 KB budget. |
+| `pnpm budget` | Checks the first-load JavaScript and CSS against the 400 KB budget, and that the 3D view is not loaded up front. |
 | `pnpm lint`, `pnpm typecheck`, `pnpm format` | The usual. |
 
 All work is batched on the `staging` branch, which Netlify deploys for free; `main` is production and is only updated on the owner's say-so.

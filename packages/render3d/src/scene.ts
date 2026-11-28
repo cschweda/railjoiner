@@ -1,0 +1,330 @@
+import {
+  boundsOf,
+  heightOnPath,
+  poseOnPath,
+  type LayoutDocument,
+  type TrackGraph,
+  type TrackPosition,
+} from '@railjoiner/engine'
+import {
+  AmbientLight,
+  BoxGeometry,
+  BufferGeometry,
+  Color,
+  DirectionalLight,
+  DoubleSide,
+  ExtrudeGeometry,
+  Float32BufferAttribute,
+  Group,
+  HemisphereLight,
+  InstancedMesh,
+  Matrix4,
+  Mesh as ThreeMesh,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  Quaternion,
+  Scene,
+  Shape,
+  Vector3,
+  WebGLRenderer,
+} from 'three'
+import { TRACK, buildTrack, type Mesh } from './track'
+
+/**
+ * The 3D view of a layout: the table, the track and a train, seen from overhead, from
+ * trackside or from the cab. Three.js is used directly; nothing here touches Vue.
+ *
+ * This file is only ever loaded on demand, the first time a 3D view is opened.
+ */
+
+export type CameraMode = 'overhead' | 'trackside' | 'cab'
+
+/** Daylight colors. The scene is always lit as daytime, whatever the page's theme. */
+const COLOR = {
+  sky: 0xd5e5f2,
+  ground: 0xb7c78e,
+  edge: 0x8f9a72,
+  roadbed: 0xada696,
+  rail: 0x4a4f55,
+  tie: 0x5b4a3a,
+  loco: 0x23272b,
+  locoTop: 0xff4a1c,
+  cars: [0x8c6a4a, 0x9fa9b5, 0xd9c9a8, 0x6e8052, 0xb5533c],
+}
+
+const FOAM = 50
+/** Car body, in millimeters: about 10 ft wide and 11 ft tall at 1:160. */
+const BODY = { width: 18, height: 20, clearance: 4 }
+/** The engineer's eye, about 9 ft above the rail at 1:160. */
+const CAB_EYE = 17
+
+function geometryOf(mesh: Mesh): BufferGeometry {
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(mesh.positions, 3))
+  geometry.setIndex(mesh.indices)
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+export class Scene3D {
+  private readonly renderer: WebGLRenderer
+  private readonly scene = new Scene()
+  private readonly camera = new PerspectiveCamera(50, 1, 2, 40_000)
+  private readonly layout = new Group()
+  private readonly train = new Group()
+  private readonly resize: ResizeObserver
+  private vehicles: Group[] = []
+  private graph: TrackGraph | null = null
+  private mode: CameraMode = 'trackside'
+  private center = new Vector3()
+  private span = 2000
+  /** Trackside camera: angle round the table, height angle, and distance as a share of the span. */
+  private orbit = { azimuth: -0.6, elevation: 0.5, distance: 1.25 }
+  private head: { position: Vector3; direction: Vector3 } | null = null
+  private triangles = 0
+
+  constructor(private readonly container: HTMLElement) {
+    this.renderer = new WebGLRenderer({ antialias: true })
+    this.renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1))
+    this.scene.background = new Color(COLOR.sky)
+    this.scene.add(new HemisphereLight(0xffffff, 0x8a8f7a, 1.6))
+    this.scene.add(new AmbientLight(0xffffff, 0.35))
+    const sun = new DirectionalLight(0xffffff, 1.9)
+    sun.position.set(-0.5, 1, 0.35)
+    this.scene.add(sun)
+    this.scene.add(this.layout, this.train)
+
+    const canvas = this.renderer.domElement
+    canvas.setAttribute('aria-hidden', 'true')
+    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'
+    container.appendChild(canvas)
+    this.resize = new ResizeObserver(() => this.onResize())
+    this.resize.observe(container)
+    this.onResize()
+  }
+
+  destroy(): void {
+    this.resize.disconnect()
+    this.clear(this.layout)
+    this.clear(this.train)
+    this.renderer.dispose()
+    this.renderer.domElement.remove()
+  }
+
+  private clear(group: Group): void {
+    group.traverse((node) => {
+      const mesh = node as ThreeMesh
+      mesh.geometry?.dispose()
+      const material = mesh.material
+      if (Array.isArray(material)) material.forEach((m) => m.dispose())
+      else material?.dispose()
+    })
+    group.clear()
+  }
+
+  private onResize(): void {
+    const width = Math.max(1, this.container.clientWidth)
+    const height = Math.max(1, this.container.clientHeight)
+    this.renderer.setSize(width, height, false)
+    this.camera.aspect = width / height
+    this.camera.updateProjectionMatrix()
+    this.render()
+  }
+
+  /** Rebuilds the table and the track from the layout. */
+  setLayout(doc: LayoutDocument, graph: TrackGraph): void {
+    this.graph = graph
+    this.clear(this.layout)
+
+    // The table: the benchwork outline as a slab of foam with its top at height zero.
+    const outline = doc.benchwork.outline
+    const shape = new Shape()
+    outline.forEach(([x, y], i) => (i === 0 ? shape.moveTo(x, y) : shape.lineTo(x, y)))
+    shape.closePath()
+    const slab = new ExtrudeGeometry(shape, { depth: FOAM, bevelEnabled: false })
+    // The shape is drawn in X and Y and extruded along Z; lay it flat, extruding downward.
+    slab.applyMatrix4(new Matrix4().makeRotationX(Math.PI / 2))
+    this.layout.add(
+      new ThreeMesh(slab, [
+        new MeshStandardMaterial({ color: COLOR.ground, roughness: 1 }),
+        new MeshStandardMaterial({ color: COLOR.edge, roughness: 1 }),
+      ]),
+    )
+
+    const track = buildTrack(graph)
+    this.layout.add(
+      new ThreeMesh(
+        geometryOf(track.roadbed),
+        new MeshStandardMaterial({ color: COLOR.roadbed, roughness: 0.95 }),
+      ),
+      new ThreeMesh(
+        geometryOf(track.rails),
+        // Rail sides face both ways depending on which rail they are, so draw both faces.
+        new MeshStandardMaterial({
+          color: COLOR.rail,
+          roughness: 0.45,
+          metalness: 0.6,
+          side: DoubleSide,
+        }),
+      ),
+    )
+    if (track.ties.length > 0) {
+      const ties = new InstancedMesh(
+        new BoxGeometry(TRACK.tieWidth, 0.5, TRACK.tieLength),
+        new MeshStandardMaterial({ color: COLOR.tie, roughness: 1 }),
+        track.ties.length,
+      )
+      const matrix = new Matrix4()
+      const turn = new Quaternion()
+      const up = new Vector3(0, 1, 0)
+      const one = new Vector3(1, 1, 1)
+      track.ties.forEach((tie, i) => {
+        turn.setFromAxisAngle(up, (-tie.rot * Math.PI) / 180)
+        matrix.compose(new Vector3(tie.x, tie.z + 0.25, tie.y), turn, one)
+        ties.setMatrixAt(i, matrix)
+      })
+      this.layout.add(ties)
+    }
+    this.triangles = (track.roadbed.indices.length + track.rails.indices.length) / 3
+
+    const points = [...outline]
+    for (const e of graph.endpoints.values()) points.push([e.x, e.y])
+    const b = boundsOf(points)
+    this.center.set(b.minX + b.width / 2, 0, b.minY + b.depth / 2)
+    this.span = Math.max(b.width, b.depth, 300)
+    this.render()
+  }
+
+  setCamera(mode: CameraMode): void {
+    this.mode = mode
+    const loco = this.vehicles[0]
+    if (loco && this.head) loco.visible = mode !== 'cab'
+    this.render()
+  }
+
+  /** Turns the trackside camera round the table, tilts it, or moves it in and out. */
+  moveOrbit(change: { azimuth?: number; elevation?: number; zoom?: number }): void {
+    const o = this.orbit
+    o.azimuth += change.azimuth ?? 0
+    o.elevation = Math.min(1.45, Math.max(0.06, o.elevation + (change.elevation ?? 0)))
+    o.distance = Math.min(3, Math.max(0.15, o.distance * (change.zoom ?? 1)))
+    this.render()
+  }
+
+  /** Puts the vehicles where they are now and draws a frame. The first is the locomotive. */
+  place(positions: readonly TrackPosition[], lengths: readonly number[]): void {
+    const graph = this.graph
+    if (!graph) return
+    while (this.vehicles.length < positions.length) {
+      const i = this.vehicles.length
+      const length = lengths[i] ?? 80
+      const vehicle = new Group()
+      const body = new ThreeMesh(
+        new BoxGeometry(length - 3, BODY.height, BODY.width),
+        new MeshStandardMaterial({
+          color: i === 0 ? COLOR.loco : COLOR.cars[(i - 1) % COLOR.cars.length]!,
+          roughness: 0.7,
+        }),
+      )
+      body.position.y = BODY.clearance + BODY.height / 2
+      vehicle.add(body)
+      if (i === 0) {
+        // The locomotive's hood, so the front can be told from the back.
+        const hood = new ThreeMesh(
+          new BoxGeometry(length * 0.45, 3, BODY.width * 0.7),
+          new MeshStandardMaterial({ color: COLOR.locoTop, roughness: 0.6 }),
+        )
+        hood.position.set(length * 0.22, BODY.clearance + BODY.height + 1.5, 0)
+        vehicle.add(hood)
+      }
+      this.train.add(vehicle)
+      this.vehicles.push(vehicle)
+    }
+    const railTop = TRACK.roadbedHeight + TRACK.railHeight
+    this.head = null
+    this.vehicles.forEach((vehicle, i) => {
+      const position = positions[i]
+      const item = position && graph.items.get(position.item)
+      if (!position || !item?.def) {
+        vehicle.visible = false
+        return
+      }
+      const pose = poseOnPath(item, position.path, position.s)
+      const height = heightOnPath(item, position.path, position.s) + railTop
+      const facing = ((position.dir > 0 ? pose.rot : pose.rot + 180) * Math.PI) / 180
+      // From the cab you look out of the locomotive, not at it.
+      vehicle.visible = !(i === 0 && this.mode === 'cab')
+      vehicle.position.set(pose.x, height, pose.y)
+      vehicle.rotation.y = -facing
+      if (i === 0) {
+        const direction = new Vector3(Math.cos(facing), 0, Math.sin(facing))
+        const half = (lengths[0] ?? 100) / 2
+        this.head = {
+          position: new Vector3(pose.x, height, pose.y).addScaledVector(direction, half),
+          direction,
+        }
+      }
+    })
+    this.render()
+  }
+
+  private aim(): void {
+    const camera = this.camera
+    if (this.mode === 'cab' && this.head) {
+      camera.fov = 62
+      camera.near = 2
+      camera.position.copy(this.head.position)
+      camera.position.y += CAB_EYE
+      camera.up.set(0, 1, 0)
+      camera.lookAt(
+        this.head.position.x + this.head.direction.x * 400,
+        this.head.position.y + CAB_EYE * 0.35,
+        this.head.position.z + this.head.direction.z * 400,
+      )
+    } else if (this.mode === 'overhead') {
+      camera.fov = 40
+      camera.near = 10
+      const height =
+        (this.span * 0.62) /
+        Math.tan((camera.fov * Math.PI) / 360) /
+        Math.max(1, camera.aspect * 0.62)
+      camera.position.set(this.center.x, Math.max(height, this.span * 0.7), this.center.z)
+      // "Up" is away from the viewer, so the plan reads the same way round as the 2D views.
+      camera.up.set(0, 0, -1)
+      camera.lookAt(this.center)
+    } else {
+      camera.fov = 45
+      camera.near = 5
+      const o = this.orbit
+      const distance = this.span * o.distance
+      camera.position.set(
+        this.center.x + distance * Math.cos(o.elevation) * Math.sin(o.azimuth),
+        distance * Math.sin(o.elevation),
+        this.center.z + distance * Math.cos(o.elevation) * Math.cos(o.azimuth),
+      )
+      camera.up.set(0, 1, 0)
+      camera.lookAt(this.center)
+    }
+    camera.updateProjectionMatrix()
+  }
+
+  render(): void {
+    this.aim()
+    this.renderer.render(this.scene, this.camera)
+  }
+
+  /** Facts about the scene, for tests and for the description read by screen readers. */
+  stats(): {
+    triangles: number
+    vehicles: number
+    mode: CameraMode
+    camera: [number, number, number]
+  } {
+    return {
+      triangles: this.triangles,
+      vehicles: this.vehicles.filter((v, i) => v.visible || (i === 0 && this.head !== null)).length,
+      mode: this.mode,
+      camera: [this.camera.position.x, this.camera.position.y, this.camera.position.z],
+    }
+  }
+}

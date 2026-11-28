@@ -795,6 +795,10 @@ a {
   height: 100%;
   display: block;
 }
+.rn.is-3d {
+  min-height: 440px;
+  touch-action: none;
+}
 .rn-track {
   fill: none;
   stroke: var(--fg);

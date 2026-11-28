@@ -10,7 +10,7 @@ import {
   type TrainState,
 } from '@railjoiner/engine'
 import { CAR_LENGTH } from '@railjoiner/catalogs'
-import type { RunView } from '~/editor/RunView'
+import type { TrackPosition } from '@railjoiner/engine'
 import { announce, session } from './session'
 
 /**
@@ -39,6 +39,11 @@ const stopText: Record<Stop, string> = {
   derailed: 'the train derailed at a turnout set against it',
 }
 
+/** Anything that can show the train: the 2D plan or the 3D scene. */
+export interface TrainView {
+  place(positions: readonly TrackPosition[], lengths: readonly number[]): void
+}
+
 export class Runner {
   private train: TrainState | null = null
   private frame = 0
@@ -46,14 +51,19 @@ export class Runner {
   private carry = 0
   private sinceReadout = 0
   private amps = 0
-  private volts = 0
 
   constructor(
-    private readonly view: RunView,
+    private view: TrainView,
     private readonly loco: () => LocoSpec,
     private readonly cars: () => number,
     private readonly pack: () => PackSpec | null,
   ) {}
+
+  /** Shows the train somewhere else: called when the view is switched. */
+  setView(view: TrainView): void {
+    this.view = view
+    this.draw()
+  }
 
   /** Where a train starts: the middle of the first fed piece, or of the first piece. */
   place(): boolean {
@@ -161,7 +171,6 @@ export class Runner {
     )
     this.train = result.train
     this.amps = result.amps
-    this.volts = result.volts
     if (pack && result.amps > pack.breakerAmps && !controls.tripped.value) {
       controls.tripped.value = true
       announce('the train drew too much current and the power pack has tripped.')

@@ -70,6 +70,14 @@ export default defineNuxtConfig({
       ],
     },
   },
+  hooks: {
+    // Nuxt adds a prefetch hint for every chunk a page might import later. That would
+    // fetch the 3D view, the catalogs and the premade layouts in the background on pages
+    // that may never use them. Heavy things are fetched when first needed, so drop the hints.
+    'build:manifest': (manifest) => {
+      for (const entry of Object.values(manifest)) entry.dynamicImports = []
+    },
+  },
   typescript: { strict: true },
   devtools: { enabled: false },
   telemetry: false,
