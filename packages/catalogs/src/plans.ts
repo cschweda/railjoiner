@@ -17,6 +17,11 @@ export interface PlanStep {
   exit?: number
   /** Start this step from a named endpoint instead of the previous exit. */
   from?: string
+  /**
+   * Start this step at a free pose instead: for a second loop that touches nothing.
+   * `heading` is the way the new track runs. The first piece of a plan runs at 180.
+   */
+  at?: { x: number; y: number; heading: number }
 }
 
 /**
@@ -40,6 +45,7 @@ export function layPlan(
       if (!found) throw new Error(`no endpoint ${step.from}`)
       cursor = found
     }
+    if (step.at) cursor = { ...step.at, z: 0 }
     const id = `p${i + 1}`
     const placement = attachPlacement(step.part, def, step.attach ?? 0, cursor)
     pieces[id] = placement

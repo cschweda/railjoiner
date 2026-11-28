@@ -31,3 +31,5 @@ export function loadCatalog(id: string): Promise<Catalog> {
   if (!entry) return Promise.reject(new Error(`unknown catalog "${id}"`))
   return entry.load()
 }
+
+export * from './plans'

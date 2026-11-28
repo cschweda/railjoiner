@@ -312,3 +312,4 @@ export function findSnap(
 export * from './heights'
 export * from './crossings'
 export * from './checks'
+export * from './draw'
