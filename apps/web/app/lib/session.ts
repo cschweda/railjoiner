@@ -1,0 +1,412 @@
+import { reactive, ref, shallowRef } from 'vue'
+import {
+  DEFAULT_BUY_TEMPLATE,
+  LayoutStore,
+  PartIndex,
+  buildGraph,
+  newLayout,
+  parseLayout,
+  parseLayoutText,
+  renameLayout,
+  serializeLayout,
+  type Catalog,
+  type LayoutDocument,
+  type TrackGraph,
+} from '@railjoiner/engine'
+import { catalogIndex, loadCatalog } from '@railjoiner/catalogs'
+import type { EditorSelection, EditorView } from '~/editor/EditorView'
+import * as db from './db'
+import type { Units } from './units'
+
+/**
+ * The one open layout and everything around it: the engine store, loaded catalogs, the
+ * derived track graph, inventory, settings and saving. The engine owns the document; Vue
+ * sees a snapshot in a shallowRef that is replaced on each committed change.
+ */
+
+const SETTINGS_KEY = 'railjoiner-settings'
+const LAST_KEY = 'railjoiner-last-layout'
+const SAVE_DELAY = 300
+/** A kept version is taken at most this often while editing. */
+const VERSION_INTERVAL = 2 * 60 * 1000
+/** After this many unexported changes the app suggests exporting a copy. */
+export const EXPORT_NUDGE = 40
+
+const blank = newLayout('blank', 'untitled layout')
+const store = new LayoutStore(blank)
+const loaded = new Map<string, Catalog>()
+
+export const session = {
+  store,
+  ready: ref(false),
+  /** A message when the app could not start or a file could not be read. */
+  problem: ref<string | null>(null),
+  doc: shallowRef<LayoutDocument>(blank),
+  graph: shallowRef<TrackGraph>(buildGraph({}, new PartIndex([]))),
+  index: shallowRef(new PartIndex([])),
+  /** The track system shown in the part strip. */
+  catalogId: ref(catalogIndex[0]!.id),
+  /** True when another tab has this layout open for writing. */
+  readOnly: ref(false),
+  layouts: ref<Awaited<ReturnType<typeof db.listLayouts>>>([]),
+  versions: ref<db.VersionRecord[]>([]),
+  inventory: ref<Record<string, number>>({}),
+  /** The last thing that happened, shown in the status line and read by screen readers. */
+  status: ref(''),
+  selection: shallowRef<EditorSelection>({ piece: null, end: null, armed: null }),
+  editor: shallowRef<EditorView | null>(null),
+  exportedAt: ref<number | null>(null),
+  changesSinceExport: ref(0),
+  /** Whether the browser granted persistent storage; null until asked. */
+  persisted: ref<boolean | null>(null),
+  settings: reactive({
+    units: 'in' as Units,
+    /** 'search' for the default web search, or 'custom' for the user's own shop template. */
+    shop: 'search' as 'search' | 'custom',
+    customTemplate: '',
+  }),
+}
+
+export const catalogChoices = catalogIndex.map(({ id, name }) => ({ id, name }))
+
+export function buyTemplate(): string {
+  const { shop, customTemplate } = session.settings
+  return shop === 'custom' && /^https:\/\/\S+$/.test(customTemplate)
+    ? customTemplate
+    : DEFAULT_BUY_TEMPLATE
+}
+
+export function announce(message: string): void {
+  // Clear first so repeating the same message is still announced.
+  session.status.value = ''
+  queueMicrotask(() => (session.status.value = message))
+}
+
+// ------------------------------------------------------------------ derived state
+
+function refresh(doc: LayoutDocument): void {
+  session.doc.value = doc
+  session.graph.value = buildGraph(doc.track.pieces, session.index.value)
+}
+
+async function ensureCatalogs(ids: readonly string[]): Promise<void> {
+  const missing = ids.filter((id) => !loaded.has(id) && catalogIndex.some((c) => c.id === id))
+  if (missing.length === 0) return
+  for (const catalog of await Promise.all(missing.map(loadCatalog))) loaded.set(catalog.id, catalog)
+  session.index.value = new PartIndex([...loaded.values()])
+}
+
+export async function selectCatalog(id: string): Promise<void> {
+  await ensureCatalogs([id])
+  session.catalogId.value = id
+  refresh(store.doc)
+  session.editor.value?.render()
+}
+
+// ------------------------------------------------------------------ saving
+
+let saveTimer: ReturnType<typeof setTimeout> | null = null
+let lastVersionAt = 0
+let channel: BroadcastChannel | null = null
+let releaseLock: (() => void) | null = null
+let lockedId: string | null = null
+
+async function saveNow(): Promise<void> {
+  if (session.readOnly.value) return
+  const doc = store.doc
+  const now = Date.now()
+  if (session.persisted.value === null) {
+    // Ask once, on the first save, so the browser does not evict the only copy.
+    session.persisted.value = (await navigator.storage?.persist?.()) ?? false
+  }
+  await db.putLayout({
+    id: doc.id,
+    name: doc.name,
+    updatedAt: now,
+    exportedAt: session.exportedAt.value,
+    changesSinceExport: session.changesSinceExport.value,
+    doc,
+  })
+  if (now - lastVersionAt > VERSION_INTERVAL) {
+    lastVersionAt = now
+    await db.addVersion({ layoutId: doc.id, savedAt: now, reason: 'autosave', doc })
+    session.versions.value = await db.listVersions(doc.id)
+  }
+  session.layouts.value = await db.listLayouts()
+  channel?.postMessage({ type: 'saved', id: doc.id })
+}
+
+function scheduleSave(): void {
+  if (saveTimer) clearTimeout(saveTimer)
+  saveTimer = setTimeout(() => {
+    saveTimer = null
+    void saveNow()
+  }, SAVE_DELAY)
+}
+
+/** Writes any pending change at once, for example before the page goes away. */
+export async function flushSave(): Promise<void> {
+  if (!saveTimer) return
+  clearTimeout(saveTimer)
+  saveTimer = null
+  await saveNow()
+}
+
+store.subscribe((change) => {
+  refresh(change.doc)
+  if (change.kind === 'replace') return
+  session.changesSinceExport.value++
+  if (change.kind !== 'commit') announce(change.label)
+  scheduleSave()
+})
+
+// ------------------------------------------------------------------ one writer per layout
+
+function takeLock(id: string): Promise<void> {
+  releaseLock?.()
+  releaseLock = null
+  lockedId = id
+  const name = `railjoiner-layout-${id}`
+  if (!navigator.locks) {
+    session.readOnly.value = false
+    return Promise.resolve()
+  }
+  const hold = () =>
+    new Promise<void>((release) => {
+      releaseLock = release
+    })
+  return new Promise((settled) => {
+    void navigator.locks.request(name, { ifAvailable: true }, (lock) => {
+      if (lock) {
+        session.readOnly.value = false
+        settled()
+        return hold()
+      }
+      session.readOnly.value = true
+      settled()
+      // Wait in line: when the other tab closes, take over with its latest save.
+      void navigator.locks.request(name, async () => {
+        if (lockedId !== id) return
+        await reloadFromDisk()
+        session.readOnly.value = false
+        announce('the other tab closed. this layout can be edited here now.')
+        session.editor.value?.render()
+        return hold()
+      })
+      return undefined
+    })
+  })
+}
+
+async function reloadFromDisk(): Promise<void> {
+  const record = await db.getLayout(store.doc.id)
+  const parsed = record && parseLayout(record.doc)
+  if (!parsed?.ok) return
+  await ensureCatalogs(Object.keys(parsed.doc.catalogs))
+  store.replace(parsed.doc, 'updated from the other tab')
+  session.editor.value?.render()
+}
+
+// ------------------------------------------------------------------ opening
+
+function genId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(6))
+  return 'lay_' + Array.from(bytes, (b) => b.toString(36).padStart(2, '0')).join('')
+}
+
+async function show(doc: LayoutDocument, record?: db.LayoutRecord): Promise<void> {
+  await flushSave()
+  await ensureCatalogs([...Object.keys(doc.catalogs), session.catalogId.value])
+  const used = Object.keys(doc.catalogs).find((id) => loaded.has(id))
+  if (used) session.catalogId.value = used
+  session.exportedAt.value = record?.exportedAt ?? null
+  session.changesSinceExport.value = record?.changesSinceExport ?? 0
+  lastVersionAt = Date.now()
+  await takeLock(doc.id)
+  store.replace(doc)
+  session.versions.value = await db.listVersions(doc.id)
+  session.selection.value = { piece: null, end: null, armed: null }
+  localStorage.setItem(LAST_KEY, doc.id)
+  session.editor.value?.render()
+  session.editor.value?.fit()
+}
+
+export async function openLayout(id: string): Promise<boolean> {
+  const record = await db.getLayout(id)
+  if (!record) return false
+  const parsed = parseLayout(record.doc)
+  if (!parsed.ok) {
+    session.problem.value = `"${record.name}" could not be opened. ${parsed.message}`
+    return false
+  }
+  if (parsed.migratedFrom !== null) {
+    // Keep the copy from before the migration so it can be rolled back.
+    await db.addVersion({
+      layoutId: id,
+      savedAt: Date.now(),
+      reason: 'before-migration',
+      doc: record.doc,
+    })
+  }
+  await show(parsed.doc, record)
+  if (parsed.migratedFrom !== null) scheduleSave()
+  announce(`opened ${parsed.doc.name}`)
+  return true
+}
+
+export async function createLayout(name = 'untitled layout'): Promise<void> {
+  const doc = newLayout(genId(), name)
+  await show(doc)
+  await saveNow()
+  announce('new layout')
+}
+
+export function rename(name: string): void {
+  store.commit('renamed layout', renameLayout(store.doc, name))
+}
+
+export async function restoreVersion(key: number): Promise<void> {
+  const version = session.versions.value.find((v) => v.key === key)
+  const parsed = version && parseLayout(version.doc)
+  if (!parsed?.ok || session.readOnly.value) return
+  await db.addVersion({
+    layoutId: store.doc.id,
+    savedAt: Date.now(),
+    reason: 'before-restore',
+    doc: store.doc,
+  })
+  store.replace({ ...parsed.doc, id: store.doc.id }, 'restored an earlier version')
+  session.changesSinceExport.value++
+  await saveNow()
+  session.versions.value = await db.listVersions(store.doc.id)
+  session.editor.value?.render()
+  announce('restored an earlier version')
+}
+
+// ------------------------------------------------------------------ files
+
+function download(filename: string, text: string, type: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export const slug = (name: string): string =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'layout'
+
+export function downloadText(filename: string, text: string, type: string): void {
+  download(filename, text, type)
+}
+
+export async function exportLayout(): Promise<void> {
+  download(`${slug(store.doc.name)}.layout.json`, serializeLayout(store.doc), 'application/json')
+  session.exportedAt.value = Date.now()
+  session.changesSinceExport.value = 0
+  if (!session.readOnly.value) await saveNow()
+  announce('exported a copy of this layout')
+}
+
+export async function importLayout(file: File): Promise<boolean> {
+  const parsed = parseLayoutText(await file.text())
+  if (!parsed.ok) {
+    session.problem.value = `${file.name} could not be imported. ${parsed.message}`
+    announce(session.problem.value)
+    return false
+  }
+  session.problem.value = null
+  // An import never overwrites a layout already here: it arrives as its own copy.
+  const taken = await db.getLayout(parsed.doc.id)
+  const doc = taken ? { ...parsed.doc, id: genId() } : parsed.doc
+  await show(doc)
+  session.exportedAt.value = Date.now()
+  await saveNow()
+  announce(`imported ${doc.name}`)
+  return true
+}
+
+// ------------------------------------------------------------------ inventory and settings
+
+export async function setOwned(partId: string, count: number): Promise<void> {
+  const n = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0
+  const next = { ...session.inventory.value }
+  if (n > 0) next[partId] = n
+  else delete next[partId]
+  session.inventory.value = next
+  await db.setInventory(partId, n)
+  channel?.postMessage({ type: 'inventory' })
+}
+
+export function saveSettings(): void {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(session.settings))
+}
+
+function loadSettings(): void {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Record<string, unknown>
+    if (saved.units === 'in' || saved.units === 'mm') session.settings.units = saved.units
+    if (saved.shop === 'search' || saved.shop === 'custom') session.settings.shop = saved.shop
+    if (typeof saved.customTemplate === 'string')
+      session.settings.customTemplate = saved.customTemplate
+  } catch {
+    // Unreadable settings fall back to the defaults.
+  }
+}
+
+// ------------------------------------------------------------------ start
+
+let starting: Promise<void> | null = null
+
+/** Opens storage and the last layout. Safe to call from every page; it runs once. */
+export function start(): Promise<void> {
+  starting ??= (async () => {
+    try {
+      loadSettings()
+      session.persisted.value = (await navigator.storage?.persisted?.()) ? true : null
+      session.inventory.value = await db.getInventory()
+      session.layouts.value = await db.listLayouts()
+      if (typeof BroadcastChannel !== 'undefined') {
+        channel = new BroadcastChannel('railjoiner')
+        channel.onmessage = async (event: MessageEvent<{ type: string; id?: string }>) => {
+          if (event.data.type === 'inventory') session.inventory.value = await db.getInventory()
+          if (event.data.type === 'saved') {
+            session.layouts.value = await db.listLayouts()
+            if (session.readOnly.value && event.data.id === store.doc.id) await reloadFromDisk()
+          }
+        }
+      }
+      addEventListener('pagehide', () => void flushSave())
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') void flushSave()
+      })
+      const last = localStorage.getItem(LAST_KEY)
+      const candidates = [last, ...session.layouts.value.map((l) => l.id)].filter(
+        (id): id is string => Boolean(id),
+      )
+      let opened = false
+      for (const id of candidates) {
+        if (await openLayout(id)) {
+          opened = true
+          break
+        }
+      }
+      if (!opened) await createLayout('my first layout')
+      session.status.value = ''
+    } catch (error) {
+      session.problem.value =
+        'Railjoiner could not open browser storage, so layouts cannot be saved here. ' +
+        'Private browsing windows often block it. ' +
+        (error instanceof Error ? error.message : '')
+      await ensureCatalogs([session.catalogId.value])
+      refresh(store.doc)
+    } finally {
+      session.ready.value = true
+    }
+  })()
+  return starting
+}
