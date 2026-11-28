@@ -1,5 +1,7 @@
 import { layPlan } from '@railjoiner/catalogs'
 import {
+  DEFAULT_PACK,
+  EMPTY_WIRING,
   STYLES,
   boundsOf,
   buildGraph,
@@ -102,6 +104,13 @@ export function buildPremade(
   }
   doc.track.pieces = pieces
   doc.catalogs = { [def.catalog]: index.catalogs.get(def.catalog)!.catalogVersion }
+  // One feeder at the first piece and a short train, so the layout can be run as it comes.
+  doc.wiring = {
+    ...EMPTY_WIRING,
+    packs: { [DEFAULT_PACK.id]: { part: DEFAULT_PACK.part } },
+    feeders: { fd1: { at: 'p1', source: DEFAULT_PACK.id, via: null, flip: false } },
+  }
+  doc.roster = { r1: { loco: 'generic:four-axle-diesel', cars: 4 } }
 
   const size = boundsOf(outline)
   return {

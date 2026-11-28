@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import {
+  addFeeder,
   buyUrl,
   catalogIdOf,
   chainLength,
   endpointId,
+  flipFeeder,
   itemGrade,
   layoutChecks,
   rampHeights,
+  removeFeeder,
   rulesOf,
+  setGap,
   setHeights,
   setRules,
   type Check,
@@ -197,6 +201,61 @@ function endRamp(endpoint: string) {
   announce(`even grade of ${ramp.grade.toFixed(1)}% over ${fmt(ramp.length)}`)
 }
 
+// ------------------------------------------------------------------ wiring
+
+const feederHere = computed(() => {
+  const id = selected.value?.id
+  const entry = Object.entries(doc.value.wiring?.feeders ?? {}).find(([, f]) => f.at === id)
+  return entry ? { id: entry[0], flip: entry[1].flip } : null
+})
+
+function feed() {
+  if (!selected.value || session.readOnly.value) return
+  session.store.commit('added a feeder', addFeeder(doc.value, selected.value.id))
+  announce('power is fed here. a square beside the piece marks the feeder.')
+}
+function unfeed() {
+  if (!feederHere.value || session.readOnly.value) return
+  session.store.commit('removed a feeder', removeFeeder(doc.value, feederHere.value.id))
+  announce('feeder removed')
+}
+function swapFeeder() {
+  if (!feederHere.value || session.readOnly.value) return
+  session.store.commit('swapped a feeder', flipFeeder(doc.value, feederHere.value.id))
+  announce('feeder wires swapped')
+}
+
+/** Whether the joint at an endpoint is gapped, looking at both of its ends. */
+function gapAt(endpoint: string): boolean {
+  const partner = graph.value.partner.get(endpoint)
+  return Boolean(doc.value.track.gaps[endpoint] || (partner && doc.value.track.gaps[partner]))
+}
+function toggleGap(endpoint: string) {
+  if (session.readOnly.value) return
+  const on = !gapAt(endpoint)
+  session.store.commit(
+    on ? 'gapped a joint' : 'closed a gap',
+    setGap(doc.value, graph.value, endpoint, on ? 'both' : null),
+  )
+  announce(on ? 'both rails gapped at this joint' : 'gap closed')
+}
+
+const blocks = computed(() => {
+  const list = session.circuit.value.blocks
+  if (list.length < 2) return []
+  return [...list]
+    .sort((a, b) => b.length - a.length)
+    .map((items, i) => ({
+      key: items[0]!,
+      style: (['heavy', 'thin', 'dashed'] as const)[i % 3]!,
+      pieces: items.length,
+      fed: items.some((id) =>
+        Object.values(doc.value.wiring?.feeders ?? {}).some((f) => f.at === id),
+      ),
+    }))
+})
+const shorted = computed(() => session.circuit.value.shorted.size > 0)
+
 // ------------------------------------------------------------------ limits
 
 function setRule(key: keyof Rules, value: string) {
@@ -318,6 +377,51 @@ const step = computed(() => (units.value === 'in' ? 0.05 : 1))
               >
             </a>
 
+            <h3 class="lb" style="margin-top: 8px">wiring</h3>
+
+            <div class="row">
+              <button
+                v-if="!feederHere"
+                type="button"
+                class="tx"
+                :disabled="session.readOnly.value"
+                @click="feed"
+              >
+                feed power here
+              </button>
+
+              <template v-else>
+                <button type="button" class="tx" :disabled="session.readOnly.value" @click="unfeed">
+                  remove the feeder
+                </button>
+
+                <button
+                  type="button"
+                  class="tx"
+                  :disabled="session.readOnly.value"
+                  @click="swapFeeder"
+                >
+                  swap its wires
+                </button>
+              </template>
+            </div>
+
+            <div class="row">
+              <template v-for="end in selected.ends" :key="`gap-${end.endpoint}`">
+                <button
+                  v-if="end.joined"
+                  type="button"
+                  class="tx"
+                  :aria-pressed="gapAt(end.endpoint)"
+                  :disabled="session.readOnly.value"
+                  @click="toggleGap(end.endpoint)"
+                >
+                  {{ gapAt(end.endpoint) ? 'close the gap' : 'gap the joint' }} at end
+                  {{ end.k + 1 }}
+                </button>
+              </template>
+            </div>
+
             <h3 class="lb" style="margin-top: 8px">
               heights, in {{ unitName }} above the base ·
               <span data-test="grade">{{ selected.grade.toFixed(1) }}% grade</span>
@@ -368,6 +472,10 @@ const step = computed(() => (units.value === 'in' ? 0.05 : 1))
 
         <section class="section" aria-labelledby="chk-h">
           <h2 id="chk-h" class="lb">checks</h2>
+          <p v-if="shorted" role="alert" style="margin: 0; font-size: 15px" data-test="short">
+            short circuit: the track joins the power pack's two terminals. gap both rails at each
+            end of a loop that turns a train round.
+          </p>
           <ul class="plain" data-test="checks">
             <li v-if="openEndCount > 0">
               {{ openEndCount }} open {{ openEndCount === 1 ? 'end' : 'ends' }}. press End in the
@@ -388,6 +496,26 @@ const step = computed(() => (units.value === 'in' ? 0.05 : 1))
             <li v-if="pieceCount > 0 && checks.length === 0">no problems found</li>
             <li v-if="pieceCount === 0" class="lb">nothing to check yet</li>
           </ul>
+        </section>
+
+        <section v-if="blocks.length" class="section" aria-labelledby="blk-h">
+          <h2 id="blk-h" class="lb">blocks, by line</h2>
+          <div
+            v-for="(b, i) in blocks"
+            :key="b.key"
+            style="display: flex; align-items: center; gap: 12px; min-height: 32px; font-size: 15px"
+          >
+            <svg aria-hidden="true" width="44" height="10">
+              <path
+                d="M0 5H44"
+                fill="none"
+                stroke="currentColor"
+                :stroke-width="b.style === 'heavy' ? 6 : 2.5"
+                :stroke-dasharray="b.style === 'dashed' ? '9 6' : undefined"
+              />
+            </svg>
+            block {{ i + 1 }} · {{ b.pieces }} pieces · {{ b.fed ? 'fed' : 'no feeder' }}
+          </div>
         </section>
 
         <section class="section no-print" aria-labelledby="lim-h">

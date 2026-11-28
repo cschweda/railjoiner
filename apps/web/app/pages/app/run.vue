@@ -1,0 +1,311 @@
+<script setup lang="ts">
+import { addFeeder, routeOf, setRoster } from '@railjoiner/engine'
+import { LOCOS, locoSpec, packSpec } from '@railjoiner/catalogs'
+import { RunView } from '~/editor/RunView'
+import { Runner, controls } from '~/lib/run'
+import { announce, session, setTurnout } from '~/lib/session'
+
+useHead({ title: 'run · railjoiner' })
+
+const doc = session.doc
+const graph = session.graph
+const container = ref<HTMLElement | null>(null)
+let view: RunView | null = null
+let runner: Runner | null = null
+const hasTrain = ref(false)
+
+const roster = computed(() => doc.value.roster?.r1 ?? { loco: LOCOS[0]!.id, cars: 4 })
+const loco = computed(() => locoSpec(roster.value.loco))
+const pack = computed(() => {
+  const first = Object.values(doc.value.wiring?.packs ?? {})[0]
+  return first ? packSpec(first.part) : null
+})
+const feeders = computed(() => Object.keys(doc.value.wiring?.feeders ?? {}).length)
+const shorted = computed(() => session.circuit.value.shorted.size > 0)
+const pieces = computed(() => [...graph.value.items.values()].filter((i) => i.def?.paths.length))
+const dead = computed(
+  () =>
+    pieces.value.filter((i) =>
+      i.def!.paths.every((_, k) => session.circuit.value.supply(i.id, k) === null),
+    ).length,
+)
+
+/** Every turnout, with the way it is set and a name to tell them apart. */
+const turnouts = computed(() =>
+  [...graph.value.items.values()]
+    .filter((i) => i.def?.routes)
+    .map((item, n) => {
+      const part = session.index.value.part(item.placement.part)
+      return {
+        id: item.id,
+        name: `turnout ${n + 1}, ${part?.partNumber ?? ''}`,
+        route: routeOf(item, session.turnouts.value) ?? 'straight',
+        routes: Object.keys(item.def!.routes!),
+      }
+    }),
+)
+
+function throwTurnout(id: string) {
+  const t = turnouts.value.find((x) => x.id === id)
+  if (!t) return
+  const next = t.routes[(t.routes.indexOf(t.route) + 1) % t.routes.length]!
+  setTurnout(id, next)
+  announce(`${t.name} set to ${next === 'diverge' ? 'diverging' : next}`)
+}
+
+function redraw() {
+  view?.draw({
+    doc: doc.value,
+    graph: graph.value,
+    circuit: session.circuit.value,
+    turnouts: session.turnouts.value,
+  })
+}
+
+function placeTrain() {
+  hasTrain.value = runner?.place() ?? false
+  if (hasTrain.value) announce('the train is on the track, at the feeder.')
+}
+
+function feedFirst() {
+  const first = pieces.value[0]
+  if (!first || session.readOnly.value) return
+  session.store.commit('added a feeder', addFeeder(doc.value, first.id))
+  announce('power is fed at the first piece.')
+}
+
+function reset() {
+  if (shorted.value) {
+    announce('still shorted. gap the reverse loop or fix the feeder, then reset.')
+    return
+  }
+  controls.throttle.value = 0
+  controls.tripped.value = false
+  announce('power pack reset.')
+}
+
+function setLoco(id: string) {
+  if (session.readOnly.value) return
+  session.store.commit('changed the train', setRoster(doc.value, id, roster.value.cars))
+}
+function setCars(value: string) {
+  const n = Number(value)
+  if (!Number.isFinite(n) || session.readOnly.value) return
+  session.store.commit('changed the train', setRoster(doc.value, roster.value.loco, n))
+}
+
+onMounted(() => {
+  if (!container.value) return
+  view = new RunView(container.value, throwTurnout)
+  runner = new Runner(
+    view,
+    () => loco.value,
+    () => roster.value.cars,
+    () => pack.value,
+  )
+  redraw()
+  placeTrain()
+  runner.start()
+  // For the browser tests: step the simulation without waiting on the clock.
+  ;(window as unknown as { __railjoinerRun?: unknown }).__railjoinerRun = {
+    advance: (seconds: number) => {
+      for (let t = 0; t < seconds; t += 0.1) runner?.advance(0.1)
+    },
+    where: () => runner?.where() ?? null,
+  }
+})
+
+// The track changed, a turnout was thrown, or another layout was opened.
+watch([doc, session.circuit, session.turnouts], () => redraw(), { flush: 'post' })
+watch(
+  () => doc.value.id,
+  () => placeTrain(),
+  { flush: 'post' },
+)
+watch(feeders, () => {
+  if (!runner?.hasTrain()) placeTrain()
+})
+
+onBeforeUnmount(() => {
+  runner?.stop()
+  view?.destroy()
+  controls.throttle.value = 0
+})
+
+const mph = computed(() => Math.round(controls.readout.mph))
+const sceneLabel = computed(
+  () =>
+    `the layout from above with a train of one ${loco.value.name} and ${roster.value.cars} cars. ` +
+    `${turnouts.value.length} turnouts. ${dead.value} of ${pieces.value.length} pieces have no power.`,
+)
+</script>
+
+<template>
+  <AppFrame>
+    <div class="head">
+      <h1 class="title">run</h1>
+      <div class="head-side">
+        <p class="lb">
+          {{ loco.name }}, {{ roster.cars }} {{ roster.cars === 1 ? 'car' : 'cars' }}<br />
+          DC, {{ pack ? 'one power pack' : 'no power pack yet' }}<br />
+          <span data-test="power">
+            {{ feeders }} {{ feeders === 1 ? 'feeder' : 'feeders' }} ·
+            {{ dead === 0 ? 'all track live' : `${dead} pieces with no power` }}
+          </span>
+        </p>
+      </div>
+    </div>
+
+    <p v-if="pieces.length === 0" class="notice">
+      There is no track to run on yet. <NuxtLink to="/app/layouts">Pick a layout</NuxtLink> or
+      <NuxtLink to="/app/plan">lay some track</NuxtLink> first.
+    </p>
+    <p v-else-if="feeders === 0" class="notice">
+      No power reaches the track yet. A feeder connects the power pack to the rails.
+      <button type="button" class="tx" style="min-height: 24px" @click="feedFirst">
+        feed power at the first piece
+      </button>
+      , or select a piece on the plan and choose "feed power here".
+    </p>
+    <p v-if="shorted" class="notice" role="alert" data-test="short">
+      Short circuit: the track joins the pack's two terminals. A loop that turns a train round needs
+      gaps in both rails at each end, and a feeder put on backwards will do it too.
+    </p>
+    <p v-if="controls.stopped.value" class="notice" data-test="stopped">
+      {{
+        controls.stopped.value === 'derailed'
+          ? 'The train derailed at a turnout set against it.'
+          : controls.stopped.value === 'bumper'
+            ? 'The train reached the bumper.'
+            : 'The train ran off the end of the track.'
+      }}
+      <button type="button" class="tx" style="min-height: 24px" @click="placeTrain">
+        put the train back
+      </button>
+    </p>
+
+    <div class="work">
+      <div class="stage">
+        <div ref="container" class="rn" role="img" :aria-label="sceneLabel"></div>
+        <p class="lb">
+          solid track has power; thin broken track has none. the filled block is the locomotive.
+          select a turnout's ring, or use the list, to throw it.
+        </p>
+      </div>
+
+      <div class="side" style="flex: 1 1 300px">
+        <section class="section" aria-labelledby="pack-h">
+          <h2 id="pack-h" class="lb">power pack</h2>
+          <div style="display: flex; align-items: flex-end; gap: 20px">
+            <span class="big" style="font-size: 96px" data-test="mph">{{ mph }}</span>
+            <span class="lb" style="padding-bottom: 6px">scale mph</span>
+            <span
+              class="nm"
+              style="
+                margin-left: auto;
+                text-align: right;
+                font-size: 20px;
+                font-weight: 600;
+                line-height: 1.3;
+              "
+            >
+              <span data-test="volts">{{ controls.readout.volts.toFixed(1) }}</span>
+              <span class="lb"> V</span><br />
+              <span data-test="amps">{{ controls.readout.amps.toFixed(2) }}</span>
+              <span class="lb"> A</span>
+            </span>
+          </div>
+          <label class="lb" for="throttle">throttle</label>
+          <input
+            id="throttle"
+            v-model.number="controls.throttle.value"
+            class="throttle"
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            :disabled="!pack || controls.tripped.value"
+            :aria-valuetext="`${controls.throttle.value} percent`"
+          />
+          <div role="group" aria-labelledby="dir-h" class="row">
+            <span id="dir-h" class="sr-only">direction</span>
+            <button
+              type="button"
+              class="nv"
+              :aria-pressed="controls.direction.value === 'forward'"
+              @click="controls.direction.value = 'forward'"
+            >
+              forward
+            </button>
+            <button
+              type="button"
+              class="nv"
+              :aria-pressed="controls.direction.value === 'reverse'"
+              @click="controls.direction.value = 'reverse'"
+            >
+              reverse
+            </button>
+          </div>
+          <p v-if="controls.tripped.value" style="margin: 0; font-size: 15px" data-test="tripped">
+            the breaker has tripped.
+            <button type="button" class="tx" style="min-height: 24px" @click="reset">reset</button>
+          </p>
+          <button type="button" class="tx" :disabled="pieces.length === 0" @click="placeTrain">
+            put the train back at the start
+          </button>
+        </section>
+
+        <section v-if="turnouts.length" class="section" aria-labelledby="to-h">
+          <h2 id="to-h" class="lb">turnouts</h2>
+          <button
+            v-for="t in turnouts"
+            :key="t.id"
+            type="button"
+            class="tx"
+            style="justify-content: space-between; width: 100%; text-decoration: none"
+            @click="throwTurnout(t.id)"
+          >
+            <span style="text-decoration: underline; text-underline-offset: 4px">
+              throw {{ t.name }}
+            </span>
+            <span class="lb" :data-test="`route-${t.id}`">
+              set {{ t.route === 'diverge' ? 'diverging' : t.route }}
+            </span>
+          </button>
+        </section>
+
+        <section class="section" aria-labelledby="train-h">
+          <h2 id="train-h" class="lb">train</h2>
+          <div class="field">
+            <label class="lb" for="loco">locomotive</label>
+            <select
+              id="loco"
+              :value="roster.loco"
+              :disabled="session.readOnly.value"
+              @change="setLoco(($event.target as HTMLSelectElement).value)"
+            >
+              <option v-for="l in LOCOS" :key="l.id" :value="l.id">{{ l.name }}</option>
+            </select>
+          </div>
+          <div class="num-field">
+            <label class="lb" for="cars" style="flex: 1 1 120px">cars</label>
+            <input
+              id="cars"
+              type="number"
+              min="0"
+              max="40"
+              step="1"
+              inputmode="numeric"
+              :value="roster.cars"
+              :disabled="session.readOnly.value"
+              @change="setCars(($event.target as HTMLInputElement).value)"
+            />
+          </div>
+          <p class="lb">
+            generic models with plausible figures, not measurements of any real locomotive.
+          </p>
+        </section>
+      </div>
+    </div>
+  </AppFrame>
+</template>

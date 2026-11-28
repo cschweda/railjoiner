@@ -688,13 +688,55 @@ a {
   stroke: var(--fg);
   stroke-width: 2px;
 }
+.ed-piece.is-thin .ed-line {
+  stroke-width: 2.5px;
+}
+.ed-piece.is-dashed .ed-line {
+  stroke-width: 2.5px;
+  stroke-dasharray: 9 6;
+  stroke-linecap: butt;
+}
+.ed-feeder {
+  fill: var(--fg);
+}
+.ed-gap-break {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 5px;
+}
+.ed-gap-tick {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.5px;
+}
 .ed-stop {
   fill: none;
   stroke: var(--fg);
   stroke-width: 6px;
   stroke-linecap: butt;
 }
-.ed-piece.is-selected .ed-stop {
+.ed-piece.is-selected .ed-piece.is-thin .ed-line {
+  stroke-width: 2.5px;
+}
+.ed-piece.is-dashed .ed-line {
+  stroke-width: 2.5px;
+  stroke-dasharray: 9 6;
+  stroke-linecap: butt;
+}
+.ed-feeder {
+  fill: var(--fg);
+}
+.ed-gap-break {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 5px;
+}
+.ed-gap-tick {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.5px;
+}
+.ed-stop {
   stroke: var(--ac);
 }
 .ed-unknown {
@@ -737,6 +779,62 @@ a {
 }
 .ed-ghost-hit {
   cursor: copy;
+}
+
+/* ---------------------------------------------------------------- run */
+
+.rn {
+  position: relative;
+  flex: 1;
+  min-height: 360px;
+}
+.rn svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.rn-track {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 4px;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+.rn-track.is-dead {
+  stroke: var(--mu);
+  stroke-width: 2px;
+  stroke-dasharray: 3 5;
+  stroke-linecap: butt;
+}
+.rn-turnout {
+  fill: var(--bg);
+  stroke: var(--fg);
+  stroke-width: 2px;
+  cursor: pointer;
+}
+.rn-route {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 3px;
+}
+.rn-loco {
+  fill: var(--ac);
+}
+.rn-car {
+  fill: var(--bg);
+  stroke: var(--fg);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.rn-front {
+  fill: var(--bg);
+}
+.throttle {
+  width: 100%;
+  height: 44px;
+  accent-color: var(--fg);
 }
 
 /* ---------------------------------------------------------------- landing */

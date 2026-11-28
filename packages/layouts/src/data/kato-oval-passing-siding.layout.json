@@ -243,5 +243,28 @@
     "minRadius": 247.64999999999998,
     "maxGrade": 4,
     "clearance": 50.8
+  },
+  "wiring": {
+    "packs": {
+      "packA": {
+        "part": "generic:dc-12v"
+      }
+    },
+    "feeders": {
+      "fd1": {
+        "at": "p1",
+        "source": "packA",
+        "via": null,
+        "flip": false
+      }
+    },
+    "blocks": {},
+    "switches": {}
+  },
+  "roster": {
+    "r1": {
+      "loco": "generic:four-axle-diesel",
+      "cars": 4
+    }
   }
 }

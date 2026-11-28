@@ -52,11 +52,25 @@ The ten: basic oval, oval with passing siding, oval with spur, double-track main
 - **Oval with reversing loop, dogbone, the three remaining L plans, the two U plans:** sectional geometry that closes. A Kato L loop misses by 2 to 6 mm with the catalog pieces; these need the short fitters worked through, or flex.
 - Suggested scenery waits for the scenery phase.
 
+## Done: Phase 4, run mode in 2D
+
+| Part | State |
+|---|---|
+| Per-rail electrical solver: feeders, gaps in one or both rails, derived blocks | Done |
+| Shorts: an ungapped reverse loop, a feeder on backwards; the pack's breaker | Done |
+| Power-routing turnouts (Kato #6) against ordinary ones (Atlas) | Done |
+| Train physics at a fixed 120 steps a second: starting voltage, response, coasting, grade and train load | Done |
+| Moving through joints and turnouts; derailing against a turnout; stopping at bumpers and open ends | Done |
+| Wiring on the plan: feed power here, swap its wires, gap a joint; blocks by line style | Done |
+| Run view: overhead, live and dead track, throttle, direction, volts, amps, scale mph, turnout list | Done |
+| Three generic locomotives and one generic power pack | Done |
+| Premade layouts come with a feeder and a short train | Done |
+
 ## How it is checked
 
-163 unit tests and 13 browser tests: axe-core on every screen in both themes; three walkthroughs (the Phase 1 oval with a passing siding and the Phase 2 flex and grade, both keyboard-only, and the Phase 3 library to benchwork path); single tab stop; phone view. Built JavaScript and CSS are inside the 400 KB budget. CI runs all of it on every push to `staging`.
+183 unit tests and 15 browser tests: axe-core on every screen in both themes; walkthroughs for the Phase 1 oval, Phase 2 flex and grade, Phase 3 library to benchwork, and Phase 4 running a train (throttle, reverse, a bumper, a thrown turnout, a gap). Built JavaScript and CSS are inside the 400 KB budget. CI runs all of it on every push to `staging`.
 
-**Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only; Firefox and Safari have not been tried, and neither has a real touch screen or a screen reader. Dragging a flex end with the mouse has no automated test. The benchwork numbers come from `docs/BENCHWORK.md`, which itself says they are common practice to be checked; nobody has built a frame from this cut list. Printing has only been checked on screen.
+**Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only; Firefox and Safari have not been tried, and neither has a real touch screen or a screen reader. Dragging a flex end with the mouse has no automated test. Nobody has built a frame from the cut list. **The locomotive figures are invented**: plausible, not measured, so speeds and currents are illustrative. The browser tests step the simulation directly instead of waiting on the clock, so the animation loop itself is only checked by eye.
 
 ## Next
 
@@ -64,7 +78,7 @@ The ten: basic oval, oval with passing siding, oval with spur, double-track main
 2. Connect the repository to Netlify with `staging` as a branch deploy, and look at the result.
 3. Try the editor in Safari and Firefox, on a tablet, and with a screen reader.
 4. Finish Phase 3: crossings and piers in the catalogs, then the remaining twelve layouts.
-5. Phase 4: run mode, 2D.
+5. Phase 5: 3D and the cab view.
 
 ## Catalog facts to verify
 
@@ -127,6 +141,19 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - **Changing the tabletop shape resets which edges can be stood at**, because the edges are renumbered.
 - **The fit check is on the bounding rectangle**, turned either way.
 
+## Decisions made in Phase 4
+
+- **Rails are followed separately**, with the rule for which rail meets which at a joint taken from which way each piece's paths run. A reverse loop shorts because of that rule, not because loops are detected.
+- **A power-routing turnout is modeled by leaving the unselected route's frog rail unfed.** That gives dead sidings correctly. It does not model the short you get by feeding a power-routing turnout from its frog end, which needs the frog's polarity.
+- **Kato #6 turnouts are entered as power-routing; Atlas turnouts as not.** Unverified for Kato.
+- **Turnout positions are saved with the layout in the browser** but are not in the layout file and are not undone.
+- **The train is a point at the front of the locomotive** with the cars walked back from it. Vehicles have no trucks or overhang yet.
+- **A train that hits a bumper, runs off an open end or derails stops until it is put back.** Nothing is damaged and nothing bounces.
+- **"Forward" on the pack** drives a train from the start of the feeder's piece toward its end. Swapping the feeder's wires reverses it, as it would.
+- **Blocks are drawn by line style in order of size**: the largest heavy, the next thin, the next dashed. Named blocks with chosen styles wait for block switches.
+- **The locomotive is drawn in the accent color** on the run view, as the mockup does. That is a fourth use of the accent beyond the three in `docs/UI.md`.
+- **Draft 5 wiring and roster are dropped by the migration** rather than carried over; they were sketches in a different shape.
+
 ## Known gaps
 
 - No way to delete a saved layout from the browser.
@@ -135,7 +162,10 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - Heights are edited as numbers in the side panel; they are not labelled on the plan itself.
 - Track lying on top of other track along its length is not flagged; only crossings are.
 - Kato Unitrack has no flex part in the catalog.
-- The index column shows layouts, plan, benchwork and the parts list; scenery and run appear as they are built.
+- The index column shows layouts, plan, benchwork, run and the parts list; scenery appears when it is built.
+- One train, one pack, no block switches, no DCC, no sound, no signals.
+- A wheelset bridging a gap is not modeled, and neither is a stall drawing extra current.
+- The run view cannot pan or zoom.
 - A custom tabletop outline (not a rectangle, L or U) cannot be resized in the benchwork view.
 - Lumber and sheets are listed on the benchwork view, not in the parts list with the track.
 - No PDF export; printing uses the browser.

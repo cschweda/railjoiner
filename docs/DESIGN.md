@@ -1,6 +1,6 @@
 # Railjoiner: design document
 
-railjoiner.com. Draft 10, 2026-11-28.
+railjoiner.com. Draft 11, 2026-11-28.
 
 **Precedence:** this document wins over `docs/UI.md`, and `docs/UI.md` wins over the mockups in `ui/`. Color and type tokens live only in `docs/UI.md`.
 
@@ -150,13 +150,13 @@ Collections are maps keyed by id, never arrays, so a patch names the thing it ch
 
 - A piece's `x`, `y` and `rot` give the pose of its connection point 0. `z` has one height per connection point, so a piece on a grade has different heights at its ends.
 - An endpoint is written `pieceId.connectionIndex`, for example `p1.1`.
-- **Not in the document:** joints (derived, below), turnout positions and other run-time state (session store), the track the user owns (inventory store), and the display unit (settings).
+- **Not in the document:** joints (derived, below), turnout positions (session store, saved per layout but never undone), the throttle and where the train is (not saved at all), the track the user owns (inventory store), and the display unit (settings).
 
 ### Versions and migration
 
 - `version` is an integer. Each step from one version to the next is a pure function in the engine with a fixture file and a test. Documents are migrated on open; the pre-migration copy is kept as an autosave version.
 - A document newer than the app opens read-only with a note to reload.
-- **`track`, `rules`, `benchwork` and the top-level fields are validated strictly.** `wiring`, `terrain`, `scenery` and `roster` are provisional: they are carried through untouched and get a strict schema (and a version bump if needed) in the phase that implements them.
+- **`track`, `rules`, `benchwork`, `wiring`, `roster` and the top-level fields are validated strictly.** `terrain` and `scenery` are provisional: they are carried through untouched and get a strict schema (and a version bump if needed) in the phase that implements them.
 - **Catalog versions.** Each catalog file has an integer `catalogVersion`, raised whenever a dimension changes. A layout records the versions it was built with. When a layout opens against a newer catalog, the engine re-derives joints and reports what changed ("2 joints no longer close") instead of silently reshaping the plan.
 
 ### Pieces
@@ -296,7 +296,10 @@ Realism comes from simulating the electricity as well as the motion. Fixed times
 - **Per rail.** The model follows each rail separately. A feeder connects its pack's two terminals to rails `a` and `b` of a piece (`flip` swaps them). Gaps can be in one rail or both, so common-rail wiring works.
 - **Blocks are derived:** a block is the stretch of track bounded by gaps. The document stores only a name and a line style for it, attached to an anchor piece inside it.
 - **Solving:** walk the track graph from every feeder, stopping at gaps and at turnouts whose `powerRouting` cuts the route not selected, to find which pack terminal feeds each rail. Solve again only when something changes: a turnout is thrown, a block switch moves, a direction switch flips, or a metal wheelset crosses a gap. Not every tick.
-- **Faults are modeled:** an ungapped reverse loop or two packs bridged by a metal wheelset shorts and trips the pack's breaker. Dead track stops the train.
+- **Faults are modeled:** an ungapped reverse loop or a feeder put on backwards shorts and trips the pack's breaker. Dead track stops the train. A metal wheelset bridging a gap between two packs comes with the second pack.
+- **Rails across a joint:** rail `a` is on the left travelling a path from its start. Where a start meets an end, like rails join; where two starts or two ends meet, they cross over. That is what makes a reverse loop short without any special case.
+- **Power-routing turnouts** (a catalog flag) feed the frog rail of the route they are set to and leave the other route's dead. Ordinary turnouts feed both.
+- **Built so far:** one pack, feeders, gaps in one or both rails, derived blocks drawn by line style, shorts, the breaker. Block switches and the second pack are in phase 7.
 - **Two trains** need two blocks and two packs, as in real DC cab control. Block switches (`wiring.switches`, named by a feeder's `via`) assign blocks to packs.
 - **DCC** is a second mode: constant track voltage, decoder addresses, momentum settings. After DC works.
 
@@ -305,12 +308,15 @@ Realism comes from simulating the electricity as well as the motion. Fixed times
 - Locomotive entries carry starting voltage, speed at 12 V, current draw, weight, pulling power, flywheel coast and wheelbase.
 - Speed follows from voltage at the wheels minus load from grade, curve and train weight. A heavy train stalls on a steep grade.
 - Each truck follows the graph by distance along the track. The car body spans its two trucks, which gives correct overhang on curves.
-- Derailments: running a turnout set against the train, exceeding a car's minimum radius, colliding.
+- A train stops for good, until it is put back, when it runs a turnout set against it (a derailment), reaches a bumper, or runs off an open end. Exceeding a car's minimum radius and collisions come with more than one train.
+- **Direction** follows the rails, as on a real DC layout: a train moves so that the positive rail is on its right, whichever way the locomotive faces.
+- The cars are placed by walking back along the track from the locomotive. They do not yet have trucks of their own; that comes with the 3D view.
 
 ### Cameras
 
 - Overhead, trackside (free camera at scale eye height) and cab (parented to the locomotive).
 - Readouts: track volts, amps, scale mph.
+- Phase 4 has the overhead view only, drawn in 2D: live track solid, dead track thin and broken, turnouts as rings with the route shown.
 
 ### Data
 
@@ -368,7 +374,7 @@ Two rules that touch the design as a whole:
 1. **Track editor, 2D, sectional track.** *Built.* Engine geometry and track graph, Atlas Code 80 and Kato Unitrack catalogs, snap and join, undo, save and load, parts list with part numbers, packs and buy links. No flex, no elevation editing, no blocks.
 2. **Flex track and elevations.** *Built.* Flex chains with easements, heights on connection points, grades, over-and-under crossings, the layout checks list.
 3. **Premade layouts and benchwork.** *Benchwork built; 10 of 22 layouts built.* Layout library, benchwork view, cut list, print.
-4. **Run mode, 2D top-down.** Strict wiring schema, gaps, blocks, feeders, one DC pack, one locomotive, turnout control, shorts. Proves the electrical and physics core before any 3D.
+4. **Run mode, 2D top-down.** *Built.* Strict wiring schema, gaps, blocks, feeders, one DC pack, one locomotive, turnout control, shorts. Proves the electrical and physics core before any 3D.
 5. **3D and cab view.** Scene builder, three cameras, extruded track and roadbed.
 6. **Foam terrain and scenery.** Layer editor, templates, tunnels, bridges, structures, trees.
 7. **Photo render, DCC, second pack, Atlas Code 55, Peco.** Signals and sound after that.

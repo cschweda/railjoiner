@@ -9,6 +9,7 @@ import {
   endpointId,
   findSnap,
   fitFlex,
+  flatten,
   follow,
   flexDef,
   inward,
@@ -59,6 +60,8 @@ export interface EditorHost {
   index(): PartIndex
   graph(): TrackGraph
   rules(): Rules
+  /** The line style of the block a piece is in. */
+  blockStyle(itemId: string): 'heavy' | 'thin' | 'dashed'
   readOnly(): boolean
   /** A length in the user's units, for messages. */
   formatLength(mm: number): string
@@ -290,6 +293,7 @@ export class EditorView {
     )
 
     this.track.replaceChildren()
+    const fed = new Set(Object.values(doc.wiring?.feeders ?? {}).map((f) => f.at))
     // Lower track first, so track that passes over is drawn on top with a gap around it.
     const height = (item: TrackItem) => Math.max(0, ...item.placement.z)
     const items = [...graph.items.values()].sort((a, b) => height(a) - height(b))
@@ -314,6 +318,8 @@ export class EditorView {
         continue
       }
       g.setAttribute('aria-label', this.labelFor({ item, part, def, placement }))
+      const block = this.host.blockStyle(id)
+      if (block !== 'heavy') g.classList.add(`is-${block}`)
       if (this.sel.piece === id && !this.sel.end) g.setAttribute('aria-current', 'true')
       const d = this.pathFor(def)
       el('path', { d, class: 'ed-ring' }, g)
@@ -331,6 +337,13 @@ export class EditorView {
         const mark = el('g', { 'data-mark': `${end.x} ${end.y} ${end.rot}` }, g)
         el('path', { d: 'M0 -9V9', class: 'ed-stop' }, mark)
       }
+      if (fed.has(id)) {
+        // A feeder: a square beside the middle of the piece.
+        const points = flatten(inward(def.connections[0]!), def.paths[0]?.parts ?? [], 2)
+        const mid = points[Math.floor(points.length / 2)] ?? { x: 0, y: 0 }
+        const mark = el('g', { 'data-mark': `${mid.x} ${mid.y} 0` }, g)
+        el('rect', { x: -6, y: 9, width: 12, height: 12, class: 'ed-feeder' }, mark)
+      }
       if (this.sel.piece === id) {
         for (const c of def.connections) {
           const mark = el('g', { 'data-mark': `${c.x} ${c.y} 0` }, g)
@@ -340,6 +353,18 @@ export class EditorView {
     }
 
     this.ends.replaceChildren()
+    for (const key of Object.keys(doc.track.gaps)) {
+      // A gapped joint: a break in the line with a tick each side.
+      const end = graph.endpoints.get(key)
+      if (!end || !graph.partner.has(key)) continue
+      const mark = el(
+        'g',
+        { 'data-mark': `${end.x} ${end.y} ${end.heading}`, 'aria-hidden': 'true' },
+        this.ends,
+      )
+      el('path', { d: 'M0 -10V10', class: 'ed-gap-break' }, mark)
+      el('path', { d: 'M-4 -9V9M4 -9V9', class: 'ed-gap-tick' }, mark)
+    }
     for (const end of graph.openEnds) {
       const part = index.part(graph.items.get(end.piece)?.placement.part ?? '')
       const g = el(

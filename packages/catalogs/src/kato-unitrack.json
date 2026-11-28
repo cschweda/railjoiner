@@ -181,7 +181,8 @@
       },
       "upc": null,
       "verified": false,
-      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog. Entered as power-routing, which also needs checking.",
+      "powerRouting": "routing"
     },
     {
       "id": "kato-unitrack:20-203",
@@ -203,7 +204,8 @@
       },
       "upc": null,
       "verified": false,
-      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog. Entered as power-routing, which also needs checking.",
+      "powerRouting": "routing"
     },
     {
       "id": "kato-unitrack:20-048",

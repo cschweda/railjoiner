@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { EditorView } from '~/editor/EditorView'
 import { rulesOf } from '@railjoiner/engine'
-import { announce, session } from '~/lib/session'
+import { announce, blockStyle, session } from '~/lib/session'
 import { formatLength } from '~/lib/units'
 
 /**
@@ -18,6 +18,7 @@ onMounted(() => {
     index: () => session.index.value,
     graph: () => session.graph.value,
     rules: () => rulesOf(session.doc.value),
+    blockStyle,
     readOnly: () => session.readOnly.value,
     formatLength: (mm) => formatLength(mm, session.settings.units),
     announce,

@@ -1,6 +1,7 @@
 import { reactive, ref, shallowRef } from 'vue'
 import {
   DEFAULT_BUY_TEMPLATE,
+  EMPTY_WIRING,
   LayoutStore,
   PartIndex,
   buildGraph,
@@ -9,7 +10,9 @@ import {
   parseLayoutText,
   renameLayout,
   serializeLayout,
+  solveCircuit,
   type Catalog,
+  type Circuit,
   type LayoutDocument,
   type TrackGraph,
 } from '@railjoiner/engine'
@@ -47,6 +50,18 @@ export const session = {
   doc: shallowRef<LayoutDocument>(blank),
   graph: shallowRef<TrackGraph>(buildGraph({ pieces: {}, flex: {} }, new PartIndex([]))),
   index: shallowRef(new PartIndex([])),
+  /** Which pack feeds which rail, and the blocks the gaps divide the track into. */
+  circuit: shallowRef<Circuit>(
+    solveCircuit(
+      buildGraph({ pieces: {}, flex: {} }, new PartIndex([])),
+      {},
+      EMPTY_WIRING,
+      {},
+      new PartIndex([]),
+    ),
+  ),
+  /** How each turnout is set. Session state: not part of the document, never undone. */
+  turnouts: shallowRef<Record<string, string>>({}),
   /** The track system shown in the part strip. */
   catalogId: ref(catalogIndex[0]!.id),
   /** True when another tab has this layout open for writing. */
@@ -87,9 +102,37 @@ export function announce(message: string): void {
 
 // ------------------------------------------------------------------ derived state
 
+function solve(): void {
+  const doc = session.doc.value
+  session.circuit.value = solveCircuit(
+    session.graph.value,
+    doc.track.gaps,
+    doc.wiring ?? EMPTY_WIRING,
+    session.turnouts.value,
+    session.index.value,
+  )
+}
+
+/** Throws a turnout. Kept with the session, not the document. */
+export function setTurnout(id: string, route: string): void {
+  session.turnouts.value = { ...session.turnouts.value, [id]: route }
+  solve()
+  void db.putSession(store.doc.id, { turnouts: session.turnouts.value }).catch(() => {})
+}
+
+/** The line style a piece is drawn in: one per block, so blocks never differ by color alone. */
+export function blockStyle(itemId: string): 'heavy' | 'thin' | 'dashed' {
+  const blocks = session.circuit.value.blocks
+  if (blocks.length < 2) return 'heavy'
+  const order = [...blocks].sort((a, b) => b.length - a.length)
+  const at = order.findIndex((block) => block.includes(itemId))
+  return (['heavy', 'thin', 'dashed'] as const)[Math.max(0, at) % 3]!
+}
+
 function refresh(doc: LayoutDocument): void {
   session.doc.value = doc
   session.graph.value = buildGraph(doc.track, session.index.value)
+  solve()
 }
 
 async function ensureCatalogs(ids: readonly string[]): Promise<void> {
@@ -227,6 +270,11 @@ async function show(doc: LayoutDocument, record?: db.LayoutRecord): Promise<void
   session.changesSinceExport.value = record?.changesSinceExport ?? 0
   lastVersionAt = Date.now()
   await takeLock(doc.id)
+  const saved = (await db.getSession(doc.id).catch(() => null)) as { turnouts?: unknown } | null
+  session.turnouts.value =
+    saved?.turnouts && typeof saved.turnouts === 'object'
+      ? (saved.turnouts as Record<string, string>)
+      : {}
   store.replace(doc)
   noteCatalogChanges()
   session.versions.value = await db.listVersions(doc.id)
