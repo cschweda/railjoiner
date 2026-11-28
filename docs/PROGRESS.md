@@ -15,18 +15,33 @@
 | 9. Parts list panel | Done |
 | 10. Save and load | Done |
 
-Checked by: 59 unit tests, 9 browser tests (axe-core on the landing page, plan and parts list in both themes; the keyboard-only "done means" walkthrough; single tab stop; phone view). Built JavaScript and CSS total about 220 KB gzip against the 400 KB budget.
+## Done: Phase 2, flex track and elevations
 
-CI passes on GitHub for the `staging` branch.
+| Part | State |
+|---|---|
+| Clothoid (spiral) segments in the geometry, drawn, measured and reversible | Done |
+| Flex fitting: three clothoids, zero curvature at both ends, minimum radius enforced | Done |
+| Laying flex to an open end or a free end; reshaping a laid run by its open end | Done |
+| Flex in the parts list, cut from whole sections with offcuts | Done |
+| Heights per connection point, edited in the side panel; joined ends move together | Done |
+| Even grades between two ends, along the track | Done |
+| Crossings: over-and-under drawn with a gap, clearance checked | Done |
+| Limits per layout: minimum radius, steepest grade, clearance | Done |
+| Layout checks list from the engine | Done |
+| Catalog update notice when a layout opens against a newer catalog | Done |
 
-**Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only; Firefox and Safari have not been tried, and neither has a real touch screen or a screen reader.
+## How it is checked
+
+82 unit tests and 10 browser tests: axe-core on the landing page, plan and parts list in both themes; two keyboard-only walkthroughs (the Phase 1 oval with a passing siding, and Phase 2 flex with an even grade); single tab stop; phone view. Built JavaScript and CSS are inside the 400 KB budget. CI runs all of it on every push to `staging`.
+
+**Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only; Firefox and Safari have not been tried, and neither has a real touch screen or a screen reader. Dragging a flex end with the mouse has no automated test; the keyboard path does.
 
 ## Next
 
 1. You verify the catalog facts listed below.
 2. Connect the repository to Netlify with `staging` as a branch deploy, and look at the result.
 3. Try the editor in Safari and Firefox, on a tablet, and with a screen reader.
-4. Phase 2: flex track and elevations.
+4. Phase 3: premade layouts and benchwork.
 
 ## Catalog facts to verify
 
@@ -39,6 +54,7 @@ Still to verify:
 - The arc angle of each curve (entered as 30° for full sections of 9 3/4 in and 11 in, 15° for half sections and for the 19 in radius). The catalog does not print angles.
 - **The 2700/2701 diverging route.** Entered as a 19 in radius, 15° arc. Atlas's catalog gives the turnout angle as 14° 15', so the real route may differ. This decides whether the passing siding below is right. Needs a measurement or a maker drawing.
 - 2535 rail joiners: part number and pack size (entered as 48) are from memory.
+- 2500 Super-Flex: the part number is in Atlas's catalog; the 30 in section length and whether it is sold singly are not checked.
 
 **Kato Unitrack.** Everything is from memory of the Kato range and needs checking against the current catalog: 20-000 (248 mm), 20-010 (186), 20-020 (124), 20-040 (62), 20-100 (R249-45), 20-110 (R282-45), 20-120 (R315-45), 20-150 (R718-15), 20-202 and 20-203 (#6 turnouts, 186 mm straight, 718 mm radius 15° diverging), all straights and curves in packs of 4.
 
@@ -62,10 +78,24 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - **The landing page** is built from the README text; it has not had a design pass.
 - **The bundle check counts every script and stylesheet the build emits**, not only the first page's, because nothing heavy exists yet.
 
-## Known gaps in Phase 1
+## Decisions made in Phase 2
+
+- **Flex is three clothoids, not arcs with easements bolted on.** One shape covers bends, S-bends and half turns, and curvature is continuous throughout. The cost: the tightest point of a bend is tighter than a plain arc through the same ends, because the ends are eased.
+- **A flex end is always straight (zero curvature).** Joined to a curved sectional piece, that is an easement into the curve.
+- **A free flex end bends evenly toward where it is put**, as a single arc would; R turns it from there.
+- **A flex run joined at both ends cannot be edited**, only deleted and laid again.
+- **Limits live in the layout** (`rules`), so a plan carries its own minimum radius. This is an optional field added to version 1 of the document; nothing has been released, so there is no version bump.
+- **Layout files are bounded.** A security review of the first Phase 2 commit pointed out that extreme numbers in an imported file could stall the tab. Positions, lengths, curvatures and counts are now limited in the schema, and the two loops involved are capped.
+- **The Atlas catalog is now version 2** (flex added). A layout saved against version 1 shows a notice when opened and is then recorded against version 2.
+- **A turnout's off-route leg is left alone by an even grade.** It keeps its height and shows up in the checks if that makes it too steep.
+
+## Known gaps
 
 - No way to delete a saved layout from the browser.
 - One piece is selected at a time; there is no multi-select or group move.
 - No ruler on the plan (the mockup has one). The benchwork outline is drawn.
+- Heights are edited as numbers in the side panel; they are not labelled on the plan itself.
+- Track lying on top of other track along its length is not flagged; only crossings are.
+- Kato Unitrack has no flex part in the catalog.
 - The index column shows plan and parts list only; the other four views appear as they are built.
 - The engine could move to a Web Worker later; today it runs on the main thread.

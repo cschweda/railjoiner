@@ -7,6 +7,8 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 ### Added
 
 - **Phase 1: the 2D track editor.** Lay sectional track piece by piece with a ghost preview, by mouse, touch or keyboard alone; drag with snapping; rotate, nudge and delete; pan and zoom; undo and redo.
+- **Phase 2: flex track and elevations.** Flex runs fitted as three clothoids with zero curvature at both ends, laid to an open end or a free end and reshaped by dragging; heights on every connection point; even grades along the track; over-and-under crossings with a clearance check; per-layout limits; and a layout checks list.
+- Layout files are bounded: extreme numbers and oversized files are refused at the schema.
 - Engine package: exact geometry in millimeters, plain-data track pieces, joints derived from geometry, the layout document with strict validation and a migration runner, and undo as a stack of patches.
 - Catalogs for Atlas Code 80 and Kato Unitrack, each loaded on demand, with tests that an oval closes with zero gap and an oval with a passing siding closes within join slack.
 - Parts list: pieces used, packs to buy, rail joiners counted from the joints, owned inventory, a buy link per line, copy as text, CSV export and print.
@@ -14,7 +16,7 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 - A prerendered landing page; the app itself is client-only under `/app/`.
 - CI: formatting, lint, type checks, unit tests, build, bundle budget, axe-core on every screen in both themes, and a keyboard-only walkthrough.
 - `netlify.toml` for static hosting.
-- Design document (`docs/DESIGN.md`, draft 7): goals, stack, storage, the layout document, catalogs and buying, premade layouts, benchwork, terrain, run mode, accessibility, phases and decisions.
+- Design document (`docs/DESIGN.md`, draft 8): goals, stack, storage, the layout document, catalogs and buying, premade layouts, benchwork, terrain, run mode, accessibility, phases and decisions.
 - Benchwork guide (`docs/BENCHWORK.md`): eight benchwork styles with measurements.
 - UI direction (`docs/UI.md`): the "Line diagram" look, tokens, contrast, focus and the Nuxt UI mapping.
 - Kickoff prompt for Phase 1 (`docs/KICKOFF_PROMPT.md`).
@@ -24,5 +26,6 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 
 ### Changed
 
+- Draft 8 of the design: how flex is fitted, heights and grades, limits, and bounds on untrusted layout files.
 - Draft 7 of the design: join slack is 1 mm, pieces sold only in an assortment get their own catalog entries, and a chosen part stays chosen while laying track.
 - Draft 6 of the design settles the questions left open in draft 5: millimeters stored internally, derived joints, plain-data pieces, heights on connection points, a migration policy, storage safety, a keyboard model for the editor, and seven phases with flex track as its own phase.

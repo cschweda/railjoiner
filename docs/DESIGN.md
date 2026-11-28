@@ -1,6 +1,6 @@
 # Railjoiner: design document
 
-railjoiner.com. Draft 7, 2026-11-28.
+railjoiner.com. Draft 8, 2026-11-28.
 
 **Precedence:** this document wins over `docs/UI.md`, and `docs/UI.md` wins over the mockups in `ui/`. Color and type tokens live only in `docs/UI.md`.
 
@@ -131,6 +131,7 @@ Collections are maps keyed by id, never arrays, so a patch names the thing it ch
                         "z": [0, 0] } },
     "gaps":   { "p1.1": { "rails": "both" } }   // insulated joints; "both", "a" or "b"
   },
+  "rules": { "minRadius": 247.65, "maxGrade": 4, "clearance": 50.8 },   // optional
   "wiring": {                                // provisional until the run-mode phase
     "blocks":   { "b1": { "name": "main", "anchor": "p1", "style": "heavy" } },
     "feeders":  { "fd1": { "at": "p7", "source": "packA", "via": null, "flip": false } },
@@ -154,7 +155,7 @@ Collections are maps keyed by id, never arrays, so a patch names the thing it ch
 
 - `version` is an integer. Each step from one version to the next is a pure function in the engine with a fixture file and a test. Documents are migrated on open; the pre-migration copy is kept as an autosave version.
 - A document newer than the app opens read-only with a note to reload.
-- **Phase 1 validates `track`, `benchwork.outline` and the top-level fields strictly.** `wiring`, `terrain`, `scenery` and `roster` are provisional: they are carried through untouched and get a strict schema (and a version bump if needed) in the phase that implements them.
+- **`track`, `rules`, `benchwork.outline` and the top-level fields are validated strictly.** `wiring`, `terrain`, `scenery` and `roster` are provisional: they are carried through untouched and get a strict schema (and a version bump if needed) in the phase that implements them.
 - **Catalog versions.** Each catalog file has an integer `catalogVersion`, raised whenever a dimension changes. A layout records the versions it was built with. When a layout opens against a newer catalog, the engine re-derives joints and reports what changed ("2 joints no longer close") instead of silently reshaping the plan.
 
 ### Pieces
@@ -189,12 +190,31 @@ Three different numbers, named and kept in one module:
 ### Flex track
 
 - Stored as a resolved chain of line, arc and clothoid segments with continuous heading. The stored segments are the truth; a saved layout never depends on the fitting algorithm.
-- The user edits it by dragging its ends and a few handles; the engine fits the chain, with easements, and refuses a radius below the minimum set for the plan.
-- The parts list cuts each run from whole flex sections and reports the offcuts.
+- **The fitted shape is three clothoids end to end.** Curvature starts at zero, rises evenly to one value, changes evenly to a second, and falls evenly back to zero. The run leaves and arrives straight, its curvature never jumps, and an S-bend passes through straight in the middle. There is no separate arc to blend into: the whole run is easement. The two end clothoids each take a quarter of the length.
+- The fit is solved numerically for the length and the two curvatures, to well inside `EPS`, so a flex run joins sectional track exactly. It is refused when no smooth run exists or when it would be tighter than the plan's minimum radius.
+- **Laying it:** flex starts from the selected open end. It runs either to another open end (which it joins) or to a free end that bends evenly toward wherever it is put. F steps through the open ends in reach and back to a free end.
+- **Editing it:** drag the open end of a laid run, or move and turn it from the keyboard; the run is refitted. A run joined at both ends is replaced, not edited.
+- The parts list cuts each run from whole flex sections and reports the offcuts. A run longer than one section counts the joints inside it.
+
+### Heights and grades
+
+- Heights live on connection points. Setting a height at a joined end moves the end it is joined to as well, so a joint is never pulled apart by a height change.
+- **An even grade** is set between two ends: start it at one, set the height at the other, end it there. The engine finds the way along the track between them and slopes it evenly.
+- The grade of a piece is its rise over its length. A turnout on a grade keeps its own height at the leg that is not on the route; that leg is the user's to set.
+
+### Limits
+
+A layout carries the limits it is checked against, in `rules`: minimum radius (default 9 3/4 in), steepest grade (4%) and clearance over a track (2 in). A layout without `rules` uses the defaults.
+
+### Untrusted files
+
+A `.layout.json` can come from anyone. Every number in it is bounded (positions and lengths to 100 m, curvature to a 1 mm radius, angles to ten turns), and the counts of pieces, flex runs and segments are capped, so a hostile or corrupt file is refused at the schema instead of stalling the checks.
 
 ### Layout checks
 
-One list, produced by the engine, shown as an ordinary list in every view: open ends, joints using slack, radius below the minimum, grade above the limit, clearance under a crossing, track past the reach limit, turnout motor or feeder over a cross member, structure fouling the track, and (once wiring exists) dead track and shorts. Each check names the pieces involved and selects them when activated.
+One list, produced by the engine, shown as an ordinary list in every view. Built so far: open ends, joints using slack, radius below the minimum, grade above the limit, track crossing track with too little clearance (or on the level without a crossing piece), and parts missing from the loaded catalogs. To come with their phases: track past the reach limit, turnout motor or feeder over a cross member, structure fouling the track, dead track and shorts. Each check names the pieces involved and selects them when activated.
+
+Track lying exactly on top of other track along its length is not detected yet; only track that crosses is.
 
 ## 4. Catalogs, part numbers and buying
 
@@ -316,6 +336,7 @@ The limit on realism is asset quality (models, textures, ballast and foliage det
 - Every piece is an SVG element with a name that says what it is and how it is joined: "11 inch radius curve, 2520, joined both ends".
 - **Left and Right** move along the track to the previous or next piece. At a turnout, **Up and Down** choose the branch before continuing. **Home and End** jump to the open ends in turn.
 - **Adding a piece:** with an open end selected, choosing a part from the palette shows a ghost piece attached to it. **F** cycles how it attaches: which connection point meets the open end, which for a curve means bending left or right and for a turnout means entering by the points, the straight leg or the diverging leg. **Enter** places it and moves the selection to the new open end; the part stays chosen, so Enter again lays the next one, until **Escape** cancels. When a piece closes a gap the selection moves to the next open end in the plan. The mouse path is the same: click a part, see the ghost, click or press F to cycle, click to place.
+- **Flex:** with flex chosen, **F** aims the run at the next open end in reach, then back to a free end; **Alt** with the arrow keys moves a free end and **R** turns it. On a laid run, select its open end and the same keys reshape it.
 - **R** rotates a free piece by 15° (Shift for 1°), **Delete** removes, arrow keys with **Alt** nudge a free piece, **Ctrl/Cmd+Z** and **Shift+Ctrl/Cmd+Z** undo and redo.
 - A pieces table beside the canvas lists every piece with its part number and joins, as a second way to reach and select anything.
 
@@ -338,8 +359,8 @@ Two rules that touch the design as a whole:
 
 ## 12. Phases
 
-1. **Track editor, 2D, sectional track.** Engine geometry and track graph, Atlas Code 80 and Kato Unitrack catalogs, snap and join, undo, save and load, parts list with part numbers, packs and buy links. No flex, no elevation editing, no blocks.
-2. **Flex track and elevations.** Flex chains with easements, heights on connection points, grades, over-and-under crossings, the layout checks list.
+1. **Track editor, 2D, sectional track.** *Built.* Engine geometry and track graph, Atlas Code 80 and Kato Unitrack catalogs, snap and join, undo, save and load, parts list with part numbers, packs and buy links. No flex, no elevation editing, no blocks.
+2. **Flex track and elevations.** *Built.* Flex chains with easements, heights on connection points, grades, over-and-under crossings, the layout checks list.
 3. **Premade layouts and benchwork.** Layout library, benchwork view, cut list, print.
 4. **Run mode, 2D top-down.** Strict wiring schema, gaps, blocks, feeders, one DC pack, one locomotive, turnout control, shorts. Proves the electrical and physics core before any 3D.
 5. **3D and cab view.** Scene builder, three cameras, extruded track and roadbed.
