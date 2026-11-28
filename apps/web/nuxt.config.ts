@@ -41,7 +41,10 @@ export default defineNuxtConfig({
   },
   nitro: {
     preset: 'static',
-    prerender: { routes: ['/', '/app/plan', '/app/parts'], crawlLinks: false },
+    prerender: {
+      routes: ['/', '/app/layouts', '/app/plan', '/app/benchwork', '/app/parts'],
+      crawlLinks: false,
+    },
   },
   app: {
     head: {

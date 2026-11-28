@@ -205,6 +205,9 @@ importers:
       '@railjoiner/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@railjoiner/layouts':
+        specifier: workspace:*
+        version: link:../../packages/layouts
       idb:
         specifier: ^8.0.4
         version: 8.0.4

@@ -1,6 +1,6 @@
 # Railjoiner: design document
 
-railjoiner.com. Draft 8, 2026-11-28.
+railjoiner.com. Draft 9, 2026-11-28.
 
 **Precedence:** this document wins over `docs/UI.md`, and `docs/UI.md` wins over the mockups in `ui/`. Color and type tokens live only in `docs/UI.md`.
 
@@ -156,7 +156,7 @@ Collections are maps keyed by id, never arrays, so a patch names the thing it ch
 
 - `version` is an integer. Each step from one version to the next is a pure function in the engine with a fixture file and a test. Documents are migrated on open; the pre-migration copy is kept as an autosave version.
 - A document newer than the app opens read-only with a note to reload.
-- **`track`, `rules`, `benchwork.outline` and the top-level fields are validated strictly.** `wiring`, `terrain`, `scenery` and `roster` are provisional: they are carried through untouched and get a strict schema (and a version bump if needed) in the phase that implements them.
+- **`track`, `rules`, `benchwork` and the top-level fields are validated strictly.** `wiring`, `terrain`, `scenery` and `roster` are provisional: they are carried through untouched and get a strict schema (and a version bump if needed) in the phase that implements them.
 - **Catalog versions.** Each catalog file has an integer `catalogVersion`, raised whenever a dimension changes. A layout records the versions it was built with. When a layout opens against a newer catalog, the engine re-derives joints and reports what changed ("2 joints no longer close") instead of silently reshaping the plan.
 
 ### Pieces
@@ -213,7 +213,7 @@ A `.layout.json` can come from anyone. Every number in it is bounded (positions 
 
 ### Layout checks
 
-One list, produced by the engine, shown as an ordinary list in every view. Built so far: open ends, joints using slack, radius below the minimum, grade above the limit, track crossing track with too little clearance (or on the level without a crossing piece), and parts missing from the loaded catalogs. To come with their phases: track past the reach limit, turnout motor or feeder over a cross member, structure fouling the track, dead track and shorts. Each check names the pieces involved and selects them when activated.
+One list, produced by the engine, shown as an ordinary list in every view. Built so far: open ends, joints using slack, radius below the minimum, grade above the limit, track crossing track with too little clearance (or on the level without a crossing piece), parts missing from the loaded catalogs, track running off the tabletop, a turnout past comfortable reach, and a turnout over a cross member. To come with their phases: feeders over a cross member, structure fouling the track, dead track and shorts. Each check names the pieces involved and selects them when activated.
 
 Track lying exactly on top of other track along its length is not detected yet; only track that crosses is.
 
@@ -251,7 +251,9 @@ Part numbers and dimensions must be loaded from the makers' current catalogs and
 - Benchwork outlines are polygons, so L and U shapes use the same benchwork, cut list and foam tools as a rectangle.
 - **Track systems:** each layout is authored by hand, in the app, as a separate document per track system. The release target is all 22 in Atlas Code 80, and in Kato Unitrack those whose geometry closes with Unitrack pieces. The tile says which systems a layout comes in. Layouts that need flex or elevation ship after those features do.
 - Filter by shape, by track system and by the space available.
-- A premade layout opens as a normal editable plan with its parts list ready.
+- A premade layout opens as a normal editable plan with its parts list ready. Opening one makes a copy with a new id; the premade file is never changed.
+- **How they are made:** each layout is written as the list of steps that lays it (`packages/layouts/src/defs.ts`). A test builds every one, checks that it closes and passes every layout check on its own tabletop, and compares it with the generated file in `data/`. The library loads a small index with a line-drawing thumbnail; each layout is its own file, fetched when chosen.
+- **Built so far, 6 of the 22:** basic oval (Atlas, Kato), oval with passing siding (Kato), double-track main (Atlas, Kato), and L continuous loop (Atlas). The rest wait on verified turnout geometry, on crossing pieces and bumpers in the catalogs, and on elevation for the over-and-under plans.
 - **Suggested scenery and elevations:** each premade layout carries an optional starting scene stored in the same document: foam hill layers, a tunnel, a lake or river, a town and depot footprints, and track elevations and grades. The library preview shows it as an overlay with elevation labels. Two switches, "suggested scenery" and "suggested elevations", decide what comes along when the layout is opened. Everything suggested is ordinary scenery afterwards and can be moved or deleted. A layout can ship more than one suggestion (for example "lake and tunnel" or "flat prairie town").
 - **Rights:** bundled layouts are original designs, or reproduce a maker's own set as sold. Published track plans from books and magazines are not copied.
 
@@ -264,7 +266,10 @@ Part numbers and dimensions must be loaded from the makers' current catalogs and
 - **Fit check:** the user enters a room, wall or furniture size and the app flags layouts that will not fit.
 - Outputs: dimensioned top view and side view (print and PDF), and a cut list in inches or millimeters.
 - Check: warn when a turnout motor or feeder lands on a cross member.
-- Lumber and foam sheets are catalog entries, so they can join the parts list.
+- **Frame:** rails follow the outline. Cross members run the short way at the chosen spacing; the rails that run the long way are cut full length and the others fit between them. Legs go at every corner and along any edge longer than 6 ft. A wall shelf gets brackets on the edges that cannot be stood at.
+- **Cut list:** equal cuts are grouped, then packed into 8 ft boards, longest first, with a note for any cut longer than a board. Foam and plywood are counted in 4 × 8 ft sheets.
+- **Tabletop:** a rectangle, an L or a U from a few numbers, kept as an outline polygon. A sloping outline is drawn with its rails only.
+- Lumber and sheets are counted on the benchwork view. Putting them in the parts list with the track is still to do, as is the print-ready PDF.
 
 ## 7. Terrain and scenery
 
@@ -362,7 +367,7 @@ Two rules that touch the design as a whole:
 
 1. **Track editor, 2D, sectional track.** *Built.* Engine geometry and track graph, Atlas Code 80 and Kato Unitrack catalogs, snap and join, undo, save and load, parts list with part numbers, packs and buy links. No flex, no elevation editing, no blocks.
 2. **Flex track and elevations.** *Built.* Flex chains with easements, heights on connection points, grades, over-and-under crossings, the layout checks list.
-3. **Premade layouts and benchwork.** Layout library, benchwork view, cut list, print.
+3. **Premade layouts and benchwork.** *Benchwork built; 6 of 22 layouts built.* Layout library, benchwork view, cut list, print.
 4. **Run mode, 2D top-down.** Strict wiring schema, gaps, blocks, feeders, one DC pack, one locomotive, turnout control, shorts. Proves the electrical and physics core before any 3D.
 5. **3D and cab view.** Scene builder, three cameras, extruded track and roadbed.
 6. **Foam terrain and scenery.** Layer editor, templates, tunnels, bridges, structures, trees.

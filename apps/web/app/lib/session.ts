@@ -14,6 +14,7 @@ import {
   type TrackGraph,
 } from '@railjoiner/engine'
 import { catalogIndex, loadCatalog } from '@railjoiner/catalogs'
+import { loadPremade } from '@railjoiner/layouts'
 import type { EditorSelection, EditorView } from '~/editor/EditorView'
 import * as db from './db'
 import type { Units } from './units'
@@ -291,6 +292,14 @@ export async function createLayout(name = 'untitled layout'): Promise<void> {
   await show(doc)
   await saveNow()
   announce('new layout')
+}
+
+/** Starts a new layout as a copy of a premade one. The copy is the user's own from then on. */
+export async function openPremade(id: string): Promise<void> {
+  const premade = await loadPremade(id)
+  await show({ ...premade, id: genId() })
+  await saveNow()
+  announce(`opened ${premade.name} as a new layout`)
 }
 
 export function rename(name: string): void {

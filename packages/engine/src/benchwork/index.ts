@@ -5,7 +5,6 @@ import {
   CASTER_HEIGHT,
   LEG_SPAN,
   LUMBER,
-  REACH,
   SHEET,
   STOCK_LENGTH,
   STYLES,

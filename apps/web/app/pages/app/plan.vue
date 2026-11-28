@@ -116,7 +116,7 @@ const selected = computed(() => {
 
 // ------------------------------------------------------------------ checks
 
-const checks = computed(() => layoutChecks(graph.value, rules.value))
+const checks = computed(() => layoutChecks(graph.value, rules.value, doc.value.benchwork))
 const openEndCount = computed(() => checks.value.filter((c) => c.kind === 'open-end').length)
 
 function checkText(check: Check): string {
@@ -134,6 +134,12 @@ function checkText(check: Check): string {
       return check.value < 0.5
         ? `${nameOf(a)} and ${nameOf(b ?? a)} cross on the level without a crossing piece`
         : `only ${fmt(check.value)} between ${nameOf(a)} and ${nameOf(b ?? a)} where they cross, under the ${fmt(rules.value.clearance)} needed`
+    case 'reach':
+      return `the ${nameOf(a)} turnout is ${fmt(check.value)} from the nearest edge you can stand at, past the comfortable 24 in`
+    case 'cross-member':
+      return `the ${nameOf(a)} turnout sits over a cross member, where its motor would go`
+    case 'off-table':
+      return `${nameOf(a)} runs off the tabletop`
     case 'unchecked':
       return 'this plan is too large to check every crossing for clearance'
     case 'unknown-part':

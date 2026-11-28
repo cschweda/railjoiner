@@ -26,12 +26,13 @@ useHead({ title: 'railjoiner: plan an N-scale layout in your browser' })
       with the mouse or entirely from the keyboard. Pieces join where their ends meet. Flex track
       bends to fit, with easements, and track can climb and cross over itself with the grade and
       clearance checked. The parts list counts what the plan uses, turns it into packs to buy with
-      the makers' part numbers, and subtracts what you already own.
+      the makers' part numbers, and subtracts what you already own. Start from one of a handful of
+      premade layouts, and get a frame drawing and a cut list for the table underneath.
     </p>
     <h2>what is planned</h2>
     <p>
-      A library of premade layouts, a benchwork drawing with a cut list, foam terrain and scenery,
-      and running trains on the plan with modeled power packs and a view from the cab.
+      More premade layouts, foam terrain and scenery, and running trains on the plan with modeled
+      power packs and a view from the cab.
     </p>
     <h2>good to know</h2>
     <p>

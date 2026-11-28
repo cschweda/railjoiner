@@ -419,6 +419,123 @@ a {
   }
 }
 
+/* ---------------------------------------------------------------- layouts library */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 4px 16px;
+}
+.tl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 0 10px;
+  border: 0;
+  border-top: 3px solid transparent;
+  background: none;
+  color: var(--fg);
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.tl[aria-pressed='true'] {
+  border-top-color: var(--ac);
+  font-weight: 600;
+}
+.tl svg,
+.preview {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.dg-outline {
+  fill: none;
+  stroke: var(--mu);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.dg-track {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+.preview .dg-track {
+  stroke-width: 5px;
+}
+.group-head {
+  margin-top: 16px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ru);
+}
+
+/* ---------------------------------------------------------------- benchwork drawing */
+
+.bw {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.bw-outline {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.bw-board {
+  stroke: var(--mu);
+  fill: none;
+}
+.bw-leg {
+  fill: var(--fg);
+}
+.bw-bracket {
+  fill: var(--bg);
+  stroke: var(--fg);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.bw-track {
+  fill: none;
+  stroke: var(--mu);
+  stroke-width: 1.5px;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+.bw-shade {
+  fill: var(--fg);
+}
+.bw-dim {
+  fill: var(--mu);
+}
+.bw-dim-line {
+  stroke: var(--mu);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.bw-fill {
+  fill: var(--mu);
+  stroke: none;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--fg);
+  flex: none;
+}
+
 /* ---------------------------------------------------------------- tables */
 
 .tbl {

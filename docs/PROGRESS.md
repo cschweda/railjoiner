@@ -30,18 +30,42 @@
 | Layout checks list from the engine | Done |
 | Catalog update notice when a layout opens against a newer catalog | Done |
 
+## Partly done: Phase 3, premade layouts and benchwork
+
+| Part | State |
+|---|---|
+| Benchwork styles with defaults and tips from `docs/BENCHWORK.md` (seven; modules are later) | Done |
+| Frame layout: rails, cross members, legs or brackets, for rectangles, L and U | Done |
+| Cut list, 8 ft board count, foam and plywood sheets, hardware | Done |
+| Benchwork view: top view with dimensions, side view, track as a ghost, print | Done |
+| Reach overlay, edges you can stand at, fit check against a space | Done |
+| Checks: track off the table, turnout out of reach, turnout over a cross member | Done |
+| Layout library: tiles by shape, filters, preview with parts, open as a copy | Done |
+| Premade layouts | **6 of 22** |
+
+The six: basic oval (Atlas, Kato), oval with passing siding (Kato), double-track main (Atlas, Kato), L continuous loop (Atlas). Each is generated from a list of steps and tested to close and to pass every check on its own tabletop.
+
+**Why only six.** The other sixteen each wait on something:
+
+- **The Atlas turnout's real geometry** (see below): every Atlas plan with a turnout.
+- **Bumpers and crossing pieces in the catalogs**, with dimensions I can stand behind: spurs, yards, shelf layouts, the figure 8.
+- **Sectional geometry that actually closes.** I worked through an L loop in Kato and a figure 8 in both systems; with the pieces in the catalogs they miss by 2 to 6 mm, more than join slack. They need the short fitter pieces, or flex.
+- **Piers and viaducts** for the elevated and over-and-under plans.
+- Suggested scenery waits for the scenery phase.
+
 ## How it is checked
 
-85 unit tests and 10 browser tests: axe-core on the landing page, plan and parts list in both themes; two keyboard-only walkthroughs (the Phase 1 oval with a passing siding, and Phase 2 flex with an even grade); single tab stop; phone view. Built JavaScript and CSS are inside the 400 KB budget. CI runs all of it on every push to `staging`.
+112 unit tests and 13 browser tests: axe-core on every screen in both themes; three walkthroughs (the Phase 1 oval with a passing siding and the Phase 2 flex and grade, both keyboard-only, and the Phase 3 library to benchwork path); single tab stop; phone view. Built JavaScript and CSS are inside the 400 KB budget. CI runs all of it on every push to `staging`.
 
-**Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only; Firefox and Safari have not been tried, and neither has a real touch screen or a screen reader. Dragging a flex end with the mouse has no automated test; the keyboard path does.
+**Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only; Firefox and Safari have not been tried, and neither has a real touch screen or a screen reader. Dragging a flex end with the mouse has no automated test. The benchwork numbers come from `docs/BENCHWORK.md`, which itself says they are common practice to be checked; nobody has built a frame from this cut list. Printing has only been checked on screen.
 
 ## Next
 
-1. You verify the catalog facts listed below.
+1. You verify the catalog facts listed below. The Atlas turnout matters most: it unblocks most of the remaining layouts.
 2. Connect the repository to Netlify with `staging` as a branch deploy, and look at the result.
 3. Try the editor in Safari and Firefox, on a tablet, and with a screen reader.
-4. Phase 3: premade layouts and benchwork.
+4. Finish Phase 3: bumpers and crossings in the catalogs, then the remaining layouts.
+5. Phase 4: run mode, 2D.
 
 ## Catalog facts to verify
 
@@ -89,6 +113,18 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - **The Atlas catalog is now version 2** (flex added). A layout saved against version 1 shows a notice when opened and is then recorded against version 2.
 - **A turnout's off-route leg is left alone by an even grade.** It keeps its height and shows up in the checks if that makes it too steep.
 
+## Decisions made in Phase 3
+
+- **Benchwork came first and the layout count is partial**, because the Atlas turnout geometry was still unconfirmed when this phase started.
+- **Premade layouts are generated, not hand-edited.** Change `defs.ts` or a catalog, run `pnpm --filter @railjoiner/layouts generate`, and commit the files. The test fails if they are stale.
+- **Opening a premade layout makes a copy.** It gets a new id and is saved as the user's own.
+- **The L loop uses two radii**: 11 in for its five right-hand turns and 19 in for the one left-hand turn. With those the straights are whole 5 in sections and the loop closes exactly.
+- **Benchwork is strict in the document now.** Only the seven styles and four lumber sizes are accepted.
+- **The frame is a starting drawing, not a structural design.** Rails on the long way are full length and the others fit between; legs go at corners and every 6 ft. Leg length is rail height less the foam, ignoring roadbed and rail.
+- **A door has no frame drawn**, since the door is the frame. Its list is the foam and a set of folding legs.
+- **Changing the tabletop shape resets which edges can be stood at**, because the edges are renumbered.
+- **The fit check is on the bounding rectangle**, turned either way.
+
 ## Known gaps
 
 - No way to delete a saved layout from the browser.
@@ -97,5 +133,8 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - Heights are edited as numbers in the side panel; they are not labelled on the plan itself.
 - Track lying on top of other track along its length is not flagged; only crossings are.
 - Kato Unitrack has no flex part in the catalog.
-- The index column shows plan and parts list only; the other four views appear as they are built.
+- The index column shows layouts, plan, benchwork and the parts list; scenery and run appear as they are built.
+- A custom tabletop outline (not a rectangle, L or U) cannot be resized in the benchwork view.
+- Lumber and sheets are listed on the benchwork view, not in the parts list with the track.
+- No PDF export; printing uses the browser.
 - The engine could move to a Web Worker later; today it runs on the main thread.

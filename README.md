@@ -4,7 +4,7 @@
 
 [railjoiner.com](https://railjoiner.com) · A free, open source, browser-based planner for N-scale model railroad layouts: lay track, check the benchwork, shape foam terrain, add scenery, get a shopping list with real part numbers, then run trains on it with modeled power packs and a view from the cab.
 
-**Status: Phase 2 of 7.** The 2D track editor and the parts list work: sectional track in Atlas Code 80 and Kato Unitrack, flex track with easements, heights and grades, and a list of layout checks. Premade layouts, benchwork, scenery and running trains are designed but not built. Progress is in `docs/PROGRESS.md`.
+**Status: Phase 3 of 7, in part.** The 2D track editor and the parts list work: sectional track in Atlas Code 80 and Kato Unitrack, flex track with easements, heights and grades, and a list of layout checks. The benchwork view draws a frame and a cut list. The layout library has 6 of a planned 22 premade layouts. Scenery and running trains are designed but not built. Progress is in `docs/PROGRESS.md`.
 
 ## What is here
 
@@ -18,6 +18,7 @@
 | `ui/` | Four static HTML reference screens: `layouts.html`, `plan.html`, `scenery.html`, `run.html`. Open them in a browser. |
 | `apps/web/` | The Nuxt app: landing page, track editor and parts list. |
 | `packages/engine/` | Geometry, the track graph, the layout document, undo and the parts list, in plain TypeScript with no DOM. |
+| `packages/layouts/` | Premade layouts, generated from step lists and checked by test. |
 | `packages/catalogs/` | Track catalogs as JSON, one file per track system, with their tests. |
 | `docs/PROGRESS.md` | What is done, what is next, and decisions made while building. |
 

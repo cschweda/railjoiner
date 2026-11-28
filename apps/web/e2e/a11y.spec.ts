@@ -62,3 +62,19 @@ test('on a phone the editor steps aside and the parts list still works', async (
   await page.locator('.phone-note').getByRole('link', { name: 'parts list' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'parts list' })).toBeVisible()
 })
+
+for (const theme of ['dark', 'light'] as const) {
+  test(`${theme} theme: layouts and benchwork have no accessibility violations`, async ({
+    page,
+  }) => {
+    await setTheme(page, theme)
+    await page.goto('/app/layouts')
+    await expect(page.getByRole('button', { name: /^basic oval/ }).first()).toBeVisible()
+    await expect(page.getByRole('table')).toBeVisible()
+    expect(await scan(page)).toEqual([])
+    await page.goto('/app/benchwork')
+    await expect(page.locator('[data-test="cuts"]')).toBeVisible()
+    await page.getByLabel('shade what is hard to reach').check()
+    expect(await scan(page)).toEqual([])
+  })
+}

@@ -31,7 +31,9 @@ function setUnits(units: Units) {
         <span class="nm">{{ footprint }}</span>
       </p>
       <nav aria-label="views">
+        <NuxtLink class="nv" to="/app/layouts">layouts</NuxtLink>
         <NuxtLink class="nv" to="/app/plan">plan</NuxtLink>
+        <NuxtLink class="nv" to="/app/benchwork">benchwork</NuxtLink>
         <NuxtLink class="nv" to="/app/parts">
           parts list, {{ parts.lines.length }} {{ parts.lines.length === 1 ? 'item' : 'items' }}
         </NuxtLink>
