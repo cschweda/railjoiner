@@ -1,11 +1,15 @@
 import { z } from 'zod'
 import { DEFAULT_RULES, type Rules } from '../graph/checks'
-import { primitiveSchema } from '../pieces'
+import { MAX_LENGTH, primitiveSchema } from '../pieces'
 
 /** The layout document version this build reads and writes. */
 export const CURRENT_VERSION = 1
 
-const finite = z.number().finite()
+/** Positions and heights are bounded for the same reason piece dimensions are. */
+const finite = z.number().min(-MAX_LENGTH).max(MAX_LENGTH)
+/** The most pieces, flex runs or segments a layout file may hold. */
+const MAX_ITEMS = 20_000
+const MAX_SEGMENTS = 64
 const idKey = z.string().regex(/^[A-Za-z0-9_-]+$/)
 
 export const placementSchema = z.strictObject({
@@ -14,7 +18,7 @@ export const placementSchema = z.strictObject({
   y: finite,
   rot: finite,
   /** One height per connection point, in millimeters above the foam base. */
-  z: z.array(finite).min(1),
+  z: z.array(finite).min(1).max(8),
 })
 
 const flexSchema = z.strictObject({
@@ -22,29 +26,36 @@ const flexSchema = z.strictObject({
   x: finite,
   y: finite,
   rot: finite,
-  segments: z.array(primitiveSchema).min(1),
+  segments: z.array(primitiveSchema).min(1).max(MAX_SEGMENTS),
   z: z.tuple([finite, finite]),
 })
 
 const gapSchema = z.strictObject({ rails: z.enum(['both', 'a', 'b']) })
 
 export const trackSchema = z.strictObject({
-  pieces: z.record(idKey, placementSchema),
-  flex: z.record(idKey, flexSchema),
+  pieces: z.record(idKey, placementSchema).refine((r) => Object.keys(r).length <= MAX_ITEMS, {
+    message: 'too many pieces',
+  }),
+  flex: z.record(idKey, flexSchema).refine((r) => Object.keys(r).length <= MAX_ITEMS, {
+    message: 'too many flex runs',
+  }),
   /** Insulated joints, keyed by endpoint (`piece.index`). */
   gaps: z.record(z.string().regex(/^[A-Za-z0-9_-]+\.\d+$/), gapSchema),
 })
 
 /** The limits the plan is checked against. See DEFAULT_RULES for the defaults. */
 const rulesSchema = z.strictObject({
-  minRadius: z.number().positive().finite(),
-  maxGrade: z.number().positive().finite(),
-  clearance: z.number().positive().finite(),
+  minRadius: z.number().positive().max(MAX_LENGTH),
+  maxGrade: z.number().positive().max(100),
+  clearance: z.number().positive().max(MAX_LENGTH),
 })
 
 /** The outline is validated strictly; the other benchwork fields arrive with the benchwork phase. */
 const benchworkSchema = z.looseObject({
-  outline: z.array(z.tuple([finite, finite])).min(3),
+  outline: z
+    .array(z.tuple([finite, finite]))
+    .min(3)
+    .max(256),
 })
 
 /**

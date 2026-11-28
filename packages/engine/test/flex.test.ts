@@ -61,6 +61,13 @@ describe('spirals', () => {
   })
 })
 
+describe('flattening', () => {
+  it('is capped, however extreme the segment', () => {
+    const points = flatten({ x: 0, y: 0, rot: 0 }, [{ kind: 'spiral', length: 1e5, k0: 1, k1: 1 }])
+    expect(points.length).toBeLessThanOrEqual(2001)
+  })
+})
+
 describe('fitting flex', () => {
   it('lays a straight run as a line', () => {
     const end = along(start, { kind: 'line', length: 300 })

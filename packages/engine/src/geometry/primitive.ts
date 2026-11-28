@@ -48,6 +48,8 @@ const GL = [
   [0.8611363115940526, 0.3478548451374538],
 ] as const
 const PANELS = 8
+/** The most points one primitive is ever flattened into. */
+const MAX_STEPS = 2000
 
 /** The pose reached after travelling a fraction `t` (0 to 1) of the primitive from `start`. */
 export function along(start: Pose, p: Primitive, t = 1): Pose {
@@ -125,7 +127,9 @@ export function flatten(start: Pose, parts: readonly Primitive[], tolerance = 0.
     const length = primitiveLength(part)
     const k = maxCurvature(part)
     // Chord steps short enough that the curve never strays more than the tolerance.
-    const steps = k === 0 ? 1 : Math.max(2, Math.ceil(length / Math.sqrt((8 * tolerance) / k)))
+    const wanted = k === 0 ? 1 : Math.max(2, Math.ceil(length / Math.sqrt((8 * tolerance) / k)))
+    // Capped, so a nonsense segment in an imported file cannot ask for millions of points.
+    const steps = Number.isFinite(wanted) ? Math.min(wanted, MAX_STEPS) : MAX_STEPS
     for (let i = 1; i <= steps; i++) {
       const p = along(pose, part, i / steps)
       points.push({ x: p.x, y: p.y, s: s + (length * i) / steps })

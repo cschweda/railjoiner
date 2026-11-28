@@ -38,13 +38,21 @@ export interface PieceDef {
   defaultRoute?: string
 }
 
-const positive = z.number().positive().finite()
-const finite = z.number().finite()
+/**
+ * Bounds on every number in a piece. A layout is a file anyone can hand you, so its numbers
+ * are limited to what a model railroad could plausibly need: lengths and radii up to 100 m,
+ * curvature no tighter than a 1 mm radius.
+ */
+export const MAX_LENGTH = 100_000
+const positive = z.number().positive().max(MAX_LENGTH)
+const finite = z.number().min(-MAX_LENGTH).max(MAX_LENGTH)
+const angle = z.number().min(-3600).max(3600)
+const curvature = z.number().min(-1).max(1)
 
 export const primitiveSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('line'), length: positive }),
-  z.strictObject({ kind: z.literal('arc'), radius: positive, sweep: finite }),
-  z.strictObject({ kind: z.literal('spiral'), length: positive, k0: finite, k1: finite }),
+  z.strictObject({ kind: z.literal('arc'), radius: positive, sweep: angle }),
+  z.strictObject({ kind: z.literal('spiral'), length: positive, k0: curvature, k1: curvature }),
 ])
 
 /** How a catalog describes a piece: a constructor and its numbers, or explicit data. */

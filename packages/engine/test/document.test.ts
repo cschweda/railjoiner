@@ -40,6 +40,26 @@ describe('schema', () => {
     ).toBe(false)
   })
 
+  it('refuses numbers no layout could need, which would otherwise stall the checks', () => {
+    const doc = newLayout('lay_1', 'test')
+    const withPiece = (piece: object) =>
+      parseLayout({ ...doc, track: { ...doc.track, pieces: { p1: piece } } }).ok
+    expect(withPiece({ part: 'x:1', x: 0, y: 0, rot: 0, z: [0, 0] })).toBe(true)
+    expect(withPiece({ part: 'x:1', x: 1e12, y: 0, rot: 0, z: [0, 0] })).toBe(false)
+    const withFlex = (segment: object) =>
+      parseLayout({
+        ...doc,
+        track: {
+          ...doc.track,
+          flex: { f1: { part: 'x:1', x: 0, y: 0, rot: 0, segments: [segment], z: [0, 0] } },
+        },
+      }).ok
+    expect(withFlex({ kind: 'spiral', length: 300, k0: 0, k1: 0.002 })).toBe(true)
+    expect(withFlex({ kind: 'spiral', length: 1e9, k0: 0, k1: 0.002 })).toBe(false)
+    expect(withFlex({ kind: 'spiral', length: 300, k0: 0, k1: 50 })).toBe(false)
+    expect(withFlex({ kind: 'arc', radius: 300, sweep: 1e9 })).toBe(false)
+  })
+
   it('carries provisional sections through untouched', () => {
     const wiring = { blocks: { b1: { name: 'main', anything: [1, 2] } } }
     const result = parseLayout({ ...newLayout('lay_1', 'test'), wiring, roster: { r1: {} } })

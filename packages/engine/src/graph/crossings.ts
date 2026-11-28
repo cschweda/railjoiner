@@ -27,6 +27,8 @@ interface Edge {
 
 /** How close to a shared joint a touch is treated as the joint itself, in millimeters. */
 const NEAR_JOINT = 3
+/** The most grid cells one chord of track may cover. */
+const MAX_CELLS = 64
 
 /**
  * Finds where track crosses other track. Crossings inside one piece (a crossing piece, a
@@ -80,10 +82,13 @@ export function findCrossings(graph: TrackGraph): Crossing[] {
   const cell = 40
   const grid = new Map<string, number[]>()
   edges.forEach((e, i) => {
+    if (![e.x1, e.y1, e.x2, e.y2].every(Number.isFinite)) return
     const x0 = Math.floor(Math.min(e.x1, e.x2) / cell)
     const x1 = Math.floor(Math.max(e.x1, e.x2) / cell)
     const y0 = Math.floor(Math.min(e.y1, e.y2) / cell)
     const y1 = Math.floor(Math.max(e.y1, e.y2) / cell)
+    // A chord is a few millimeters long. One spanning many cells is bad data: leave it out.
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > MAX_CELLS) return
     for (let cx = x0; cx <= x1; cx++) {
       for (let cy = y0; cy <= y1; cy++) {
         const key = `${cx},${cy}`
