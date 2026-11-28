@@ -27,13 +27,12 @@ useHead({ title: 'railjoiner: plan an N-scale layout in your browser' })
       bends to fit, with easements, and track can climb and cross over itself with the grade and
       clearance checked. The parts list counts what the plan uses, turns it into packs to buy with
       the makers' part numbers, and subtracts what you already own. Start from one of a handful of
-      premade layouts, and get a frame drawing and a cut list for the table underneath.
+      premade layouts, and get a frame drawing and a cut list for the table underneath. Then wire it
+      and run a train on it with a modeled power pack: gaps, dead track and short circuits behave as
+      they would on the real thing.
     </p>
     <h2>what is planned</h2>
-    <p>
-      More premade layouts, foam terrain and scenery, and running trains on the plan with modeled
-      power packs and a view from the cab.
-    </p>
+    <p>More premade layouts, foam terrain and scenery, a 3D view, and the view from the cab.</p>
     <h2>good to know</h2>
     <p>
       Layouts are saved in this browser only. Export a copy from the planner to keep one safe or to
