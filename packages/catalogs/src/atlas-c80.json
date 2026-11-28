@@ -225,8 +225,8 @@
         "packOf": 1
       },
       "upc": null,
-      "verified": false,
-      "notes": "Atlas says it replaces a 5 in straight and ships with one 19 in radius section. The diverging route is entered here as a 19 in radius, 15 degree arc on that basis. The Atlas catalog also gives a turnout angle of 14 degrees 15 minutes, so the real diverging route may differ. Needs measuring."
+      "verified": true,
+      "notes": "Atlas says it replaces a 5 in straight and ships with one 19 in radius section. The diverging route, a 19 in radius, 15 degree arc, was confirmed by the project owner on 2026-11-28. (The Atlas catalog also quotes a turnout angle of 14 degrees 15 minutes, which is the frog angle.)"
     },
     {
       "id": "atlas-c80:2701",
@@ -247,8 +247,27 @@
         "packOf": 1
       },
       "upc": null,
+      "verified": true,
+      "notes": "Atlas says it replaces a 5 in straight and ships with one 19 in radius section. The diverging route, a 19 in radius, 15 degree arc, was confirmed by the project owner on 2026-11-28. (The Atlas catalog also quotes a turnout angle of 14 degrees 15 minutes, which is the frog angle.)"
+    },
+    {
+      "id": "atlas-c80:2536",
+      "maker": "Atlas",
+      "line": "Code 80",
+      "partNumber": "2536",
+      "name": "bumper",
+      "nominal": "bumper",
+      "kind": "track",
+      "geometry": {
+        "type": "bumper",
+        "length": 44.45
+      },
+      "soldAs": {
+        "packOf": 2
+      },
+      "upc": null,
       "verified": false,
-      "notes": "Atlas says it replaces a 5 in straight and ships with one 19 in radius section. The diverging route is entered here as a 19 in radius, 15 degree arc on that basis. The Atlas catalog also gives a turnout angle of 14 degrees 15 minutes, so the real diverging route may differ. Needs measuring."
+      "notes": "The part number is from the Atlas catalog. Its length (entered as 1 3/4 in) and pack size (entered as 2) are not checked."
     },
     {
       "id": "atlas-c80:2509",

@@ -33,6 +33,8 @@ export interface TrackPath {
 export interface PieceDef {
   connections: Connection[]
   paths: TrackPath[]
+  /** Dead-end track that leaves a connection point and stops, as on a bumper. Drawn, not travelled. */
+  stubs?: { from: number; parts: Primitive[] }[]
   /** For pieces with moving parts: state name to the indices of the paths it connects. */
   routes?: Record<string, number[]>
   defaultRoute?: string
@@ -76,6 +78,8 @@ export const geometrySpecSchema = z.discriminatedUnion('type', [
     lengthA: positive,
     lengthB: positive,
   }),
+  /** A short track that ends in a stop. It has one connection point. */
+  z.strictObject({ type: z.literal('bumper'), length: positive }),
   /** Flex track: sold by the section, shaped where it is laid. It has no fixed geometry. */
   z.strictObject({ type: z.literal('flex'), length: positive }),
   z.strictObject({
@@ -123,6 +127,10 @@ export function validatePiece(def: PieceDef): string[] {
       problems.push(`path ${i} arrives at connection ${path.to} with the wrong heading`)
     }
   })
+  for (const stub of def.stubs ?? []) {
+    if (!def.connections[stub.from])
+      problems.push('a stub names a connection point that does not exist')
+  }
   for (const [name, indices] of Object.entries(def.routes ?? {})) {
     if (indices.some((i) => !def.paths[i])) problems.push(`route "${name}" names a missing path`)
   }

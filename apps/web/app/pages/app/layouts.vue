@@ -164,8 +164,8 @@ async function blank() {
         </p>
         <p class="lb" style="max-width: 520px; margin: 16px 0 0">
           Every premade layout opens as an ordinary plan of your own. Stretch it or add a siding,
-          and the parts list follows. More layouts are on the way: this is the first handful of a
-          planned 22.
+          and the parts list follows. More layouts are on the way: 10 of a planned 22 are here so
+          far.
         </p>
         <div class="row">
           <button type="button" class="tx" :disabled="busy" @click="blank">start blank</button>

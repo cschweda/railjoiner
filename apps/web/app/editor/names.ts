@@ -6,6 +6,7 @@ export const spoken = (name: string): string => name.replace(/\bin\b/g, 'inch')
 /** "joined at both ends", "joined at 1 of 3 ends", "not joined". */
 export function joinText(joined: number, total: number): string {
   if (joined === 0) return 'not joined'
+  if (total === 1) return 'joined'
   if (joined === total) return total === 2 ? 'joined at both ends' : `joined at all ${total} ends`
   return `joined at ${joined} of ${total} ends`
 }

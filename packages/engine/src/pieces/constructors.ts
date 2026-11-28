@@ -72,6 +72,15 @@ export function crossing(angle: number, lengthA: number, lengthB: number): Piece
   }
 }
 
+/** A short track ending in a stop: one connection point and a stub of rail. */
+export function bumper(length: number): PieceDef {
+  return {
+    connections: [ORIGIN],
+    paths: [],
+    stubs: [{ from: 0, parts: [{ kind: 'line', length }] }],
+  }
+}
+
 /** Turns a catalog geometry description into piece data. */
 export function buildPiece(spec: GeometrySpec): PieceDef {
   switch (spec.type) {
@@ -83,6 +92,8 @@ export function buildPiece(spec: GeometrySpec): PieceDef {
       return turnout(spec)
     case 'crossing':
       return crossing(spec.angle, spec.lengthA, spec.lengthB)
+    case 'bumper':
+      return bumper(spec.length)
     case 'flex':
       // A section straight out of the box. A laid run carries its own segments instead.
       return straight(spec.length)

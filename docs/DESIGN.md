@@ -1,6 +1,6 @@
 # Railjoiner: design document
 
-railjoiner.com. Draft 9, 2026-11-28.
+railjoiner.com. Draft 10, 2026-11-28.
 
 **Precedence:** this document wins over `docs/UI.md`, and `docs/UI.md` wins over the mockups in `ui/`. Color and type tokens live only in `docs/UI.md`.
 
@@ -169,7 +169,7 @@ A catalog piece is plain data. Nothing about a piece type is hard-coded in the e
 - **Rails:** rail `a` is on the left and rail `b` on the right when looking along the piece from connection point 0. The engine carries rail identity across joints from the geometry.
 - **Electrical:** for turnouts, `powerRouting` is `none`, `routing` or `selectable`.
 
-Constructors generate this data for the common cases: `straight(length)`, `curve(radius, angle)`, `turnout(...)`, `crossing(angle, lengths)`. A piece that does not fit a constructor (curved turnout, wye, double crossover, double-track piece, slip) is entered as explicit connection points, segments and routes. Left-hand and right-hand turnouts are separate catalog parts, as they are in the shop. No drawings are stored.
+Constructors generate this data for the common cases: `straight(length)`, `curve(radius, angle)`, `turnout(...)`, `crossing(angle, lengths)`, `bumper(length)`. A bumper has one connection point and a stub of rail that is drawn but leads nowhere. A piece that does not fit a constructor (curved turnout, wye, double crossover, double-track piece, slip) is entered as explicit connection points, segments and routes. Left-hand and right-hand turnouts are separate catalog parts, as they are in the shop. No drawings are stored.
 
 ### Track graph and joints
 
@@ -253,7 +253,7 @@ Part numbers and dimensions must be loaded from the makers' current catalogs and
 - Filter by shape, by track system and by the space available.
 - A premade layout opens as a normal editable plan with its parts list ready. Opening one makes a copy with a new id; the premade file is never changed.
 - **How they are made:** each layout is written as the list of steps that lays it (`packages/layouts/src/defs.ts`). A test builds every one, checks that it closes and passes every layout check on its own tabletop, and compares it with the generated file in `data/`. The library loads a small index with a line-drawing thumbnail; each layout is its own file, fetched when chosen.
-- **Built so far, 6 of the 22:** basic oval (Atlas, Kato), oval with passing siding (Kato), double-track main (Atlas, Kato), and L continuous loop (Atlas). The rest wait on verified turnout geometry, on crossing pieces and bumpers in the catalogs, and on elevation for the over-and-under plans.
+- **Built so far, 10 of the 22, in 16 files across the two systems:** basic oval, oval with passing siding, oval with spur, double-track main, door layout with yard, L continuous loop, L loop with spur, shelf with one spur, shelf with runaround, and switching puzzle. The other twelve wait on crossing pieces in the catalogs, on piers for the elevated and over-and-under plans, and on sectional geometry that closes for the reversing loop, the dogbone and the U shapes.
 - **Suggested scenery and elevations:** each premade layout carries an optional starting scene stored in the same document: foam hill layers, a tunnel, a lake or river, a town and depot footprints, and track elevations and grades. The library preview shows it as an overlay with elevation labels. Two switches, "suggested scenery" and "suggested elevations", decide what comes along when the layout is opened. Everything suggested is ordinary scenery afterwards and can be moved or deleted. A layout can ship more than one suggestion (for example "lake and tunnel" or "flat prairie town").
 - **Rights:** bundled layouts are original designs, or reproduce a maker's own set as sold. Published track plans from books and magazines are not copied.
 
@@ -367,7 +367,7 @@ Two rules that touch the design as a whole:
 
 1. **Track editor, 2D, sectional track.** *Built.* Engine geometry and track graph, Atlas Code 80 and Kato Unitrack catalogs, snap and join, undo, save and load, parts list with part numbers, packs and buy links. No flex, no elevation editing, no blocks.
 2. **Flex track and elevations.** *Built.* Flex chains with easements, heights on connection points, grades, over-and-under crossings, the layout checks list.
-3. **Premade layouts and benchwork.** *Benchwork built; 6 of 22 layouts built.* Layout library, benchwork view, cut list, print.
+3. **Premade layouts and benchwork.** *Benchwork built; 10 of 22 layouts built.* Layout library, benchwork view, cut list, print.
 4. **Run mode, 2D top-down.** Strict wiring schema, gaps, blocks, feeders, one DC pack, one locomotive, turnout control, shorts. Proves the electrical and physics core before any 3D.
 5. **3D and cab view.** Scene builder, three cameras, extruded track and roadbed.
 6. **Foam terrain and scenery.** Layer editor, templates, tunnels, bridges, structures, trees.

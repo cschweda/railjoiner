@@ -1,5 +1,6 @@
 import { layPlan } from '@railjoiner/catalogs'
 import {
+  STYLES,
   boundsOf,
   buildGraph,
   compose,
@@ -46,6 +47,10 @@ function trackBounds(graph: TrackGraph) {
       const start = compose(item.placement, inward(item.def.connections[path.from]!))
       for (const p of flatten(start, path.parts, 1)) points.push([p.x, p.y])
     }
+    for (const stub of item.def.stubs ?? []) {
+      const start = compose(item.placement, inward(item.def.connections[stub.from]!))
+      for (const p of flatten(start, stub.parts, 1)) points.push([p.x, p.y])
+    }
   }
   return boundsOf(points)
 }
@@ -62,8 +67,8 @@ export function buildPremade(
   const track = trackBounds(laid.graph)
 
   // The table is the track plus a margin, rounded up to a whole inch and centered.
-  const width = upToInch(track.width + 2 * MARGIN)
-  const depth = upToInch(track.depth + 2 * MARGIN)
+  const width = Math.max(upToInch(track.width + 2 * MARGIN), def.table?.minWidth ?? 0)
+  const depth = Math.max(upToInch(track.depth + 2 * MARGIN), def.table?.minDepth ?? 0)
   const dx = (width - track.width) / 2 - track.minX
   const dy = (depth - track.depth) / 2 - track.minY
   const pieces: Record<string, Placement> = {}
@@ -83,6 +88,18 @@ export function buildPremade(
 
   const doc = newLayout(`premade-${def.id}`, def.name)
   doc.benchwork = { ...doc.benchwork, outline }
+  if (def.table) {
+    const style = STYLES[def.table.type]
+    doc.benchwork = {
+      ...doc.benchwork,
+      type: style.id,
+      lumber: style.lumber,
+      railHeight: style.railHeight,
+      crossMemberSpacing: style.crossMemberSpacing,
+      // A shelf is against a wall: only its front edge, the third, can be stood at.
+      ...(style.id === 'shelf' ? { reachable: [2] } : {}),
+    }
+  }
   doc.track.pieces = pieces
   doc.catalogs = { [def.catalog]: index.catalogs.get(def.catalog)!.catalogVersion }
 

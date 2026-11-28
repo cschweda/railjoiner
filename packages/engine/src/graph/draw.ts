@@ -11,6 +11,10 @@ export function trackPathData(graph: TrackGraph): string {
       const start = compose(item.placement, inward(item.def.connections[path.from]!))
       d += svgPath(start, path.parts)
     }
+    for (const stub of item.def.stubs ?? []) {
+      const start = compose(item.placement, inward(item.def.connections[stub.from]!))
+      d += svgPath(start, stub.parts)
+    }
   }
   return d
 }

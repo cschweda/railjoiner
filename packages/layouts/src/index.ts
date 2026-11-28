@@ -16,6 +16,16 @@ export const premadeLoaders: Record<string, () => Promise<{ default: unknown }>>
   'atlas-double-track-main': () => import('./data/atlas-double-track-main.layout.json'),
   'kato-double-track-main': () => import('./data/kato-double-track-main.layout.json'),
   'atlas-l-continuous-loop': () => import('./data/atlas-l-continuous-loop.layout.json'),
+  'atlas-oval-passing-siding': () => import('./data/atlas-oval-passing-siding.layout.json'),
+  'atlas-oval-spur': () => import('./data/atlas-oval-spur.layout.json'),
+  'kato-oval-spur': () => import('./data/kato-oval-spur.layout.json'),
+  'atlas-door-yard': () => import('./data/atlas-door-yard.layout.json'),
+  'atlas-l-loop-spur': () => import('./data/atlas-l-loop-spur.layout.json'),
+  'atlas-shelf-spur': () => import('./data/atlas-shelf-spur.layout.json'),
+  'kato-shelf-spur': () => import('./data/kato-shelf-spur.layout.json'),
+  'atlas-shelf-runaround': () => import('./data/atlas-shelf-runaround.layout.json'),
+  'kato-shelf-runaround': () => import('./data/kato-shelf-runaround.layout.json'),
+  'atlas-switching-puzzle': () => import('./data/atlas-switching-puzzle.layout.json'),
 }
 
 /** Loads a premade layout as a validated document. Rejects for an unknown id. */

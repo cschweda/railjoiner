@@ -688,6 +688,15 @@ a {
   stroke: var(--fg);
   stroke-width: 2px;
 }
+.ed-stop {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 6px;
+  stroke-linecap: butt;
+}
+.ed-piece.is-selected .ed-stop {
+  stroke: var(--ac);
+}
 .ed-unknown {
   fill: none;
   stroke: var(--mu);

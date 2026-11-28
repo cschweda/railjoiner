@@ -204,6 +204,25 @@
       "upc": null,
       "verified": false,
       "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+    },
+    {
+      "id": "kato-unitrack:20-048",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-048",
+      "name": "bumper, 50 mm",
+      "nominal": "bumper C",
+      "kind": "track",
+      "geometry": {
+        "type": "bumper",
+        "length": 50
+      },
+      "soldAs": {
+        "packOf": 2
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, length and pack size are from memory of the Kato range and need checking against the current catalog."
     }
   ]
 }

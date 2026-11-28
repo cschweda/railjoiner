@@ -41,46 +41,45 @@
 | Reach overlay, edges you can stand at, fit check against a space | Done |
 | Checks: track off the table, turnout out of reach, turnout over a cross member | Done |
 | Layout library: tiles by shape, filters, preview with parts, open as a copy | Done |
-| Premade layouts | **6 of 22** |
+| Premade layouts | **10 of 22**, in 16 files |
 
-The six: basic oval (Atlas, Kato), oval with passing siding (Kato), double-track main (Atlas, Kato), L continuous loop (Atlas). Each is generated from a list of steps and tested to close and to pass every check on its own tabletop.
+The ten: basic oval, oval with passing siding, oval with spur, double-track main (each in Atlas and Kato), door layout with yard, L continuous loop, L loop with spur, switching puzzle (Atlas), and shelf with one spur and shelf with runaround (both systems). Each is generated from a list of steps and tested to close and to pass every check on its own tabletop.
 
-**Why only six.** The other sixteen each wait on something:
+**The twelve still to do**, and what each waits on:
 
-- **The Atlas turnout's real geometry** (see below): every Atlas plan with a turnout.
-- **Bumpers and crossing pieces in the catalogs**, with dimensions I can stand behind: spurs, yards, shelf layouts, the figure 8.
-- **Sectional geometry that actually closes.** I worked through an L loop in Kato and a figure 8 in both systems; with the pieces in the catalogs they miss by 2 to 6 mm, more than join slack. They need the short fitter pieces, or flex.
-- **Piers and viaducts** for the elevated and over-and-under plans.
+- **Figure 8 with crossing, double-track with crossovers:** crossing pieces and the Kato double crossover in the catalogs, with dimensions I can stand behind.
+- **Figure 8 over and under, double-track elevated loop, twice around:** piers and viaduct pieces, or foam inclines from the scenery phase.
+- **Oval with reversing loop, dogbone, the three remaining L plans, the two U plans:** sectional geometry that closes. A Kato L loop misses by 2 to 6 mm with the catalog pieces; these need the short fitters worked through, or flex.
 - Suggested scenery waits for the scenery phase.
 
 ## How it is checked
 
-122 unit tests and 13 browser tests: axe-core on every screen in both themes; three walkthroughs (the Phase 1 oval with a passing siding and the Phase 2 flex and grade, both keyboard-only, and the Phase 3 library to benchwork path); single tab stop; phone view. Built JavaScript and CSS are inside the 400 KB budget. CI runs all of it on every push to `staging`.
+163 unit tests and 13 browser tests: axe-core on every screen in both themes; three walkthroughs (the Phase 1 oval with a passing siding and the Phase 2 flex and grade, both keyboard-only, and the Phase 3 library to benchwork path); single tab stop; phone view. Built JavaScript and CSS are inside the 400 KB budget. CI runs all of it on every push to `staging`.
 
 **Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only; Firefox and Safari have not been tried, and neither has a real touch screen or a screen reader. Dragging a flex end with the mouse has no automated test. The benchwork numbers come from `docs/BENCHWORK.md`, which itself says they are common practice to be checked; nobody has built a frame from this cut list. Printing has only been checked on screen.
 
 ## Next
 
-1. You verify the catalog facts listed below. The Atlas turnout matters most: it unblocks most of the remaining layouts.
+1. You verify the remaining catalog facts listed below.
 2. Connect the repository to Netlify with `staging` as a branch deploy, and look at the result.
 3. Try the editor in Safari and Firefox, on a tablet, and with a screen reader.
-4. Finish Phase 3: bumpers and crossings in the catalogs, then the remaining layouts.
+4. Finish Phase 3: crossings and piers in the catalogs, then the remaining twelve layouts.
 5. Phase 4: run mode, 2D.
 
 ## Catalog facts to verify
 
 Entries carry `"verified": false` until checked, and the parts list says so on each line.
 
-**Atlas Code 80.** Checked against Atlas's own catalog pages: part numbers, lengths and pack sizes for 2501, 2509 (and its contents), 2510, 2511, 2520, 2521, 2526; radii of the curves; that 2700 replaces a 5 in straight and ships with one 19 in radius section.
+**Atlas Code 80.** The 2700/2701 turnouts are verified: you confirmed the diverging route (19 in radius, 15°) on 2026-11-28. Checked against Atlas's own catalog pages: part numbers, lengths and pack sizes for 2501, 2509 (and its contents), 2510, 2511, 2520, 2521, 2526; radii of the curves; that 2700 replaces a 5 in straight and ships with one 19 in radius section.
 
 Still to verify:
 
 - The arc angle of each curve (entered as 30° for full sections of 9 3/4 in and 11 in, 15° for half sections and for the 19 in radius). The catalog does not print angles.
-- **The 2700/2701 diverging route.** Entered as a 19 in radius, 15° arc. Atlas's catalog gives the turnout angle as 14° 15', so the real route may differ. This decides whether the passing siding below is right. Needs a measurement or a maker drawing.
+- 2536 bumper: the part number is in Atlas's catalog; its length (entered as 1 3/4 in) and pack size (2) are not checked.
 - 2535 rail joiners: part number and pack size (entered as 48) are from memory.
 - 2500 Super-Flex: the part number is in Atlas's catalog; the 30 in section length and whether it is sold singly are not checked.
 
-**Kato Unitrack.** Everything is from memory of the Kato range and needs checking against the current catalog: 20-000 (248 mm), 20-010 (186), 20-020 (124), 20-040 (62), 20-100 (R249-45), 20-110 (R282-45), 20-120 (R315-45), 20-150 (R718-15), 20-202 and 20-203 (#6 turnouts, 186 mm straight, 718 mm radius 15° diverging), all straights and curves in packs of 4.
+**Kato Unitrack.** Everything is from memory of the Kato range and needs checking against the current catalog: 20-000 (248 mm), 20-010 (186), 20-020 (124), 20-040 (62), 20-100 (R249-45), 20-110 (R282-45), 20-120 (R315-45), 20-150 (R718-15), 20-202 and 20-203 (#6 turnouts, 186 mm straight, 718 mm radius 15° diverging), all straights and curves in packs of 4, and the 20-048 bumper (50 mm, pack of 2).
 
 ## Decisions the design did not cover
 
@@ -115,7 +114,10 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 
 ## Decisions made in Phase 3
 
-- **Benchwork came first and the layout count is partial**, because the Atlas turnout geometry was still unconfirmed when this phase started.
+- **Benchwork came first.** The Atlas turnout geometry was unconfirmed when this phase started; once you confirmed it, the turnout layouts followed.
+- **Bumpers are a piece type of their own**: one connection point and a stub of rail. They end spurs and shelf layouts so that a finished plan has no open ends.
+- **A turnout over a cross member does not fail a premade layout.** It is advice about the frame, which the builder can shift, and several premade layouts show it.
+- **Shelf layouts are 12 in deep on wall-shelf benchwork**, with only the front edge reachable. The door layout is on a 36 × 80 in door.
 - **Premade layouts are generated, not hand-edited.** Change `defs.ts` or a catalog, run `pnpm --filter @railjoiner/layouts generate`, and commit the files. The test fails if they are stale.
 - **Opening a premade layout makes a copy.** It gets a new id and is saved as the user's own.
 - **The L loop uses two radii**: 11 in for its five right-hand turns and 19 in for the one left-hand turn. With those the straights are whole 5 in sections and the loop closes exactly.

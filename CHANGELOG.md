@@ -7,7 +7,8 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 ### Added
 
 - **Phase 1: the 2D track editor.** Lay sectional track piece by piece with a ghost preview, by mouse, touch or keyboard alone; drag with snapping; rotate, nudge and delete; pan and zoom; undo and redo.
-- **Phase 3, in part: benchwork and the first premade layouts.** Seven benchwork styles with tips; a frame laid out under a rectangle, L or U tabletop; a cut list packed into 8 ft boards with sheets and hardware; top and side views with a reach overlay and a fit check; and a layout library with six premade layouts that open as your own copy.
+- **Phase 3, in part: benchwork and the first premade layouts.** Seven benchwork styles with tips; a frame laid out under a rectangle, L or U tabletop; a cut list packed into 8 ft boards with sheets and hardware; top and side views with a reach overlay and a fit check; and a layout library with 10 of the planned 22 premade layouts (16 files across Atlas and Kato) that open as your own copy.
+- Bumpers, as a piece type and in both catalogs. The Atlas #4 turnouts are now verified.
 - **Phase 2: flex track and elevations.** Flex runs fitted as three clothoids with zero curvature at both ends, laid to an open end or a free end and reshaped by dragging; heights on every connection point; even grades along the track; over-and-under crossings with a clearance check; per-layout limits; and a layout checks list.
 - Layout files are bounded: extreme numbers and oversized files are refused at the schema.
 - Engine package: exact geometry in millimeters, plain-data track pieces, joints derived from geometry, the layout document with strict validation and a migration runner, and undo as a stack of patches.
@@ -18,7 +19,7 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 - CI: formatting, lint, type checks, unit tests, build, bundle budget, axe-core on every screen in both themes, and a keyboard-only walkthrough.
 - `netlify.toml` for static hosting.
 - Plausible analytics (cookieless, no personal data) on the production site only.
-- Design document (`docs/DESIGN.md`, draft 9): goals, stack, storage, the layout document, catalogs and buying, premade layouts, benchwork, terrain, run mode, accessibility, phases and decisions.
+- Design document (`docs/DESIGN.md`, draft 10): goals, stack, storage, the layout document, catalogs and buying, premade layouts, benchwork, terrain, run mode, accessibility, phases and decisions.
 - Benchwork guide (`docs/BENCHWORK.md`): eight benchwork styles with measurements.
 - UI direction (`docs/UI.md`): the "Line diagram" look, tokens, contrast, focus and the Nuxt UI mapping.
 - Kickoff prompt for Phase 1 (`docs/KICKOFF_PROMPT.md`).

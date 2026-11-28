@@ -9,6 +9,7 @@ import {
   endpointId,
   findSnap,
   fitFlex,
+  follow,
   flexDef,
   inward,
   itemIdOf,
@@ -324,6 +325,12 @@ export class EditorView {
         const mark = el('g', { 'data-mark': '0 0 0' }, g)
         el('circle', { r: 5.5, class: 'ed-turnout' }, mark)
       }
+      for (const stub of def.stubs ?? []) {
+        // The stop at the end of a bumper: a bar across the track.
+        const end = follow(inward(def.connections[stub.from]!), stub.parts)
+        const mark = el('g', { 'data-mark': `${end.x} ${end.y} ${end.rot}` }, g)
+        el('path', { d: 'M0 -9V9', class: 'ed-stop' }, mark)
+      }
       if (this.sel.piece === id) {
         for (const c of def.connections) {
           const mark = el('g', { 'data-mark': `${c.x} ${c.y} 0` }, g)
@@ -421,7 +428,9 @@ export class EditorView {
   private pathFor(def: PieceDef): string {
     let d = this.pathCache.get(def)
     if (d === undefined) {
-      d = def.paths.map((p) => svgPath(inward(def.connections[p.from]!), p.parts)).join('')
+      d = [...def.paths, ...(def.stubs ?? [])]
+        .map((p) => svgPath(inward(def.connections[p.from]!), p.parts))
+        .join('')
       this.pathCache.set(def, d)
     }
     return d

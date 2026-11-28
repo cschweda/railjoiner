@@ -49,7 +49,10 @@ export function layPlan(
     const id = `p${i + 1}`
     const placement = attachPlacement(step.part, def, step.attach ?? 0, cursor)
     pieces[id] = placement
-    const exit = pieceEndpoints(id, placement, def)[step.exit ?? 1]
+    const ends = pieceEndpoints(id, placement, def)
+    // A bumper has nowhere to go on from: the next step must say where it starts.
+    if (ends.length === 1) return
+    const exit = ends[step.exit ?? 1]
     if (!exit) throw new Error(`${step.part} has no connection point ${step.exit ?? 1}`)
     cursor = exit
   })

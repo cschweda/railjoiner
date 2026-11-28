@@ -44,6 +44,16 @@ describe('constructors', () => {
   })
 })
 
+describe('bumpers', () => {
+  it('have one connection point and a stub of rail', () => {
+    const piece = buildPiece({ type: 'bumper', length: 50 })
+    expect(piece.connections).toHaveLength(1)
+    expect(piece.paths).toEqual([])
+    expect(piece.stubs).toEqual([{ from: 0, parts: [{ kind: 'line', length: 50 }] }])
+    expect(validatePiece(piece)).toEqual([])
+  })
+})
+
 describe('explicit pieces', () => {
   it('are accepted as data and checked', () => {
     const spec = geometrySpecSchema.parse({
