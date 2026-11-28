@@ -128,7 +128,8 @@ describe('crossings in bad or enormous plans', () => {
 
   it('say so when there is more track than can be searched', () => {
     const doc = newLayout('lay_1', 'test')
-    for (let i = 0; i < 3; i++) {
+    // Six runs of sixteen 100 m straights: 240,000 chords, past the budget of 200,000.
+    for (let i = 0; i < 6; i++) {
       doc.track.flex[`f${i}`] = {
         part: 'test:FX',
         x: 0,
