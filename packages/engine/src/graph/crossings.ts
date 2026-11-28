@@ -27,8 +27,13 @@ interface Edge {
 
 /** How close to a shared joint a touch is treated as the joint itself, in millimeters. */
 const NEAR_JOINT = 3
-/** The most grid cells one chord of track may cover. */
-const MAX_CELLS = 64
+/** The grid the chords are bucketed on, and so the longest chord allowed, in millimeters. */
+const CELL = 40
+/**
+ * The most chords the search will take on. A real layout has a few thousand; past this the
+ * search stops and says it could not finish, instead of stalling the page.
+ */
+export const MAX_EDGES = 200_000
 
 /**
  * Finds where track crosses other track. Crossings inside one piece (a crossing piece, a
@@ -36,7 +41,16 @@ const MAX_CELLS = 64
  * at their joint.
  */
 export function findCrossings(graph: TrackGraph): Crossing[] {
+  return crossingReport(graph).crossings
+}
+
+/**
+ * The crossings, and whether the whole plan was searched. `complete` is false when the plan
+ * has more track than the search will take on; the crossings found so far are still given.
+ */
+export function crossingReport(graph: TrackGraph): { crossings: Crossing[]; complete: boolean } {
   const edges: Edge[] = []
+  let complete = true
   for (const item of graph.items.values()) {
     if (!item.def) continue
     for (const path of item.def.paths) {
@@ -57,9 +71,30 @@ export function findCrossings(graph: TrackGraph): Crossing[] {
       for (let i = 1; i < world.length; i++) {
         const p = world[i - 1]!
         const q = world[i]!
-        edges.push({ item: item.id, x1: p.x, y1: p.y, x2: q.x, y2: q.y, z1: p.z, z2: q.z })
+        if (![p.x, p.y, q.x, q.y].every(Number.isFinite)) continue
+        // A long straight is one chord: cut it so that no chord spans more than a grid cell.
+        const pieces = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / CELL))
+        if (edges.length + pieces > MAX_EDGES) {
+          complete = false
+          break
+        }
+        for (let n = 0; n < pieces; n++) {
+          const t0 = n / pieces
+          const t1 = (n + 1) / pieces
+          edges.push({
+            item: item.id,
+            x1: p.x + (q.x - p.x) * t0,
+            y1: p.y + (q.y - p.y) * t0,
+            x2: p.x + (q.x - p.x) * t1,
+            y2: p.y + (q.y - p.y) * t1,
+            z1: p.z + (q.z - p.z) * t0,
+            z2: p.z + (q.z - p.z) * t1,
+          })
+        }
       }
+      if (!complete) break
     }
+    if (!complete) break
   }
 
   const joints = graph.joints.map((j) => {
@@ -78,17 +113,15 @@ export function findCrossings(graph: TrackGraph): Crossing[] {
         Math.hypot(j.x - x, j.y - y) < NEAR_JOINT,
     )
 
-  // Bucket edges on a grid so only near neighbours are tested.
-  const cell = 40
+  // Bucket edges on a grid so only near neighbours are tested. No chord is longer than a
+  // cell, so each lands in at most four.
+  const cell = CELL
   const grid = new Map<string, number[]>()
   edges.forEach((e, i) => {
-    if (![e.x1, e.y1, e.x2, e.y2].every(Number.isFinite)) return
     const x0 = Math.floor(Math.min(e.x1, e.x2) / cell)
     const x1 = Math.floor(Math.max(e.x1, e.x2) / cell)
     const y0 = Math.floor(Math.min(e.y1, e.y2) / cell)
     const y1 = Math.floor(Math.max(e.y1, e.y2) / cell)
-    // A chord is a few millimeters long. One spanning many cells is bad data: leave it out.
-    if ((x1 - x0 + 1) * (y1 - y0 + 1) > MAX_CELLS) return
     for (let cx = x0; cx <= x1; cx++) {
       for (let cy = y0; cy <= y1; cy++) {
         const key = `${cx},${cy}`
@@ -143,5 +176,5 @@ export function findCrossings(graph: TrackGraph): Crossing[] {
       }
     }
   }
-  return [...found.values()]
+  return { crossings: [...found.values()], complete }
 }

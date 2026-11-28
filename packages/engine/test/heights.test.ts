@@ -5,6 +5,7 @@ import {
   applyPatches,
   attachPlacement,
   buildGraph,
+  crossingReport,
   findCrossings,
   fitFlex,
   itemGrade,
@@ -107,6 +108,39 @@ describe('crossings', () => {
       z: 0,
     })
     expect(findCrossings(graphOf(doc))).toEqual([])
+  })
+})
+
+describe('crossings in bad or enormous plans', () => {
+  it('still finds a crossing on a very long straight', () => {
+    const doc = newLayout('lay_1', 'test')
+    doc.track.flex.long = {
+      part: 'test:FX',
+      x: -40000,
+      y: 0,
+      rot: 0,
+      segments: [{ kind: 'line', length: 80000 }],
+      z: [0, 0],
+    }
+    doc.track.pieces.b = { part: 'test:S', x: 60, y: -60, rot: 90, z: [0, 0] }
+    expect(findCrossings(graphOf(doc))).toHaveLength(1)
+  })
+
+  it('say so when there is more track than can be searched', () => {
+    const doc = newLayout('lay_1', 'test')
+    for (let i = 0; i < 3; i++) {
+      doc.track.flex[`f${i}`] = {
+        part: 'test:FX',
+        x: 0,
+        y: i * 500,
+        rot: 0,
+        segments: Array.from({ length: 16 }, () => ({ kind: 'line' as const, length: 100000 })),
+        z: [0, 0],
+      }
+    }
+    const report = crossingReport(graphOf(doc))
+    expect(report.complete).toBe(false)
+    expect(layoutChecks(graphOf(doc)).map((c) => c.kind)).toContain('unchecked')
   })
 })
 

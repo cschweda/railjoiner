@@ -8,8 +8,8 @@ export const CURRENT_VERSION = 1
 /** Positions and heights are bounded for the same reason piece dimensions are. */
 const finite = z.number().min(-MAX_LENGTH).max(MAX_LENGTH)
 /** The most pieces, flex runs or segments a layout file may hold. */
-const MAX_ITEMS = 20_000
-const MAX_SEGMENTS = 64
+const MAX_ITEMS = 5_000
+const MAX_SEGMENTS = 16
 const idKey = z.string().regex(/^[A-Za-z0-9_-]+$/)
 
 export const placementSchema = z.strictObject({

@@ -1,5 +1,5 @@
 import { maxCurvature } from '../geometry'
-import { findCrossings } from './crossings'
+import { crossingReport } from './crossings'
 import { itemGrade } from './heights'
 import { itemIdOf, type TrackGraph } from './index'
 
@@ -17,7 +17,15 @@ export interface Rules {
 export const DEFAULT_RULES: Rules = { minRadius: 9.75 * 25.4, maxGrade: 4, clearance: 2 * 25.4 }
 
 export interface Check {
-  kind: 'open-end' | 'slack' | 'radius' | 'grade' | 'clearance' | 'unknown-part'
+  kind:
+    | 'open-end'
+    | 'slack'
+    | 'radius'
+    | 'grade'
+    | 'clearance'
+    | 'unknown-part'
+    /** The plan is too large for the crossing search to finish, so clearances are not all checked. */
+    | 'unchecked'
   /** Pieces involved; the first is the one to show. */
   items: string[]
   /** The measured value: a gap, a radius, a grade or a clearance. */
@@ -41,7 +49,9 @@ export function layoutChecks(graph: TrackGraph, rules: Rules = DEFAULT_RULES): C
     if (grade > rules.maxGrade + 1e-9)
       checks.push({ kind: 'grade', items: [item.id], value: grade })
   }
-  for (const crossing of findCrossings(graph)) {
+  const report = crossingReport(graph)
+  if (!report.complete) checks.push({ kind: 'unchecked', items: [], value: 0 })
+  for (const crossing of report.crossings) {
     if (crossing.clearance < rules.clearance - 1e-9) {
       checks.push({ kind: 'clearance', items: [crossing.a, crossing.b], value: crossing.clearance })
     }

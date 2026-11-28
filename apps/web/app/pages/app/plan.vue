@@ -134,6 +134,8 @@ function checkText(check: Check): string {
       return check.value < 0.5
         ? `${nameOf(a)} and ${nameOf(b ?? a)} cross on the level without a crossing piece`
         : `only ${fmt(check.value)} between ${nameOf(a)} and ${nameOf(b ?? a)} where they cross, under the ${fmt(rules.value.clearance)} needed`
+    case 'unchecked':
+      return 'this plan is too large to check every crossing for clearance'
     case 'unknown-part':
       return 'a piece uses a part that is not in a loaded catalog'
     default:
@@ -147,7 +149,7 @@ const problems = computed(() =>
     .map((c, i) => ({
       key: `${c.kind}-${c.items.join('-')}-${i}`,
       text: checkText(c),
-      id: c.items[0]!,
+      id: c.items[0] ?? null,
     })),
 )
 
@@ -368,10 +370,11 @@ const step = computed(() => (units.value === 'in' ? 0.05 : 1))
             <li v-for="p in problems" :key="p.key">
               {{ p.text }}
               <button
+                v-if="p.id"
                 type="button"
                 class="tx"
                 style="min-height: 24px"
-                @click="editor?.select(p.id)"
+                @click="editor?.select(p.id!)"
               >
                 show<span class="sr-only">: {{ p.text }}</span>
               </button>
