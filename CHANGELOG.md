@@ -16,6 +16,7 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 - A prerendered landing page; the app itself is client-only under `/app/`.
 - CI: formatting, lint, type checks, unit tests, build, bundle budget, axe-core on every screen in both themes, and a keyboard-only walkthrough.
 - `netlify.toml` for static hosting.
+- Plausible analytics (cookieless, no personal data) on the production site only.
 - Design document (`docs/DESIGN.md`, draft 8): goals, stack, storage, the layout document, catalogs and buying, premade layouts, benchwork, terrain, run mode, accessibility, phases and decisions.
 - Benchwork guide (`docs/BENCHWORK.md`): eight benchwork styles with measurements.
 - UI direction (`docs/UI.md`): the "Line diagram" look, tokens, contrast, focus and the Nuxt UI mapping.

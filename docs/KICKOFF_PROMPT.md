@@ -91,7 +91,8 @@ Work in this order. Finish and test each step before the next. Commit after each
 - Devices: desktop and tablet from 768 px. On a phone the editor shows the
   "open this on a larger screen" note; the parts list still works.
 - Hosting is Netlify static hosting only. No backend, no serverless or edge functions,
-  no droplet, no accounts, no analytics, no affiliate links, no stored prices. Add a
+  no droplet, no accounts, no affiliate links, no stored prices. The only analytics is
+  the cookieless Plausible script, on the production site only. Add a
   netlify.toml with the build command, publish directory and cache headers.
 - Git: commit and push everything to the staging branch (free Netlify branch deploys).
   Never push to or merge into main, and never

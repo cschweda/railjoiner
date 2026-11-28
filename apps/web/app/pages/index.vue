@@ -39,6 +39,10 @@ useHead({ title: 'railjoiner: plan an N-scale layout in your browser' })
       move it to another computer. Part numbers and dimensions are still being checked against the
       makers' catalogs; the parts list marks the ones not yet verified.
     </p>
+    <p>
+      The site counts page views with Plausible, which uses no cookies and collects no personal
+      data. Nothing about your layouts is sent anywhere.
+    </p>
     <p class="lb" style="font-size: 15px">
       free and open source under the MIT license ·
       <a href="https://github.com/cschweda/railjoiner">source on GitHub</a>

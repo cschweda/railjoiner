@@ -3,6 +3,20 @@ const description =
   'Plan an N-scale layout, build the benchwork, run the trains. Free and open source, in your browser.'
 const site = 'https://railjoiner.com'
 
+// Privacy-friendly analytics by Plausible: no cookies, no personal data. Loaded only on the
+// production site (Netlify sets CONTEXT), so local work, CI and the staging deploy send nothing.
+// Set RAILJOINER_ANALYTICS=1 to include it in another build when checking that it works.
+const analytics = process.env.CONTEXT === 'production' || process.env.RAILJOINER_ANALYTICS === '1'
+const plausible = analytics
+  ? [
+      { src: 'https://plausible.io/js/pa-XXdNUHszD1rbO9hdr26WF.js', async: true },
+      {
+        innerHTML:
+          'window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};plausible.init()',
+      },
+    ]
+  : []
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   modules: ['@nuxt/ui'],
@@ -33,6 +47,7 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'en' },
       title,
+      script: plausible,
       meta: [
         { name: 'description', content: description },
         { name: 'color-scheme', content: 'dark light' },
