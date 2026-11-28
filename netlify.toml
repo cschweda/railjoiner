@@ -1,0 +1,27 @@
+# Railjoiner is static files only: no functions, no server. See "Hosting" in docs/DESIGN.md.
+# Production deploys come from main and cost build credits. The staging branch deploys for free.
+[build]
+  command = "pnpm build"
+  publish = "apps/web/.output/public"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# Hashed build assets never change, so they can be cached for a year.
+[[headers]]
+  for = "/_nuxt/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
+
+# The app is client-rendered: any /app/ path serves the app shell.
+[[redirects]]
+  from = "/app/*"
+  to = "/200.html"
+  status = 200
