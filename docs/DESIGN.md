@@ -1,0 +1,359 @@
+# Railjoiner: design document
+
+railjoiner.com. Draft 6, 2026-11-28.
+
+**Precedence:** this document wins over `docs/UI.md`, and `docs/UI.md` wins over the mockups in `ui/`. Color and type tokens live only in `docs/UI.md`.
+
+## 1. What it is
+
+A free, open source, browser-based tool for planning an N-scale home layout and then running trains on it. One layout document drives five views:
+
+1. **Layouts**: start from a premade layout or a blank table.
+2. **Plan**: overhead track editor with sectional and flex track.
+3. **Benchwork**: dimensioned frame drawing and cut list, with track and scenery hidden.
+4. **Scenery**: foam terrain, water, roads, bridges, structures and trees, in top-down or 3D orbit view.
+5. **Run**: realistic operation with modeled power packs and locomotives, including a cab view.
+
+Each view is an item in the index column. A parts list with maker part numbers and buy links is its own panel, opened from the index column in every view.
+
+### Goals
+
+- Easy for a first-time layout builder: pick a premade layout, see what to buy, see it run.
+- Deep enough for an experienced modeler: flex track, grades, blocks, wiring, two-train operation.
+- Free to use and free to host: static site, no accounts, no server.
+- Everything the user designs can be built: real part numbers, real lumber cuts, printable foam templates.
+
+### Non-goals for version 1
+
+- Scales other than N (the data model must not prevent them).
+- Controlling a physical layout (JMRI already does this).
+- Multiplayer, cloud sync, a sharing gallery, or anything else that needs a server.
+- Hand-laid track design.
+- Converting a plan from one track system to another. A premade layout is authored separately for each system it supports.
+- Signals and sound. Both come after version 1.
+- Phones as an editing device. See "Devices" below.
+
+### Devices
+
+- **Supported for everything:** desktop and tablet, 768 px wide and up, with mouse, touch or keyboard.
+- **Phones:** the layout library, a read-only plan and the parts list work (the parts list is what people carry into a shop). The editor, scenery and run views show a short "open this on a larger screen" note.
+
+## 2. Stack
+
+| Concern | Choice | Why |
+|---|---|---|
+| App shell | Nuxt 4, Nuxt UI v4, pnpm | Default stack. Statically generated: the landing page is prerendered HTML, the app routes are client-only. |
+| Hosting | Netlify | The only deployment target. Static files only, no serverless functions, no droplet. See "Hosting" below. |
+| Engine | Plain TypeScript package, no Vue imports | Testable headless with Vitest. Can move to a Web Worker. |
+| 2D editor | SVG | Crisp at any zoom, DOM hit-testing, printable, and each piece can carry accessible names. |
+| 3D | Three.js, used directly | The render loop must not go through Vue reactivity. |
+| Storage | IndexedDB, plus `.layout.json` export and import | Local-first. Nothing is stored on a server. See "Storage and data safety". |
+| Tests | Vitest for the engine, Playwright and axe-core for the editor | Geometry and electrical bugs are cheap to catch with unit tests. Keyboard paths and accessibility are checked in CI. |
+
+**Where Nuxt does not fit:** Nuxt is only the shell (routing, panels, forms, settings). The editor canvas, the simulation and the 3D scene are framework-agnostic and are mounted into a client-only component. Do not put per-frame state in Pinia or refs. The engine owns the document; the shell subscribes to committed changes and holds a snapshot in a `shallowRef`.
+
+**Routes:** `/` is a prerendered landing page with real text, so the site can be found by search and previewed when shared. The app lives under `/app/**` with `ssr: false` set by route rule.
+
+### Hosting: Netlify, not a server
+
+**The deployment target is Netlify. Railjoiner does not use a DigitalOcean droplet or any other server.**
+
+- The build output is static files only (`nuxt generate`): no serverless or edge functions, no database, no accounts.
+- Everything runs in the visitor's browser: the editor, the electrical and physics simulation, the 3D views and the photo render.
+- Layouts live in the browser (IndexedDB) and move between machines as exported files.
+- Catalogs and premade layouts ship as static JSON. Buy links open the shop's own site.
+- A `netlify.toml` in the repository holds the build command, the publish directory, long-lived cache headers for hashed assets, and the cross-origin isolation headers (`Cross-Origin-Opener-Policy`, `Cross-Origin-Embedder-Policy`) if multi-threaded workers are adopted later.
+- **Deploys:** production deploys come from `main` only and cost build credits. Day-to-day work happens on branches and is checked on Deploy Previews. Nothing is pushed or merged to `main` without the owner saying so.
+- A feature that would need a server (a sharing gallery, cloud sync, live prices, multi-user sessions) is out of scope. If one is ever added it must be optional, and the app must keep working fully without it.
+
+### Storage and data safety
+
+There are no accounts, so the browser's copy is the only copy until the user exports. Browsers can evict it (Safari removes script-written storage after seven days without a visit).
+
+- Ask for persistent storage (`navigator.storage.persist()`) the first time a layout is saved.
+- Autosave every committed change. Keep the last few autosaved versions of each layout so a bad edit or a failed migration can be rolled back.
+- Show when the layout was last exported, and nudge toward "export a copy" after substantial unexported work.
+- One writer per layout: a second tab that opens the same layout is read-only until the first closes (Web Locks, with a `BroadcastChannel` to refresh the reader).
+- The undo stack lives in memory for the session, capped at a few hundred steps. It is not persisted.
+- Three stores, kept apart: **layouts** (documents), **inventory** (track the user owns, shared by all layouts) and **session** (turnout positions, throttle settings, camera, last view; never part of undo).
+
+### Assets on demand
+
+Heavy assets are never part of the initial bundle. They are fetched when first needed and cached.
+
+- **What counts as heavy:** 3D models (glTF/GLB), textures, HDR environments, and the 3D and photo-render code itself.
+- **First load stays small:** opening the app downloads the shell, the engine and the 2D editor. The plan view must be usable before any 3D asset is requested.
+- **By view:** the Three.js scene code loads when the user first opens scenery or run. The path tracer loads when they first press "render a photo".
+- **By catalog:** each track system is its own JSON file, loaded when selected. Each premade layout is its own file; the library screen loads a small index with thumbnails generated at build time.
+- **By object:** a structure, locomotive or tree model is fetched the first time it is placed or comes into view. Until it arrives, the scene shows its footprint as a simple box.
+- **Compression:** meshes use Draco or Meshopt, textures use KTX2/Basis, and every model has a low-detail version for the overhead view.
+- **Manifest:** a generated `assets/manifest.json` maps each catalog id to its files, sizes and content hashes. File names carry the hash, so they can be cached indefinitely.
+- **Offline:** a service worker caches whatever the user has already loaded, so a layout that has been opened once works without a connection.
+- **Budgets, checked in CI:** initial JavaScript and CSS for the app route under 400 KB compressed; no single model over 2 MB; no texture over 1 MB.
+- **Storage:** assets live in the repository under `apps/web/public/assets` while the library is small. If it outgrows comfortable repository and deploy sizes, move the asset folder to object storage behind a CDN and change only the manifest's base URL. That is still static hosting, not a server.
+
+### Repository layout
+
+```
+apps/web/            Nuxt 4 app
+packages/engine/     geometry, track graph, electrical, physics (no DOM)
+packages/catalogs/   track, sets, locomotives, power packs, structures, lumber, foam (JSON + schemas)
+packages/layouts/    premade layout documents
+packages/render3d/   Three.js scene builder, cameras, photo renderer
+```
+
+## 3. The layout document
+
+One JSON document is the single source of truth for a layout. Every view reads and writes it. Undo and redo are a stack of document patches.
+
+### Units
+
+- **All lengths are stored in millimeters, all angles in degrees.** Every maker's dimension is exact in millimeters, whether it was published in inches (1 in is exactly 25.4 mm) or in metric (Kato). The reverse is not true: 248 mm has no exact value in inches.
+- **Display** is a user setting, not part of the document: inches by default, with a millimeter switch. A catalog entry also carries the maker's own nominal name ("11 in radius", "R282"), which is shown as written.
+- Heights (`z`) are measured up from the top of the foam base.
+
+### Shape of the document
+
+Collections are maps keyed by id, never arrays, so a patch names the thing it changes and undo does not depend on order.
+
+```jsonc
+{
+  "version": 1,
+  "id": "lay_8f3k2", "name": "door layout with yard",
+  "scale": "N",
+  "catalogs": { "atlas-c80": 1 },          // catalog versions this layout was built against
+  "benchwork": { "type": "open-grid", "outline": [[0,0],[2032,0],[2032,914.4],[0,914.4]],
+                 "railHeight": 1016, "crossMemberSpacing": 406.4, "lumber": "1x4", "legs": "2x2" },
+  "track": {
+    "pieces": { "p1": { "part": "atlas-c80:2520", "x": 279.4, "y": 355.6, "rot": 90, "z": [0, 0] } },
+    "flex":   { "f1": { "part": "atlas-c80:2500", "x": 0, "y": 0, "rot": 0,
+                        "segments": [ /* line, arc and clothoid segments, see Flex track */ ],
+                        "z": [0, 0] } },
+    "gaps":   { "p1.1": { "rails": "both" } }   // insulated joints; "both", "a" or "b"
+  },
+  "wiring": {                                // provisional until the run-mode phase
+    "blocks":   { "b1": { "name": "main", "anchor": "p1", "style": "heavy" } },
+    "feeders":  { "fd1": { "at": "p7", "source": "packA", "via": null, "flip": false } },
+    "switches": { },
+    "packs":    { "packA": { "part": "generic:dc-12v" } }
+  },
+  "terrain": { "method": "foam", "sheet": 25.4, "base": 50.8,     // provisional
+               "layers": { "l1": { "level": 1, "outline": [ /* polygon */ ] } },
+               "water": {}, "roads": {} },
+  "scenery": { "structures": { "s1": { "part": "generic:depot-small", "x": 1193.8, "y": 254, "rot": 0 } },
+               "trees": { "t1": { "x": 381, "y": 431.8, "size": 1 } } },
+  "roster": { "r1": { "loco": "generic:gp38-2", "cars": 6 } }
+}
+```
+
+- A piece's `x`, `y` and `rot` give the pose of its connection point 0. `z` has one height per connection point, so a piece on a grade has different heights at its ends.
+- An endpoint is written `pieceId.connectionIndex`, for example `p1.1`.
+- **Not in the document:** joints (derived, below), turnout positions and other run-time state (session store), the track the user owns (inventory store), and the display unit (settings).
+
+### Versions and migration
+
+- `version` is an integer. Each step from one version to the next is a pure function in the engine with a fixture file and a test. Documents are migrated on open; the pre-migration copy is kept as an autosave version.
+- A document newer than the app opens read-only with a note to reload.
+- **Phase 1 validates `track`, `benchwork.outline` and the top-level fields strictly.** `wiring`, `terrain`, `scenery` and `roster` are provisional: they are carried through untouched and get a strict schema (and a version bump if needed) in the phase that implements them.
+- **Catalog versions.** Each catalog file has an integer `catalogVersion`, raised whenever a dimension changes. A layout records the versions it was built with. When a layout opens against a newer catalog, the engine re-derives joints and reports what changed ("2 joints no longer close") instead of silently reshaping the plan.
+
+### Pieces
+
+A catalog piece is plain data. Nothing about a piece type is hard-coded in the engine.
+
+- **Connection points:** a position and an outward heading, in the piece's own coordinates. Point 0 is the origin.
+- **Segments:** the centerline paths between connection points, each a line, a circular arc or (for flex easements) a clothoid. Each has an exact arc length.
+- **Routes:** for a piece with moving parts, the named states and which segments each one connects (`straight`, `diverge`). The catalog names the default state.
+- **Rails:** rail `a` is on the left and rail `b` on the right when looking along the piece from connection point 0. The engine carries rail identity across joints from the geometry.
+- **Electrical:** for turnouts, `powerRouting` is `none`, `routing` or `selectable`.
+
+Constructors generate this data for the common cases: `straight(length)`, `curve(radius, angle)`, `turnout(...)`, `crossing(angle, lengths)`. A piece that does not fit a constructor (curved turnout, wye, double crossover, double-track piece, slip) is entered as explicit connection points, segments and routes. Left-hand and right-hand turnouts are separate catalog parts, as they are in the shop. No drawings are stored.
+
+### Track graph and joints
+
+- Joints are **derived, never stored.** Two connection points form a joint when they coincide in plan, their headings are opposed and their heights agree, all within the join slack below.
+- The graph of pieces and joints answers every downstream question: where can a train go, which rails are electrically connected, what is the grade between two points.
+- Track that crosses in plan at different heights is an over-and-under, not a joint. If the height difference is less than the clearance rule it is reported as a collision.
+- The only stored facts about a joint are annotations keyed by endpoint: `track.gaps` marks an insulated joint, per rail. A gap on either endpoint of a joint gaps the joint; the engine normalizes it to the lower endpoint id. Deleting the piece deletes the gap.
+
+### Tolerances
+
+Three different numbers, named and kept in one module:
+
+| Name | Default | Used for |
+|---|---|---|
+| `EPS` | 1e-6 mm, 1e-9 rad | Floating-point comparisons. A loop built only from one maker's sectional pieces that is designed to close must close within `EPS` in tests. |
+| Snap distance | 12 px on screen, 15° heading | The editor: while dragging, an open end within this distance snaps exactly onto the other. A screen distance, so it does not change with zoom. |
+| Join slack | 0.5 mm gap, 0.5° heading, 0.5 mm height | Real track: two ends this close are a joint. Sectional plans often rely on a little give. A joint that uses slack is listed in the layout checks with its gap, so the user can see where the plan is forced. |
+
+### Flex track
+
+- Stored as a resolved chain of line, arc and clothoid segments with continuous heading. The stored segments are the truth; a saved layout never depends on the fitting algorithm.
+- The user edits it by dragging its ends and a few handles; the engine fits the chain, with easements, and refuses a radius below the minimum set for the plan.
+- The parts list cuts each run from whole flex sections and reports the offcuts.
+
+### Layout checks
+
+One list, produced by the engine, shown as an ordinary list in every view: open ends, joints using slack, radius below the minimum, grade above the limit, clearance under a crossing, track past the reach limit, turnout motor or feeder over a cross member, structure fouling the track, and (once wiring exists) dead track and shorts. Each check names the pieces involved and selects them when activated.
+
+## 4. Catalogs, part numbers and buying
+
+Every placeable thing is a catalog entry with a stable id of the form `maker-line:partNumber`.
+
+```jsonc
+{ "id": "atlas-c80:2520", "maker": "Atlas", "line": "Code 80", "partNumber": "2520",
+  "name": "11 in radius curve", "nominal": "11 in radius",
+  "geometry": { "type": "curve", "radius": 279.4, "angle": 30 },
+  "soldAs": { "packOf": 6 }, "upc": null, "verified": false }
+```
+
+- **Launch libraries:** Kato Unitrack and Atlas Code 80. Atlas Code 55 and Peco Code 55 next.
+- **Identification:** the part number is shown in the palette, on the selected piece, and in the parts list.
+- **Packs:** for each part, the list shows pieces used and packs to buy, rounding up (12 curves sold in packs of 6 is 2 packs).
+- **Derived lines:** rail joiners are counted from the joints, for track systems that need them (a catalog flag; Unitrack does not). Terminal joiners are counted from feeders once wiring exists.
+- **Sets and assortments:** a set (for example Kato 20-872, the V13 double-track elevated loop) is a catalog entry that contains other entries. Version 1 keeps this simple: a set is suggested only when the plan needs everything in it, and the list then shows the set plus the remainder. Assortment packs are never chosen automatically.
+- **Owned inventory:** the user ticks what they own; the list subtracts it. Inventory belongs to the user, not to one layout.
+- **Buying:** each line has its own buy link built from a URL template with `{maker}` and `{part}`. The default template is a web search. The user can add shops as their own templates and pick one. There is no "buy everything" button, because there is no cart to fill; the primary action on the list is "copy the list". There are no stored prices, no scraping and no affiliate links. Prices and stock belong to the shop.
+- **Export:** copy as text, CSV, print.
+
+Part numbers and dimensions must be loaded from the makers' current catalogs and checked before release. Unchecked entries carry `"verified": false`. The numbers in the mockups are samples.
+
+## 5. Premade layouts
+
+- Shipped as ordinary layout documents in `packages/layouts`, each with a name, footprint, track system, difficulty, number of trains and a thumbnail generated from the document.
+- A large starter library, grouped by benchwork shape. Target for the first release is 22 layouts:
+  - **Table (12):** basic oval; oval with passing siding; oval with spur; door layout with yard; oval with reversing loop; double-track main; double-track with crossovers; double-track elevated loop; twice around; figure 8 with crossing; figure 8 over and under; dogbone.
+  - **L-shaped (5):** continuous loop; loop with spur; loop at each end; two towns, point to point; loop and yard.
+  - **Shelf (3):** one spur; runaround; switching puzzle.
+  - **U-shaped (2):** loop at each end; point to point.
+- Benchwork outlines are polygons, so L and U shapes use the same benchwork, cut list and foam tools as a rectangle.
+- **Track systems:** each layout is authored by hand, in the app, as a separate document per track system. The release target is all 22 in Atlas Code 80, and in Kato Unitrack those whose geometry closes with Unitrack pieces. The tile says which systems a layout comes in. Layouts that need flex or elevation ship after those features do.
+- Filter by shape, by track system and by the space available.
+- A premade layout opens as a normal editable plan with its parts list ready.
+- **Suggested scenery and elevations:** each premade layout carries an optional starting scene stored in the same document: foam hill layers, a tunnel, a lake or river, a town and depot footprints, and track elevations and grades. The library preview shows it as an overlay with elevation labels. Two switches, "suggested scenery" and "suggested elevations", decide what comes along when the layout is opened. Everything suggested is ordinary scenery afterwards and can be moved or deleted. A layout can ship more than one suggestion (for example "lake and tunnel" or "flat prairie town").
+- **Rights:** bundled layouts are original designs, or reproduce a maker's own set as sold. Published track plans from books and magazines are not copied.
+
+## 6. Benchwork
+
+- Benchwork is its own view, with its own item in the index column. It shows the frame only: outline, side rails, cross members, legs and dimensions. Track, foam and scenery are layers that can be switched on as ghosts. (In the plan view the benchwork outline is itself a ghost layer.)
+- **Styles**, each with its own defaults and tips: plywood slab on the floor, hollow-core door, freestanding open-grid table (default), coffee table, wall shelf, around the walls (L and U), rolling or folding, and standard modules later.
+- **Benchwork guide:** `docs/BENCHWORK.md` holds the measurements and advice for every style (heights, depths, reach, lumber, bracket and leg spacing, foam). It is the source text for the in-app tips and the table of defaults. It is written in inches because lumber is sold that way; the app converts.
+- **Reach overlay:** shade everything more than 24 in from a reachable edge and mark anything past 30 in; warn about turnouts in that zone.
+- **Fit check:** the user enters a room, wall or furniture size and the app flags layouts that will not fit.
+- Outputs: dimensioned top view and side view (print and PDF), and a cut list in inches or millimeters.
+- Check: warn when a turnout motor or feeder lands on a cross member.
+- Lumber and foam sheets are catalog entries, so they can join the parts list.
+
+## 7. Terrain and scenery
+
+**Foam is the default terrain method.** Hills and mountains are stacks of foam board layers.
+
+- The user draws or brushes a hill; the engine stores it as one outline polygon per layer, at the chosen sheet thickness (1 in default, 2 in optional).
+- Each layer prints as a full-size cutting template, tiled across pages with registration marks. Every page carries a 100 mm and 4 in calibration bar, because browsers and printers scale pages; the print dialog tells the user to print at 100% and measure the bar.
+- The parts list counts the foam sheets needed, nesting layer outlines into standard sheets.
+- The 3D view shows either bare stepped foam or the finished carved surface (layers smoothed).
+- Tunnels are cut through layers along the track with clearance checks; portals are placed automatically.
+- Track on a grade gets a foam incline; grade percent is shown and limited by a setting.
+- Elevated track on a maker's piers and viaduct pieces (for example the Kato elevated loop) uses catalog pier parts at the heights stored on the track.
+- Plaster shell is an alternative method stored as a heightmap. Later.
+
+Scenery objects: water, roads, bridges (placed where track or a road crosses water or other track), structures (glTF models with a footprint and a clearance check against the track), trees placed by a scatter brush.
+
+## 8. Run mode
+
+Realism comes from simulating the electricity as well as the motion. Fixed timestep (120 Hz), independent of rendering.
+
+### Electrical
+
+- **Power packs** are catalog entries: output voltage against knob position, maximum current, pulse power, momentum, direction switch. Direction is rail polarity.
+- **Per rail.** The model follows each rail separately. A feeder connects its pack's two terminals to rails `a` and `b` of a piece (`flip` swaps them). Gaps can be in one rail or both, so common-rail wiring works.
+- **Blocks are derived:** a block is the stretch of track bounded by gaps. The document stores only a name and a line style for it, attached to an anchor piece inside it.
+- **Solving:** walk the track graph from every feeder, stopping at gaps and at turnouts whose `powerRouting` cuts the route not selected, to find which pack terminal feeds each rail. Solve again only when something changes: a turnout is thrown, a block switch moves, a direction switch flips, or a metal wheelset crosses a gap. Not every tick.
+- **Faults are modeled:** an ungapped reverse loop or two packs bridged by a metal wheelset shorts and trips the pack's breaker. Dead track stops the train.
+- **Two trains** need two blocks and two packs, as in real DC cab control. Block switches (`wiring.switches`, named by a feeder's `via`) assign blocks to packs.
+- **DCC** is a second mode: constant track voltage, decoder addresses, momentum settings. After DC works.
+
+### Locomotives and trains
+
+- Locomotive entries carry starting voltage, speed at 12 V, current draw, weight, pulling power, flywheel coast and wheelbase.
+- Speed follows from voltage at the wheels minus load from grade, curve and train weight. A heavy train stalls on a steep grade.
+- Each truck follows the graph by distance along the track. The car body spans its two trucks, which gives correct overhang on curves.
+- Derailments: running a turnout set against the train, exceeding a car's minimum radius, colliding.
+
+### Cameras
+
+- Overhead, trackside (free camera at scale eye height) and cab (parented to the locomotive).
+- Readouts: track volts, amps, scale mph.
+
+### Data
+
+Measured performance figures are scattered across magazine reviews and hobbyist tests. The catalog ships with generic prototypes (four-axle diesel, six-axle diesel, steam) and a documented format so the community can contribute measured models.
+
+## 9. Rendering tiers
+
+No game engine is required. All three tiers build from the same layout document.
+
+1. **Editor:** fast Three.js rasterization, simple materials. Runs on a laptop with integrated graphics.
+2. **Run mode:** physically based materials, an HDR environment for lighting, shadows, ambient occlusion. Real time.
+3. **Photo:** a "Render a photo" action path-traces the current camera in the browser, refining over seconds to minutes, then saves a PNG. Candidate library to evaluate: three-gpu-pathtracer. Stills only.
+
+Fallback for maximum quality: export glTF and render in Blender.
+
+The limit on realism is asset quality (models, textures, ballast and foliage detail), not the engine. Unity or Unreal would break the static-site, open source, no-install goals and are not planned.
+
+## 10. Accessibility
+
+- All panels, lists and dialogs meet WCAG 2.1 AA.
+- The parts list, cut list and layout checks are ordinary tables and lists, usable without the canvas.
+- Block line styles are never the only signal; blocks are also labeled.
+- 3D views respect reduced-motion settings and are not required for any task except viewing.
+- CI runs axe-core on every app screen in both themes, and a Playwright test that builds, saves and exports a layout with the keyboard alone.
+
+### Keyboard model for the 2D editor
+
+- The canvas is **one tab stop.** Inside it, focus moves with the arrow keys (roving focus), not with Tab, so a plan with 300 pieces does not put 300 stops in the page.
+- Every piece is an SVG element with a name that says what it is and how it is joined: "11 inch radius curve, 2520, joined both ends".
+- **Left and Right** move along the track to the previous or next piece. At a turnout, **Up and Down** choose the branch before continuing. **Home and End** jump to the open ends in turn.
+- **Adding a piece:** with an open end selected, choosing a part from the palette shows a ghost piece attached to it. **F** cycles how it attaches: which connection point meets the open end, which for a curve means bending left or right and for a turnout means entering by the points, the straight leg or the diverging leg. **Enter** places it and moves the selection to the new open end. **Escape** cancels. The mouse path is the same: click a part, see the ghost, click or press F to cycle, click to place.
+- **R** rotates a free piece by 15° (Shift for 1°), **Delete** removes, arrow keys with **Alt** nudge a free piece, **Ctrl/Cmd+Z** and **Shift+Ctrl/Cmd+Z** undo and redo.
+- A pieces table beside the canvas lists every piece with its part number and joins, as a second way to reach and select anything.
+
+## 10a. UI direction: Line diagram (chosen)
+
+The chosen look is Option C on the view concepts canvas. Its principles, tokens, focus style and the mapping onto Nuxt UI are specified in `docs/UI.md`, and only there. Standalone reference screens are in `ui/`.
+
+Two rules that touch the design as a whole:
+
+- Blocks differ by line style (heavy, thin, dashed), never by color alone. Until wiring exists (before the run-mode phase) all track is drawn in the heavy style.
+- Dark is the default theme and light is a full peer. The cab scene is always rendered in daylight inside the themed chrome.
+
+## 11. Licensing and risk
+
+- **License:** MIT, for code and catalog data.
+- **XTrackCAD parameter files are not used.** They are GPL, which is incompatible with shipping the catalog under MIT. Track geometry is entered from the makers' published dimensions and verified by the closed-loop tests.
+- **Trademarks:** maker names and part numbers are used to identify compatible products. No maker logos. Locomotive and car models ship in generic paint; railroad liveries are user-supplied.
+- **Fonts:** Inter Tight is self-hosted under the SIL Open Font License; its license file ships with it.
+- **Not legal advice:** review before a public launch.
+
+## 12. Phases
+
+1. **Track editor, 2D, sectional track.** Engine geometry and track graph, Atlas Code 80 and Kato Unitrack catalogs, snap and join, undo, save and load, parts list with part numbers, packs and buy links. No flex, no elevation editing, no blocks.
+2. **Flex track and elevations.** Flex chains with easements, heights on connection points, grades, over-and-under crossings, the layout checks list.
+3. **Premade layouts and benchwork.** Layout library, benchwork view, cut list, print.
+4. **Run mode, 2D top-down.** Strict wiring schema, gaps, blocks, feeders, one DC pack, one locomotive, turnout control, shorts. Proves the electrical and physics core before any 3D.
+5. **3D and cab view.** Scene builder, three cameras, extruded track and roadbed.
+6. **Foam terrain and scenery.** Layer editor, templates, tunnels, bridges, structures, trees.
+7. **Photo render, DCC, second pack, Atlas Code 55, Peco.** Signals and sound after that.
+
+## 13. Decisions
+
+1. License: MIT.
+2. Name: Railjoiner, at railjoiner.com (registered 2026-11-28). The wordmark is lowercase "railjoiner".
+3. Units: millimeters stored, inches shown by default with a millimeter switch (section 3).
+4. Buying: a web search per line by default, plus shops the user adds as URL templates. No "buy everything" action (section 4).
+5. Visual direction: Option C, "Line diagram" (`docs/UI.md`). The cab view chrome follows the theme (dark by default) around a daylight scene.
+6. Benchwork is a view of its own, not only a layer of the plan (section 6).
+7. No automatic conversion between track systems in version 1 (sections 1 and 5).
+8. Phones are for browsing and the parts list, not for editing (section 1).
+
+No questions are open. New ones go here.

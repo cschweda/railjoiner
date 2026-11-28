@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan, line diagram, dark</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+.dark{--ac:#FF4A1C;--bg:#111315;--fg:#F5F5F2;--mu:#9DA1A6;--ru:#2E3237}
+.light{--ac:#D93A0E;--bg:#F3F2EE;--fg:#111315;--mu:#5A5E63;--ru:#CFCDC6}
+a{color:var(--fg)}a:hover{color:var(--mu)}
+button,select{font:inherit;color:inherit}
+select{min-height:44px;padding:0 10px;border:1px solid var(--mu);border-radius:0;background:var(--bg)}
+:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.sf{stroke:var(--fg)}.sm{stroke:var(--mu)}.sa{stroke:var(--ac)}
+.ff{fill:var(--fg)}.fm{fill:var(--mu)}.fa{fill:var(--ac)}.fb{fill:var(--bg)}
+.nv{display:flex;align-items:center;gap:10px;min-height:44px;padding:0;border:0;background:none;font-size:17px;text-decoration:none;color:var(--mu);cursor:pointer}
+.nv.on{color:var(--fg);font-weight:600}
+.sq{width:9px;height:9px;flex:none}.on>.sq{background:var(--ac)}
+.lb{font-size:13px;line-height:1.5;color:var(--mu)}
+.nm{font-variant-numeric:tabular-nums}
+.big{font-size:72px;line-height:0.9;font-weight:600;letter-spacing:-0.04em;font-variant-numeric:tabular-nums}
+.tx{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;font-size:15px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.pc{flex:1 1 120px;min-height:64px;padding:12px 12px 12px 0;border:0;border-top:3px solid transparent;background:none;text-align:left;cursor:pointer}
+.pc b{display:block;font-size:24px;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+.pc.on{border-top-color:var(--ac)}
+.rw{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:0;border:0;border-bottom:1px solid var(--ru);background:none;text-align:left;font-size:15px;cursor:pointer}
+.rw input{width:20px;height:20px;accent-color:var(--ac);flex:none}
+.tl{display:flex;flex-direction:column;gap:2px;min-height:44px;padding:8px 0 10px;border:0;border-top:3px solid transparent;background:none;text-align:left;font-size:14px;line-height:1.25;cursor:pointer}
+.tl.on{border-top-color:var(--ac);font-weight:600}.tl svg{width:100%;height:auto}
+</style>
+</head>
+<body>
+<div id="root" class="dark" style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: 'Inter Tight', Helvetica, Arial, sans-serif; color: var(--fg); background: var(--bg)">
+<div style="flex: 1 1 200px; box-sizing: border-box; padding: 28px 24px; border-right: 1px solid var(--ru); display: flex; flex-direction: column; gap: 4px">
+<strong style="font-size: 17px; font-weight: 600; letter-spacing: -0.01em">railjoiner</strong>
+<span class="lb">door layout with yard<br>36 × 80 in</span>
+<nav aria-label="Views" style="margin-top: 40px; display: flex; flex-direction: column">
+<a class="nv" href="layouts.html"><span class="sq"></span>layouts</a>
+<a class="nv on" href="plan.html" aria-current="page"><span class="sq"></span>plan</a>
+<a class="nv" href="scenery.html"><span class="sq"></span>scenery</a>
+<a class="nv" href="run.html"><span class="sq"></span>run</a>
+</nav>
+<div style="margin-top: auto; padding-top: 32px; display: flex; flex-direction: column">
+<a class="tx" href="layouts.html">parts list, 8 items</a>
+<span class="lb" style="margin-top: 16px">theme</span>
+<button type="button" class="nv on" data-theme="dark"><span class="sq"></span>dark</button>
+<button type="button" class="nv" data-theme="light"><span class="sq"></span>light</button>
+</div>
+</div>
+<div style="flex: 999 1 600px; min-width: 0; box-sizing: border-box; padding: 28px 32px; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; padding-bottom: 20px; border-bottom: 1px solid var(--fg)">
+<h1 style="margin: 0; font-size: 96px; line-height: 0.85; font-weight: 600; letter-spacing: -0.05em">plan</h1>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 24px"><span class="lb">Atlas code 80<br>11 in minimum radius<br>3 blocks, 1 power pack</span></div>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 0 32px">
+<div style="flex: 999 1 520px; min-width: 0; display: flex; align-items: center; padding: 20px 0">
+<svg viewBox="0 0 960 470" role="img" aria-label="Overhead plan drawn as a line diagram: a heavy main line oval, a thin passing siding, a dashed two-track yard, turnouts as rings, and one curve selected in the accent color, over a ruled benchwork outline" style="width: 100%; height: auto; font-family: inherit">
+<path class="sm" d="M80 52H881" fill="none" stroke-width="8" stroke-dasharray="1 39"></path>
+<path class="sm" d="M62 70V431" fill="none" stroke-width="8" stroke-dasharray="1 39"></path>
+<g class="fm" font-size="12" text-anchor="middle"><text x="80" y="38">0</text><text x="280" y="38">20</text><text x="480" y="38">40</text><text x="680" y="38">60</text><text x="872" y="38">80 in</text></g>
+<g class="fm" font-size="12" text-anchor="end"><text x="50" y="74">0</text><text x="50" y="194">12</text><text x="50" y="314">24</text><text x="50" y="434">36</text></g>
+<rect class="sm" x="80" y="70" width="800" height="360" fill="none" stroke-width="1"></rect>
+<path class="sm" d="M240 70V430M400 70V430M560 70V430M720 70V430" fill="none" stroke-width="1" stroke-dasharray="4 6" opacity="0.6"></path>
+<g transform="translate(0 -30)">
+<path class="sf" d="M220 130H740A110 110 0 0 1 850 240V320A110 110 0 0 1 740 430H220A110 110 0 0 1 110 320V240A110 110 0 0 1 220 130Z" fill="none" stroke-width="6"></path>
+<path class="sf" d="M300 130C330 130 330 165 360 165H600C630 165 630 130 660 130" fill="none" stroke-width="2.5"></path>
+<path class="sf" d="M620 430C580 430 570 395 530 395H380M500 395C470 395 460 365 430 365H340" fill="none" stroke-width="2.5" stroke-dasharray="9 6"></path>
+<path class="sa" d="M110 240A110 110 0 0 1 165 145" fill="none" stroke-width="6"></path>
+<g class="fb sf" stroke-width="2"><circle cx="300" cy="130" r="5.5"></circle><circle cx="660" cy="130" r="5.5"></circle><circle cx="620" cy="430" r="5.5"></circle><circle cx="500" cy="395" r="5.5"></circle></g>
+<rect class="fa" x="104" y="234" width="12" height="12"></rect><rect class="fa" x="159" y="139" width="12" height="12"></rect>
+<rect class="ff" x="274" y="424" width="12" height="12"></rect>
+</g>
+<text class="ff" x="142" y="204" font-size="15" font-weight="600">2520</text>
+<text class="fm" x="142" y="222" font-size="13">11 in radius</text>
+<g class="fm" font-size="13"><text x="480" y="158" text-anchor="middle">siding</text><text x="350" y="322">yard</text><text x="296" y="390">feeder a</text><text x="760" y="390" text-anchor="middle">main</text></g>
+</svg>
+</div>
+<div style="flex: 1 1 250px; padding: 20px 0; display: flex; flex-direction: column; gap: 4px">
+<span class="lb">selected</span>
+<span class="big">2520</span>
+<span style="font-size: 17px; margin-top: 8px">11 in radius curve</span>
+<span class="lb">Atlas code 80 · 30° · sold in packs of 6<br>this plan uses 12, so 2 packs</span>
+<a class="tx" href="layouts.html">where to buy</a>
+<span class="lb" style="margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--ru)">blocks, by line</span>
+<div style="display: flex; align-items: center; gap: 12px; min-height: 32px; font-size: 15px"><svg aria-hidden="true" width="44" height="10"><path class="sf" d="M0 5H44" fill="none" stroke-width="6"></path>
+</svg>main · pack a</div>
+<div style="display: flex; align-items: center; gap: 12px; min-height: 32px; font-size: 15px"><svg aria-hidden="true" width="44" height="10"><path class="sf" d="M0 5H44" fill="none" stroke-width="2.5"></path>
+</svg>siding · switched</div>
+<div style="display: flex; align-items: center; gap: 12px; min-height: 32px; font-size: 15px"><svg aria-hidden="true" width="44" height="10"><path class="sf" d="M0 5H44" fill="none" stroke-width="2.5" stroke-dasharray="9 6"></path>
+</svg>yard · switched</div>
+<span class="lb" style="margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--ru)">layers</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px">
+<button type="button" class="nv on" aria-pressed="true"><span class="sq"></span>track</button>
+<button type="button" class="nv on" aria-pressed="true"><span class="sq"></span>benchwork</button>
+<button type="button" class="nv" aria-pressed="false"><span class="sq"></span>foam</button>
+<button type="button" class="nv" aria-pressed="false"><span class="sq"></span>scenery</button>
+<button type="button" class="nv" aria-pressed="false"><span class="sq"></span>wiring</button>
+</div>
+<span class="lb">the benchwork view has the frame drawing and cut list</span>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; border-top: 1px solid var(--ru)">
+<button type="button" class="pc"><b>2501</b><span class="lb">5 in straight</span></button>
+<button type="button" class="pc on"><b>2520</b><span class="lb">11 in radius</span></button>
+<button type="button" class="pc"><b>2526</b><span class="lb">19 in radius</span></button>
+<button type="button" class="pc"><b>2700</b><span class="lb">#4 turnout, left</span></button>
+<button type="button" class="pc"><b>2701</b><span class="lb">#4 turnout, right</span></button>
+<button type="button" class="pc"><b>2500</b><span class="lb">Super-Flex, 30 in</span></button>
+<button type="button" class="pc"><b>2536</b><span class="lb">bumper</span></button>
+</div>
+</div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('root');
+  var buttons = document.querySelectorAll('[data-theme]');
+  function setTheme(name) {
+    root.className = name;
+    buttons.forEach(function (b) { b.className = b.dataset.theme === name ? 'nv on' : 'nv'; });
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { setTheme(b.dataset.theme); }); });
+  document.querySelectorAll('[data-pack]').forEach(function (input) {
+    function update() {
+      var k = input.dataset.pack, t = Number(input.value), v = t / 100 * 12;
+      document.getElementById('volts' + k).textContent = v.toFixed(1);
+      document.getElementById('amps' + k).textContent = (t === 0 ? 0 : 0.08 + v * 0.016).toFixed(2);
+      document.getElementById('mph' + k).textContent = v > 2.2 ? Math.round((v - 2.2) * 9.5) : 0;
+    }
+    input.addEventListener('input', update);
+    update();
+  });
+})();
+</script>
+</body>
+</html>

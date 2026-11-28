@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to Railjoiner are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project will follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) once there is a release.
+
+## [Unreleased]
+
+### Added
+
+- Design document (`docs/DESIGN.md`, draft 6): goals, stack, storage, the layout document, catalogs and buying, premade layouts, benchwork, terrain, run mode, accessibility, phases and decisions.
+- Benchwork guide (`docs/BENCHWORK.md`): eight benchwork styles with measurements.
+- UI direction (`docs/UI.md`): the "Line diagram" look, tokens, contrast, focus and the Nuxt UI mapping.
+- Kickoff prompt for Phase 1 (`docs/KICKOFF_PROMPT.md`).
+- Four static reference screens in `ui/`: layouts, plan, scenery, run.
+- Social sharing image and its source in `brand/`.
+- Repository setup: MIT license, `.gitignore`, `.nvmrc` (Node 24).
+
+### Changed
+
+- Draft 6 of the design settles the questions left open in draft 5: millimeters stored internally, derived joints, plain-data pieces, heights on connection points, a migration policy, storage safety, a keyboard model for the editor, and seven phases with flex track as its own phase.
