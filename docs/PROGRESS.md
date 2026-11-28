@@ -17,7 +17,9 @@
 
 Checked by: 59 unit tests, 9 browser tests (axe-core on the landing page, plan and parts list in both themes; the keyboard-only "done means" walkthrough; single tab stop; phone view). Built JavaScript and CSS total about 220 KB gzip against the 400 KB budget.
 
-**Not yet checked:** CI has not run on GitHub (it runs on the first push that includes it). Nothing has been deployed to Netlify. Tested in Chromium only; Firefox and Safari have not been tried, and neither has a real touch screen or a screen reader.
+CI passes on GitHub for the `staging` branch.
+
+**Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only; Firefox and Safari have not been tried, and neither has a real touch screen or a screen reader.
 
 ## Next
 
