@@ -34,6 +34,9 @@ const CELL = 40
  * search stops and says it could not finish, instead of stalling the page.
  */
 export const MAX_EDGES = 200_000
+/** The most pairs of chords compared, and the most crossings kept, before the search gives up. */
+export const MAX_PAIRS = 2_000_000
+const MAX_FOUND = 5_000
 
 /**
  * Finds where track crosses other track. Crossings inside one piece (a crossing piece, a
@@ -133,18 +136,20 @@ export function crossingReport(graph: TrackGraph): { crossings: Crossing[]; comp
   })
 
   const found = new Map<string, Crossing>()
-  const tested = new Set<number>()
-  for (const bucket of grid.values()) {
+  // Every comparison counts toward the budget, so thousands of pieces piled on one spot
+  // cannot turn this into hours of work. A pair sharing two cells is compared twice;
+  // the result is keyed by place, so it is still recorded once.
+  let pairs = 0
+  search: for (const bucket of grid.values()) {
     for (let m = 0; m < bucket.length; m++) {
       for (let n = m + 1; n < bucket.length; n++) {
-        const i = bucket[m]!
-        const j = bucket[n]!
-        const p = edges[i]!
-        const q = edges[j]!
+        if (++pairs > MAX_PAIRS || found.size >= MAX_FOUND) {
+          complete = false
+          break search
+        }
+        const p = edges[bucket[m]!]!
+        const q = edges[bucket[n]!]!
         if (p.item === q.item) continue
-        const pairKey = i * edges.length + j
-        if (tested.has(pairKey)) continue
-        tested.add(pairKey)
         const rx = p.x2 - p.x1
         const ry = p.y2 - p.y1
         const sx = q.x2 - q.x1

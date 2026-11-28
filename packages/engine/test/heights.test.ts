@@ -145,6 +145,21 @@ describe('crossings in bad or enormous plans', () => {
   })
 })
 
+describe('crossings under a pile of pieces', () => {
+  it('stops at its budget and says so, instead of comparing every pair', () => {
+    const doc = newLayout('lay_1', 'test')
+    // Four thousand straights crossing at one point: eight million pairs if all were compared.
+    for (let i = 0; i < 4000; i++) {
+      doc.track.pieces[`p${i}`] = { part: 'test:S', x: 0, y: 0, rot: (i * 180) / 4000, z: [0, 0] }
+    }
+    const started = Date.now()
+    const report = crossingReport(graphOf(doc))
+    expect(report.complete).toBe(false)
+    expect(report.crossings.length).toBeLessThanOrEqual(5000)
+    expect(Date.now() - started).toBeLessThan(5000)
+  })
+})
+
 describe('checks', () => {
   it('flag a grade over the limit and a curve under the minimum radius', () => {
     const doc = line(2)

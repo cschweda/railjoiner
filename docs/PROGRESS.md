@@ -32,7 +32,7 @@
 
 ## How it is checked
 
-84 unit tests and 10 browser tests: axe-core on the landing page, plan and parts list in both themes; two keyboard-only walkthroughs (the Phase 1 oval with a passing siding, and Phase 2 flex with an even grade); single tab stop; phone view. Built JavaScript and CSS are inside the 400 KB budget. CI runs all of it on every push to `staging`.
+85 unit tests and 10 browser tests: axe-core on the landing page, plan and parts list in both themes; two keyboard-only walkthroughs (the Phase 1 oval with a passing siding, and Phase 2 flex with an even grade); single tab stop; phone view. Built JavaScript and CSS are inside the 400 KB budget. CI runs all of it on every push to `staging`.
 
 **Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only; Firefox and Safari have not been tried, and neither has a real touch screen or a screen reader. Dragging a flex end with the mouse has no automated test; the keyboard path does.
 
