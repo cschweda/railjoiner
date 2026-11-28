@@ -21,8 +21,7 @@
 
 ```sh
 nvm use            # Node 24, from .nvmrc
-git add . && git commit -m "Design, UI direction and kickoff prompt"
-git switch -c phase-1
+git switch phase-1
 ```
 
 Then open Claude Code in this folder and paste the block from `docs/KICKOFF_PROMPT.md`. It asks for a plan first and builds only Phase 1, on the `phase-1` branch. Production deploys come from `main` only.
