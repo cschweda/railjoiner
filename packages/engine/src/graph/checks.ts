@@ -34,6 +34,10 @@ export interface Check {
     | 'cross-member'
     /** Track that runs off the tabletop. */
     | 'off-table'
+    /** A hill over the track with too little foam for a tunnel; `value` is the foam there is. */
+    | 'tunnel-low'
+    /** A structure standing too close to the track. */
+    | 'structure-foul'
     /** The plan is too large for the crossing search to finish, so clearances are not all checked. */
     | 'unchecked'
   /** Pieces involved; the first is the one to show. */

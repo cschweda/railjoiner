@@ -103,10 +103,55 @@ const rosterSchema = z.record(
   z.strictObject({ loco: z.string().min(1).max(80), cars: z.number().int().min(0).max(40) }),
 )
 
+const polygon = z
+  .array(z.tuple([finite, finite]))
+  .min(3)
+  .max(256)
+
+const terrainSchema = z.strictObject({
+  method: z.literal('foam'),
+  sheet: z.number().min(5).max(200),
+  base: z.number().min(0).max(500),
+  hills: z
+    .record(
+      idKey,
+      z.strictObject({
+        layers: z.array(polygon).min(1).max(16),
+        made: z
+          .strictObject({
+            x: finite,
+            y: finite,
+            width: z.number().positive().max(MAX_LENGTH),
+            depth: z.number().positive().max(MAX_LENGTH),
+            rot: finite,
+            layers: z.number().int().min(1).max(16),
+            taper: z.number().min(0).max(1),
+            seed: z.number().int().min(0).max(4294967295),
+          })
+          .optional(),
+      }),
+    )
+    .refine((r) => Object.keys(r).length <= 200, { message: 'too many hills' }),
+  water: z
+    .record(idKey, z.strictObject({ outline: polygon }))
+    .refine((r) => Object.keys(r).length <= 200, { message: 'too many lakes' }),
+})
+
+const scenerySchema = z.strictObject({
+  structures: z
+    .record(
+      idKey,
+      z.strictObject({ part: z.string().min(1).max(80), x: finite, y: finite, rot: finite }),
+    )
+    .refine((r) => Object.keys(r).length <= 2000, { message: 'too many structures' }),
+  trees: z
+    .record(idKey, z.strictObject({ x: finite, y: finite, size: z.number().min(0.2).max(4) }))
+    .refine((r) => Object.keys(r).length <= 5000, { message: 'too many trees' }),
+})
+
 /**
- * Version 1 of the layout document. `track`, `benchwork`, `rules`, `wiring`, `roster` and the
- * top-level fields are strict. `terrain` and `scenery` are provisional: carried through untouched
- * until the phase that implements them gives each a strict schema.
+ * Version 1 of the layout document. Every section is strict:
+ * nothing is carried through unvalidated.
  */
 export const layoutSchema = z.strictObject({
   version: z.literal(CURRENT_VERSION),
@@ -120,8 +165,8 @@ export const layoutSchema = z.strictObject({
   /** Optional; a layout without it is checked against the defaults. */
   rules: rulesSchema.optional(),
   wiring: wiringSchema.optional(),
-  terrain: z.unknown().optional(),
-  scenery: z.unknown().optional(),
+  terrain: terrainSchema.optional(),
+  scenery: scenerySchema.optional(),
   roster: rosterSchema.optional(),
 })
 

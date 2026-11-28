@@ -1,8 +1,9 @@
-import type { Benchwork } from '../benchwork'
+import type { Benchwork, Point } from '../benchwork'
 import { catalogIdOf, type PartIndex } from '../catalog'
 import { withHeights, type FlexRun, type Placement, type TrackGraph } from '../graph'
 import type { Rules } from '../graph/checks'
 import { EMPTY_WIRING, type Wiring } from '../run/electrical'
+import { EMPTY_SCENERY, EMPTY_TERRAIN, type Hill, type Scenery } from '../scenery'
 import type { Patch } from './patch'
 import type { LayoutDocument } from './schema'
 
@@ -179,6 +180,62 @@ export function setRoster(doc: LayoutDocument, loco: string, cars: number): Patc
   return JSON.stringify(doc.roster) === JSON.stringify(next)
     ? []
     : [{ path: ['roster'], value: next }]
+}
+
+/** Patches that set one thing in the terrain or scenery, creating the section if it is missing. */
+function setIn(
+  doc: LayoutDocument,
+  section: 'terrain' | 'scenery',
+  group: string,
+  id: string,
+  value: unknown,
+): Patch[] {
+  const base =
+    section === 'terrain' ? (doc.terrain ?? EMPTY_TERRAIN) : (doc.scenery ?? EMPTY_SCENERY)
+  if (!doc[section]) {
+    if (value === undefined) return []
+    const groups = base as unknown as Record<string, Record<string, unknown>>
+    return [{ path: [section], value: { ...base, [group]: { ...groups[group], [id]: value } } }]
+  }
+  return [{ path: [section, group, id], value }]
+}
+
+export const setHill = (doc: LayoutDocument, id: string, hill: Hill | undefined): Patch[] =>
+  setIn(doc, 'terrain', 'hills', id, hill)
+export const setWater = (
+  doc: LayoutDocument,
+  id: string,
+  water: { outline: Point[] } | undefined,
+): Patch[] => setIn(doc, 'terrain', 'water', id, water)
+export const setStructure = (
+  doc: LayoutDocument,
+  id: string,
+  structure: Scenery['structures'][string] | undefined,
+): Patch[] => setIn(doc, 'scenery', 'structures', id, structure)
+
+/** Patches that add several trees at once, as one undoable step. */
+export function addTrees(doc: LayoutDocument, trees: readonly Scenery['trees'][string][]): Patch[] {
+  const scenery = doc.scenery ?? EMPTY_SCENERY
+  const all = { ...scenery.trees }
+  for (const tree of trees) all[nextId(all, 't')] = tree
+  return doc.scenery
+    ? [{ path: ['scenery', 'trees'], value: all }]
+    : [{ path: ['scenery'], value: { ...scenery, trees: all } }]
+}
+
+export function clearTrees(doc: LayoutDocument): Patch[] {
+  return doc.scenery && Object.keys(doc.scenery.trees).length > 0
+    ? [{ path: ['scenery', 'trees'], value: {} }]
+    : []
+}
+
+/** Patches that change the thickness of the foam board the hills are cut from. */
+export function setFoamSheet(doc: LayoutDocument, sheet: number): Patch[] {
+  const terrain = doc.terrain ?? EMPTY_TERRAIN
+  if (terrain.sheet === sheet) return []
+  return doc.terrain
+    ? [{ path: ['terrain', 'sheet'], value: sheet }]
+    : [{ path: ['terrain'], value: { ...terrain, sheet } }]
 }
 
 /** Patches that replace the benchwork: its style, outline, heights or reachable edges. */

@@ -60,10 +60,11 @@ describe('schema', () => {
     expect(withFlex({ kind: 'arc', radius: 300, sweep: 1e9 })).toBe(false)
   })
 
-  it('carries provisional sections through untouched', () => {
-    const terrain = { method: 'foam', layers: { l1: { anything: [1, 2] } } }
-    const result = parseLayout({ ...newLayout('lay_1', 'test'), terrain, scenery: { trees: {} } })
-    expect(result.ok && result.doc.terrain).toEqual(terrain)
+  it('is strict about every section, including terrain and scenery', () => {
+    const doc = newLayout('lay_1', 'test')
+    expect(parseLayout({ ...doc, terrain: { method: 'foam', layers: [] } }).ok).toBe(false)
+    expect(parseLayout({ ...doc, scenery: { structures: {}, trees: {}, extra: 1 } }).ok).toBe(false)
+    expect(parseLayout({ ...doc, scenery: { structures: {}, trees: {} } }).ok).toBe(true)
   })
 
   it('refuses a document from a newer version, and things that are not layouts', () => {
@@ -96,7 +97,8 @@ describe('migration', () => {
     // The stored joint is gone; its insulation survives as a gap on the lower endpoint id.
     expect(doc.track.gaps).toEqual({ 'p1.1': { rails: 'both' } })
     expect(doc.catalogs).toEqual({ 'atlas-c80': 1 })
-    expect(doc.scenery).toEqual(raw.scenery)
+    // Draft 5 scenery was a sketch in another shape; it is not carried over.
+    expect(doc.scenery).toBeUndefined()
     expect(doc).not.toHaveProperty('owned')
     expect(doc).not.toHaveProperty('units')
   })
