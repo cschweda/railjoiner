@@ -94,3 +94,23 @@ test('shape foam terrain over a premade oval and print its templates', async ({ 
   await page.reload()
   await expect(page.locator('.sheet').first()).toContainText('hill 1 · layer 1 of 4')
 })
+
+test('a change that would make the layout unreadable is not made', async ({ page }) => {
+  await page.goto('/app/benchwork')
+  // Wait for the saved layout to open; until then the page shows a blank table.
+  await expect(page.getByText('my first layout')).toBeVisible()
+  const size = page.locator('[data-test="size"]')
+  await expect(size).toHaveText('80 in × 36 in')
+  // A tabletop wider than any layout file may hold.
+  await page.locator('#bw-w').fill('9000000')
+  await page.locator('#bw-w').press('Tab')
+  await expect(page.getByRole('status')).toContainText('it was not made')
+  await expect(size).toHaveText('80 in × 36 in')
+  // A sensible change still goes through, and survives a reload.
+  await page.locator('#bw-w').fill('72')
+  await page.locator('#bw-w').press('Tab')
+  await expect(size).toHaveText('72 in × 36 in')
+  await page.waitForTimeout(700)
+  await page.reload()
+  await expect(size).toHaveText('72 in × 36 in')
+})

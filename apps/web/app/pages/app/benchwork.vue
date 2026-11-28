@@ -219,7 +219,7 @@ function print() {
       </div>
     </div>
 
-    <p v-if="session.readOnly.value" class="notice">
+    <p v-if="session.ready.value && session.readOnly.value" class="notice">
       This layout is open in another tab, so it is read-only here.
     </p>
 

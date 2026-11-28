@@ -11,6 +11,7 @@ import {
   renameLayout,
   serializeLayout,
   solveCircuit,
+  validateLayout,
   type Catalog,
   type Circuit,
   type LayoutDocument,
@@ -64,8 +65,12 @@ export const session = {
   turnouts: shallowRef<Record<string, string>>({}),
   /** The track system shown in the part strip. */
   catalogId: ref(catalogIndex[0]!.id),
-  /** True when another tab has this layout open for writing. */
-  readOnly: ref(false),
+  /**
+   * True when this tab may not change the layout: another tab has it open for writing, or the
+   * saved layout has not finished opening yet. It starts true so that nothing typed in the
+   * first moments lands on a blank layout that is about to be replaced.
+   */
+  readOnly: ref(true),
   layouts: ref<Awaited<ReturnType<typeof db.listLayouts>>>([]),
   versions: ref<db.VersionRecord[]>([]),
   inventory: ref<Record<string, number>>({}),
@@ -160,6 +165,12 @@ let lockedId: string | null = null
 async function saveNow(): Promise<void> {
   if (session.readOnly.value) return
   const doc = store.doc
+  // Belt and braces: never overwrite the stored copy with something that would not reopen.
+  if (!validateLayout(doc).ok) {
+    session.problem.value =
+      'This layout could not be saved in its current state. The last saved copy has been kept.'
+    return
+  }
   const now = Date.now()
   if (session.persisted.value === null) {
     // Ask once, on the first save, so the browser does not evict the only copy.
@@ -198,9 +209,25 @@ export async function flushSave(): Promise<void> {
   await saveNow()
 }
 
+/**
+ * Nothing is kept that this build could not open again. A change that takes the layout past
+ * a limit (too many pieces, a number out of range) is undone on the spot and never saved.
+ */
+let reverting = false
+
 store.subscribe((change) => {
+  if (change.kind === 'commit' && !reverting) {
+    const valid = validateLayout(change.doc)
+    if (!valid.ok) {
+      reverting = true
+      store.undo()
+      reverting = false
+      announce('that change would take the layout past what it can hold, so it was not made.')
+      return
+    }
+  }
   refresh(change.doc)
-  if (change.kind === 'replace') return
+  if (change.kind === 'replace' || reverting) return
   session.changesSinceExport.value++
   if (change.kind !== 'commit') announce(change.label)
   scheduleSave()
@@ -492,6 +519,8 @@ export function start(): Promise<void> {
         'Private browsing windows often block it. ' +
         (error instanceof Error ? error.message : '')
       await ensureCatalogs([session.catalogId.value])
+      // Storage is unavailable, but the layout can still be worked on for this visit.
+      session.readOnly.value = false
       refresh(store.doc)
     } finally {
       session.ready.value = true

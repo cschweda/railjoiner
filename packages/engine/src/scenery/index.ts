@@ -53,6 +53,19 @@ export const EMPTY_TERRAIN: Terrain = {
 }
 export const EMPTY_SCENERY: Scenery = { structures: {}, trees: {} }
 
+/**
+ * How much scenery a layout may hold. The tunnel search tests track against terrain outlines,
+ * so these keep it quick. The schema refuses a file past them, and so do the commands that
+ * add scenery: the app must never save a layout it would then refuse to open.
+ */
+export const SCENERY_LIMITS = {
+  hills: 30,
+  lakes: 30,
+  structures: 300,
+  trees: 2000,
+  outlinePoints: 80,
+} as const
+
 /** Points round each generated outline. Every layer has the same count so layers can be lofted. */
 export const OUTLINE_POINTS = 40
 export const MAX_LAYERS = 16
@@ -114,14 +127,20 @@ export function makeHill(recipe: HillRecipe): Hill {
 
 const hillBounds = new WeakMap<Hill, ReturnType<typeof boundsOf>>()
 
-/** How many of a hill's layers lie under a point: the height of the hill there, in layers. */
-export function layersAt(hill: Hill, x: number, y: number): number {
-  // Most points are nowhere near the hill: its bottom layer's bounding box settles those.
+/** The bounding box of a hill's bottom layer, worked out once. */
+function boundsOf0(hill: Hill): ReturnType<typeof boundsOf> {
   let b = hillBounds.get(hill)
   if (!b) {
     b = boundsOf(hill.layers[0] ?? [])
     hillBounds.set(hill, b)
   }
+  return b
+}
+
+/** How many of a hill's layers lie under a point: the height of the hill there, in layers. */
+export function layersAt(hill: Hill, x: number, y: number): number {
+  // Most points are nowhere near the hill: its bottom layer's bounding box settles those.
+  const b = boundsOf0(hill)
   if (x < b.minX || x > b.maxX || y < b.minY || y > b.maxY) return 0
   let count = 0
   for (const layer of hill.layers) {
@@ -273,6 +292,8 @@ export function trackCrossings(
 
 /** The most point-in-outline tests made, counted in outline points, before the search stops. */
 export const MAX_SCENERY_WORK = 20_000_000
+/** The most stretches of tunnel, cut and bridge reported. A real layout has a handful. */
+export const MAX_CROSSINGS = 2000
 
 /**
  * The crossings, and whether all the track was searched. `complete` is false when the plan
@@ -292,9 +313,15 @@ export function crossingsReport(
       kind: 'hill' as const,
       // Foam above the track base at this point, or 0 when the track is clear of the hill.
       inside: (s: TrackSample) => {
-        const layers = layersAt(hill, s.x, s.y)
-        // Count the outline points looked at; a point outside the hill's box costs nothing.
-        if (layers > 0) work += (layers + 1) * (hill.layers[0]?.length ?? 0)
+        const b = boundsOf0(hill)
+        if (s.x < b.minX || s.x > b.maxX || s.y < b.minY || s.y > b.maxY) return 0
+        // Charge every outline point actually looked at, including the test that fails.
+        let layers = 0
+        for (const layer of hill.layers) {
+          work += layer.length
+          if (!pointInOutline(s.x, s.y, layer)) break
+          layers++
+        }
         return Math.max(0, layers * terrain.sheet - s.z)
       },
     })),
@@ -314,7 +341,7 @@ export function crossingsReport(
   if (features.length === 0) return { crossings: found, complete }
   search: for (const run of sampleTrack(graph)) {
     for (const feature of features) {
-      if (work > MAX_SCENERY_WORK) {
+      if (work > MAX_SCENERY_WORK || found.length >= MAX_CROSSINGS) {
         complete = false
         break search
       }
@@ -335,7 +362,8 @@ export function crossingsReport(
         cover = Infinity
       }
       run.forEach((sample, i) => {
-        const depth = feature.inside(sample)
+        // Past the budget, the rest of the track counts as clear of everything.
+        const depth = work > MAX_SCENERY_WORK ? 0 : feature.inside(sample)
         if (depth > 0) {
           start ??= sample
           cover = Math.max(cover === Infinity ? 0 : cover, depth)

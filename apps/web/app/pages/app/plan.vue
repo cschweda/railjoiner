@@ -325,7 +325,7 @@ const step = computed(() => (units.value === 'in' ? 0.05 : 1))
 
     <p v-if="session.problem.value" class="notice" role="alert">{{ session.problem.value }}</p>
     <p v-if="session.notice.value" class="notice">{{ session.notice.value }}</p>
-    <p v-if="session.readOnly.value" class="notice">
+    <p v-if="session.ready.value && session.readOnly.value" class="notice">
       This layout is open in another tab, so it is read-only here. Close the other tab to edit it in
       this one.
     </p>

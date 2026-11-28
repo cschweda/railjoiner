@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   EMPTY_SCENERY,
   EMPTY_TERRAIN,
+  SCENERY_LIMITS,
   OUTLINE_POINTS,
   addTrees,
   applyPatches,
@@ -25,6 +26,7 @@ import {
   setWater,
   templateTiles,
   trackCrossings,
+  validateLayout,
   type LayoutDocument,
   type Point,
   type Terrain,
@@ -164,6 +166,37 @@ describe('scenery made to be enormous', () => {
     expect(parseLayout({ ...doc, terrain: { ...EMPTY_TERRAIN, hills: { h1: fat } } }).ok).toBe(
       false,
     )
+  })
+
+  it('is not something the commands will make: one past a limit does nothing', () => {
+    let doc = newLayout('lay_1', 'test')
+    for (let i = 0; i < SCENERY_LIMITS.hills; i++) {
+      doc = applyPatches(doc, setHill(doc, `h${i}`, makeHill({ ...recipe, layers: 1 }))).doc
+    }
+    expect(setHill(doc, 'one-more', makeHill(recipe))).toEqual([])
+    // Changing or removing one that is already there is still allowed.
+    expect(setHill(doc, 'h3', makeHill(recipe))).toHaveLength(1)
+    expect(setHill(doc, 'h3', undefined)).toHaveLength(1)
+    expect(validateLayout(doc)).toEqual({ ok: true })
+
+    const many = Array.from({ length: SCENERY_LIMITS.trees + 50 }, (_, i) => ({
+      x: i,
+      y: 0,
+      size: 1,
+    }))
+    const planted = applyPatches(doc, addTrees(doc, many)).doc
+    expect(Object.keys(planted.scenery!.trees)).toHaveLength(SCENERY_LIMITS.trees)
+    expect(addTrees(planted, [{ x: 1, y: 1, size: 1 }])).toEqual([])
+    expect(validateLayout(planted)).toEqual({ ok: true })
+  })
+
+  it('needs every layer of a hill to have the same number of points', () => {
+    const doc = newLayout('lay_1', 'test')
+    const hill = makeHill(recipe)
+    const ragged = { layers: [hill.layers[0]!, hill.layers[1]!.slice(0, 20)] }
+    expect(
+      validateLayout({ ...doc, terrain: { ...EMPTY_TERRAIN, hills: { h1: ragged } } }).ok,
+    ).toBe(false)
   })
 
   it('finishes quickly at the limits the schema allows', () => {

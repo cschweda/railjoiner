@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { DEFAULT_RULES, type Rules } from '../graph/checks'
 import { STYLE_IDS } from '../benchwork/styles'
 import { MAX_LENGTH, primitiveSchema } from '../pieces'
+import { SCENERY_LIMITS } from '../scenery'
 
 /** The layout document version this build reads and writes. */
 export const CURRENT_VERSION = 1
@@ -110,7 +111,7 @@ const rosterSchema = z.record(
 const polygon = z
   .array(z.tuple([finite, finite]))
   .min(3)
-  .max(80)
+  .max(SCENERY_LIMITS.outlinePoints)
 
 const terrainSchema = z.strictObject({
   method: z.literal('foam'),
@@ -120,7 +121,14 @@ const terrainSchema = z.strictObject({
     .record(
       idKey,
       z.strictObject({
-        layers: z.array(polygon).min(1).max(16),
+        // Every layer has the same number of points, so layers can be joined into a surface.
+        layers: z
+          .array(polygon)
+          .min(1)
+          .max(16)
+          .refine((layers) => layers.every((l) => l.length === layers[0]!.length), {
+            message: 'every layer of a hill must have the same number of points',
+          }),
         made: z
           .strictObject({
             x: finite,
@@ -135,10 +143,10 @@ const terrainSchema = z.strictObject({
           .optional(),
       }),
     )
-    .refine((r) => Object.keys(r).length <= 30, { message: 'too many hills' }),
+    .refine((r) => Object.keys(r).length <= SCENERY_LIMITS.hills, { message: 'too many hills' }),
   water: z
     .record(idKey, z.strictObject({ outline: polygon }))
-    .refine((r) => Object.keys(r).length <= 30, { message: 'too many lakes' }),
+    .refine((r) => Object.keys(r).length <= SCENERY_LIMITS.lakes, { message: 'too many lakes' }),
 })
 
 const scenerySchema = z.strictObject({
@@ -147,10 +155,12 @@ const scenerySchema = z.strictObject({
       idKey,
       z.strictObject({ part: z.string().min(1).max(80), x: finite, y: finite, rot: finite }),
     )
-    .refine((r) => Object.keys(r).length <= 300, { message: 'too many structures' }),
+    .refine((r) => Object.keys(r).length <= SCENERY_LIMITS.structures, {
+      message: 'too many structures',
+    }),
   trees: z
     .record(idKey, z.strictObject({ x: finite, y: finite, size: z.number().min(0.2).max(4) }))
-    .refine((r) => Object.keys(r).length <= 2000, { message: 'too many trees' }),
+    .refine((r) => Object.keys(r).length <= SCENERY_LIMITS.trees, { message: 'too many trees' }),
 })
 
 /**
@@ -207,3 +217,12 @@ export function newLayout(id: string, name: string): LayoutDocument {
 
 /** The limits this layout is checked against, with defaults filled in. */
 export const rulesOf = (doc: LayoutDocument): Rules => ({ ...DEFAULT_RULES, ...doc.rules })
+
+/**
+ * Whether a document is one this build would open again. The app checks every change against
+ * this before it is kept, so nothing can be saved that could not be read back.
+ */
+export function validateLayout(doc: unknown): { ok: true } | { ok: false; message: string } {
+  const parsed = layoutSchema.safeParse(doc)
+  return parsed.success ? { ok: true } : { ok: false, message: z.prettifyError(parsed.error) }
+}

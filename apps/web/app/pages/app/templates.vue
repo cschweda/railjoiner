@@ -12,25 +12,47 @@ const terrain = computed(() => session.doc.value.terrain ?? EMPTY_TERRAIN)
 const fmt = (mm: number) => formatLength(mm, session.settings.units)
 const pts = (outline: readonly Point[]) => outline.map((p) => p.join(',')).join(' ')
 
+/** The most pages laid out. Past this the list stops and says so. */
+const MAX_PAGES = 400
+
 /** Every page to print: each hill, each layer, tiled. */
-const pages = computed(() =>
-  Object.values(terrain.value.hills).flatMap((hill, h) =>
-    hill.layers.flatMap((outline, k) => {
+const laidOut = computed(() => {
+  const out: {
+    key: string
+    hill: number
+    layer: number
+    of: number
+    tile: ReturnType<typeof templateTiles>[number]
+    tiles: number
+    outline: Point[]
+    above: Point[] | null
+  }[] = []
+  let complete = true
+  Object.values(terrain.value.hills).forEach((hill, h) => {
+    hill.layers.forEach((outline, k) => {
       const tiles = templateTiles(outline, PAGE)
-      return tiles.map((tile) => ({
-        key: `${h}-${k}-${tile.name}`,
-        hill: h + 1,
-        layer: k + 1,
-        of: hill.layers.length,
-        tile,
-        tiles: tiles.length,
-        outline,
-        // The layer above, as a guide for where to glue it.
-        above: hill.layers[k + 1] ?? null,
-      }))
-    }),
-  ),
-)
+      for (const tile of tiles) {
+        if (out.length >= MAX_PAGES) {
+          complete = false
+          return
+        }
+        out.push({
+          key: `${h}-${k}-${tile.name}`,
+          hill: h + 1,
+          layer: k + 1,
+          of: hill.layers.length,
+          tile,
+          tiles: tiles.length,
+          outline,
+          // The layer above, as a guide for where to glue it.
+          above: hill.layers[k + 1] ?? null,
+        })
+      }
+    })
+  })
+  return { pages: out, complete }
+})
+const pages = computed(() => laidOut.value.pages)
 
 function print() {
   window.print()
@@ -54,6 +76,10 @@ function print() {
         There are no hills to cut yet. <NuxtLink to="/app/scenery">Add one in scenery</NuxtLink>.
       </p>
       <template v-else>
+        <p v-if="!laidOut.complete" class="notice" role="alert">
+          These hills need more than {{ MAX_PAGES }} pages, so only the first {{ MAX_PAGES }} are
+          shown. Make the hills smaller, or use thicker foam for fewer layers.
+        </p>
         <p style="font-size: 17px; margin: 0">
           Each page is one part of one foam layer at full size. Print at 100%, with no "fit to page"
           scaling. Then measure the two bars on any page: they must be 100 mm and 4 in. If they are

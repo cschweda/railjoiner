@@ -208,6 +208,10 @@ Three different numbers, named and kept in one module:
 
 A layout carries the limits it is checked against, in `rules`: minimum radius (default 9 3/4 in), steepest grade (4%) and clearance over a track (2 in). A layout without `rules` uses the defaults.
 
+### Never saving what cannot be opened
+
+The rules that refuse a bad file are the same rules every change is checked against. A change that would break them is undone immediately and the user is told; it is never autosaved. The commands that add scenery also stop at the limits themselves.
+
 ### Untrusted files
 
 A `.layout.json` can come from anyone. Every number in it is bounded (positions and lengths to 100 m, curvature to a 1 mm radius, angles to ten turns), and the counts of pieces, flex runs and segments are capped, so a hostile or corrupt file is refused at the schema instead of stalling the checks. The crossing search also has a budget for the whole plan. If a plan exceeds it, the checks list says that not every crossing could be checked; it never skips track silently.

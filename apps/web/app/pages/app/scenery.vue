@@ -2,12 +2,12 @@
 import {
   EMPTY_SCENERY,
   EMPTY_TERRAIN,
+  SCENERY_LIMITS,
   addTrees,
   blob,
   boundsOf,
   clearTrees,
   foamSheets,
-  groundHeight,
   makeHill,
   nearTrack,
   nextId,
@@ -25,7 +25,7 @@ import {
   type Point,
 } from '@railjoiner/engine'
 import { STRUCTURES, structureSpec } from '@railjoiner/catalogs'
-import { showLayout } from '~/lib/scene3d'
+import { showLayout, tunnelMouths } from '~/lib/scene3d'
 import { announce, session } from '~/lib/session'
 import { formatLength, fromDisplay, toDisplay } from '~/lib/units'
 
@@ -86,10 +86,14 @@ const problems = computed(() => {
   return out
 })
 
-function commit(label: string, patches: ReturnType<typeof setHill>) {
-  if (session.readOnly.value) return
+/** Makes a change. Returns false if there was nothing to do: read-only, or a limit reached. */
+function commit(label: string, patches: ReturnType<typeof setHill>): boolean {
+  if (session.readOnly.value || patches.length === 0) return false
   session.store.commit(label, patches)
+  return true
 }
+const full = (what: string, most: number) =>
+  announce(`a layout can hold ${most} ${what}, and this one is full. remove one to add another.`)
 
 // ------------------------------------------------------------------ where new things go
 
@@ -134,7 +138,9 @@ function addHill() {
     taper: 0.22,
     seed: Math.floor(Math.random() * 1e6),
   }
-  commit('added a hill', setHill(doc.value, id, makeHill(made)))
+  if (!commit('added a hill', setHill(doc.value, id, makeHill(made)))) {
+    return full('hills', SCENERY_LIMITS.hills)
+  }
   selected.value = { kind: 'hill', id }
   announce(`added a hill of 3 layers at the marked point`)
 }
@@ -175,7 +181,9 @@ const profile = computed(() => {
 function addLake() {
   const id = nextId(terrain.value.water, 'w')
   const outline = blob(mark.x, mark.y, 9 * IN, 6 * IN, 0, Math.floor(Math.random() * 1e6))
-  commit('added a lake', setWater(doc.value, id, { outline }))
+  if (!commit('added a lake', setWater(doc.value, id, { outline }))) {
+    return full('lakes', SCENERY_LIMITS.lakes)
+  }
   selected.value = { kind: 'lake', id }
   announce('added a lake at the marked point')
 }
@@ -184,10 +192,11 @@ const structurePart = ref(STRUCTURES[0]!.id)
 function addStructure() {
   const id = nextId(scenery.value.structures, 's')
   const spec = structureSpec(structurePart.value)
-  commit(
+  const added = commit(
     'added a structure',
     setStructure(doc.value, id, { part: structurePart.value, x: mark.x, y: mark.y, rot: 0 }),
   )
+  if (!added) return full('structures', SCENERY_LIMITS.structures)
   selected.value = { kind: 'structure', id }
   announce(`added a ${spec?.name ?? 'structure'} at the marked point`)
 }
@@ -226,8 +235,10 @@ function addClump() {
     )
     return
   }
-  commit('added trees', addTrees(doc.value, placed))
-  announce(`added ${placed.length} trees round the marked point`)
+  const before = trees.value.length
+  if (!commit('added trees', addTrees(doc.value, placed)))
+    return full('trees', SCENERY_LIMITS.trees)
+  announce(`added ${trees.value.length - before} trees round the marked point`)
 }
 
 function removeSelected() {
@@ -289,13 +300,7 @@ const viewBox = computed(() => {
 })
 const pts = (outline: readonly Point[]) => outline.map((p) => p.join(',')).join(' ')
 const unit = computed(() => Math.max(bounds.value.width, bounds.value.depth) / 200)
-// A tunnel is found piece by piece, so only the ends at the foot of the hill are mouths.
-const portals = computed(() =>
-  crossings.value
-    .filter((c) => c.kind === 'tunnel')
-    .flatMap((c) => [c.from, c.to])
-    .filter((p) => groundHeight(terrain.value, p.x, p.y) <= terrain.value.sheet + 0.01),
-)
+const portals = computed(() => tunnelMouths(graph.value, terrain.value, rules.value.clearance))
 const drawingLabel = computed(
   () =>
     `the layout from above with its scenery: ${hills.value.length} hills, ${lakes.value.length} lakes, ` +
@@ -411,7 +416,7 @@ function setSheet(value: string) {
       </div>
     </div>
 
-    <p v-if="session.readOnly.value" class="notice">
+    <p v-if="session.ready.value && session.readOnly.value" class="notice">
       This layout is open in another tab, so it is read-only here.
     </p>
     <p v-if="problem3d" class="notice" role="alert">{{ problem3d }}</p>

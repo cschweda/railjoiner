@@ -96,7 +96,7 @@ The ten: basic oval, oval with passing siding, oval with spur, double-track main
 
 ## How it is checked
 
-204 unit tests and 17 browser tests: axe-core on every screen in both themes, and a walkthrough for each phase, the newest shaping a hill into a tunnel, adding a lake, a building and trees, and opening the cutting templates. First-load JavaScript and CSS are inside the 400 KB budget; the 3D view is fetched only when chosen. CI runs all of it on every push to `staging`.
+206 unit tests and 18 browser tests: axe-core on every screen in both themes, and a walkthrough for each phase, the newest shaping a hill into a tunnel, adding a lake, a building and trees, and opening the cutting templates. First-load JavaScript and CSS are inside the 400 KB budget; the 3D view is fetched only when chosen. CI runs all of it on every push to `staging`.
 
 **Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only, and the 3D view only in headless Chromium's software renderer. **The cutting templates have not been printed**: the pages are sized in millimeters and carry calibration bars, but whether a real printer reproduces them at full size is exactly what the bars are for, and nobody has measured one. Nobody has built a frame from the cut list. The locomotive figures are invented. The browser tests step the simulation directly instead of waiting on the clock.
 
@@ -198,6 +198,7 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - **A hill is a tunnel if it is deep enough anywhere along the track**, and then all of the track under it is tunnel. Three layers of 1 in foam over ground-level track is exactly enough with the default 2 in clearance.
 - **Things are placed at a marked point**, set by clicking the drawing or typing its position, so everything can be done from the keyboard. Nothing is dragged.
 - **Lakes cannot be resized**, only moved or removed, because only their outline is stored.
+- **A change that would make the layout unreadable is undone on the spot.** Every change is checked against the same rules a file is checked against when opened; one that fails (a 31st hill, a tabletop 100 km wide) is reverted and never saved. Before this, the screens could save a layout that the next open would refuse.
 - **Scenery sizes are capped** (30 hills, 30 lakes, 300 structures, 2,000 trees) after a security review showed many large hills could make the tunnel search slow. The search also has a work budget and says when it cannot finish.
 - **Templates are sized for a 180 × 250 mm printable area**, which fits both Letter and A4 with 12 mm margins.
 - **Draft 5 terrain and scenery are dropped by the migration.**

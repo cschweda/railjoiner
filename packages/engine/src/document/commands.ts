@@ -3,7 +3,7 @@ import { catalogIdOf, type PartIndex } from '../catalog'
 import { withHeights, type FlexRun, type Placement, type TrackGraph } from '../graph'
 import type { Rules } from '../graph/checks'
 import { EMPTY_WIRING, type Wiring } from '../run/electrical'
-import { EMPTY_SCENERY, EMPTY_TERRAIN, type Hill, type Scenery } from '../scenery'
+import { EMPTY_SCENERY, EMPTY_TERRAIN, SCENERY_LIMITS, type Hill, type Scenery } from '../scenery'
 import type { Patch } from './patch'
 import type { LayoutDocument } from './schema'
 
@@ -182,6 +182,12 @@ export function setRoster(doc: LayoutDocument, loco: string, cars: number): Patc
     : [{ path: ['roster'], value: next }]
 }
 
+const LIMIT_OF: Record<string, number | undefined> = {
+  hills: SCENERY_LIMITS.hills,
+  water: SCENERY_LIMITS.lakes,
+  structures: SCENERY_LIMITS.structures,
+}
+
 /** Patches that set one thing in the terrain or scenery, creating the section if it is missing. */
 function setIn(
   doc: LayoutDocument,
@@ -192,6 +198,12 @@ function setIn(
 ): Patch[] {
   const base =
     section === 'terrain' ? (doc.terrain ?? EMPTY_TERRAIN) : (doc.scenery ?? EMPTY_SCENERY)
+  // Adding one more than a layout may hold does nothing: see SCENERY_LIMITS.
+  const existing = (base as unknown as Record<string, Record<string, unknown>>)[group] ?? {}
+  const limit = LIMIT_OF[group]
+  if (value !== undefined && limit && !(id in existing) && Object.keys(existing).length >= limit) {
+    return []
+  }
   if (!doc[section]) {
     if (value === undefined) return []
     const groups = base as unknown as Record<string, Record<string, unknown>>
@@ -217,7 +229,11 @@ export const setStructure = (
 export function addTrees(doc: LayoutDocument, trees: readonly Scenery['trees'][string][]): Patch[] {
   const scenery = doc.scenery ?? EMPTY_SCENERY
   const all = { ...scenery.trees }
-  for (const tree of trees) all[nextId(all, 't')] = tree
+  for (const tree of trees) {
+    if (Object.keys(all).length >= SCENERY_LIMITS.trees) break
+    all[nextId(all, 't')] = tree
+  }
+  if (Object.keys(all).length === Object.keys(scenery.trees).length) return []
   return doc.scenery
     ? [{ path: ['scenery', 'trees'], value: all }]
     : [{ path: ['scenery'], value: { ...scenery, trees: all } }]

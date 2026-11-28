@@ -3,7 +3,8 @@ import {
   EMPTY_TERRAIN,
   groundHeight,
   rulesOf,
-  trackCrossings,
+  crossingsReport,
+  type Terrain,
   type LayoutDocument,
   type TrackGraph,
 } from '@railjoiner/engine'
@@ -31,13 +32,33 @@ export function showLayout(
       ...t,
       ground: groundHeight(terrain, t.x, t.y),
     })),
-    // Both ends of every tunnel stretch that starts or ends at the edge of its hill.
-    portals: trackCrossings(graph, terrain, rulesOf(doc).clearance)
-      .filter((c) => c.kind === 'tunnel')
-      .flatMap((c) => [
-        { x: c.from.x, y: c.from.y, z: 0, rot: c.from.rot },
-        { x: c.to.x, y: c.to.y, z: 0, rot: c.to.rot },
-      ])
-      .filter((p) => groundHeight(terrain, p.x, p.y) <= terrain.sheet + 0.01),
+    portals: tunnelMouths(graph, terrain, rulesOf(doc).clearance),
   })
+}
+
+/** The most tunnel mouths drawn. A real layout has a handful. */
+const MAX_PORTALS = 200
+
+/**
+ * Where the track goes into and comes out of each tunnel. A tunnel is found piece by piece,
+ * so only the ends at the foot of the hill are mouths, and each place is given once.
+ */
+export function tunnelMouths(
+  graph: TrackGraph,
+  terrain: Terrain,
+  clearance: number,
+): { x: number; y: number; z: number; rot: number }[] {
+  const seen = new Set<string>()
+  const mouths: { x: number; y: number; z: number; rot: number }[] = []
+  for (const c of crossingsReport(graph, terrain, clearance).crossings) {
+    if (c.kind !== 'tunnel') continue
+    for (const p of [c.from, c.to]) {
+      if (mouths.length >= MAX_PORTALS) return mouths
+      const key = `${Math.round(p.x / 4)},${Math.round(p.y / 4)}`
+      if (seen.has(key) || groundHeight(terrain, p.x, p.y) > terrain.sheet + 0.01) continue
+      seen.add(key)
+      mouths.push({ x: p.x, y: p.y, z: 0, rot: p.rot })
+    }
+  }
+  return mouths
 }
