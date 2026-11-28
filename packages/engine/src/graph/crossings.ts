@@ -1,6 +1,6 @@
 import { flatten, type PathPoint } from '../geometry'
 import { inward } from '../pieces'
-import type { TrackGraph } from './index'
+import { itemIdOf, type TrackGraph } from './index'
 
 /** Two tracks that cross in plan without being one crossing piece. */
 export interface Crossing {
@@ -100,21 +100,19 @@ export function crossingReport(graph: TrackGraph): { crossings: Crossing[]; comp
     if (!complete) break
   }
 
-  const joints = graph.joints.map((j) => {
+  // Joint positions by the pair of pieces they join, so the test below looks at that
+  // pair's own joints (one or two) and never scans every joint in the plan.
+  const pairKey = (a: string, b: string): string => (a < b ? `${a}|${b}` : `${b}|${a}`)
+  const jointsByPair = new Map<string, { x: number; y: number }[]>()
+  for (const j of graph.joints) {
     const e = graph.endpoints.get(j.a)!
-    return {
-      x: e.x,
-      y: e.y,
-      a: j.a.slice(0, j.a.lastIndexOf('.')),
-      b: j.b.slice(0, j.b.lastIndexOf('.')),
-    }
-  })
+    const key = pairKey(itemIdOf(j.a), itemIdOf(j.b))
+    const list = jointsByPair.get(key)
+    if (list) list.push({ x: e.x, y: e.y })
+    else jointsByPair.set(key, [{ x: e.x, y: e.y }])
+  }
   const atSharedJoint = (x: number, y: number, a: string, b: string): boolean =>
-    joints.some(
-      (j) =>
-        ((j.a === a && j.b === b) || (j.a === b && j.b === a)) &&
-        Math.hypot(j.x - x, j.y - y) < NEAR_JOINT,
-    )
+    (jointsByPair.get(pairKey(a, b)) ?? []).some((j) => Math.hypot(j.x - x, j.y - y) < NEAR_JOINT)
 
   // Bucket edges on a grid so only near neighbours are tested. No chord is longer than a
   // cell, so each lands in at most four.
