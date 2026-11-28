@@ -37,6 +37,8 @@ export interface TrackMeshes {
   roadbed: Mesh
   rails: Mesh
   ties: TiePlacement[]
+  /** False when the plan has more track than is drawn: the budget below ran out. */
+  complete: boolean
 }
 
 interface Sample {
@@ -53,9 +55,16 @@ interface Sample {
 
 /** The most ties drawn. A large layout has a few thousand. */
 export const MAX_TIES = 30_000
+/**
+ * The most points sampled along all the track together. A large real layout uses a few
+ * thousand; a file made to be enormous stops here instead of exhausting memory, and the
+ * scene says the drawing is incomplete.
+ */
+export const MAX_POINTS = 150_000
 
-function sample(graph: TrackGraph): Sample[][] {
+function sample(graph: TrackGraph): { runs: Sample[][]; complete: boolean } {
   const runs: Sample[][] = []
+  let budget = MAX_POINTS
   for (const item of graph.items.values()) {
     if (!item.def) continue
     const chains = [
@@ -75,6 +84,8 @@ function sample(graph: TrackGraph): Sample[][] {
       const points = flatten(start, chain.parts, 0.15)
       const total = points.at(-1)?.s ?? 0
       if (points.length < 2 || total <= 0) continue
+      if (points.length > budget) return { runs, complete: false }
+      budget -= points.length
       const run: Sample[] = points.map((p, i) => {
         // The direction at a point is taken across its neighbours, so corners stay smooth.
         const a = points[Math.max(0, i - 1)]!
@@ -95,7 +106,7 @@ function sample(graph: TrackGraph): Sample[][] {
       runs.push(run)
     }
   }
-  return runs
+  return { runs, complete: true }
 }
 
 /**
@@ -128,7 +139,8 @@ export function buildTrack(graph: TrackGraph): TrackMeshes {
   const t = TRACK
   const top = t.roadbedHeight
   const railTop = top + t.railHeight
-  for (const run of sample(graph)) {
+  const sampled = sample(graph)
+  for (const run of sampled.runs) {
     // Roadbed: a flat top with a sloped shoulder each side.
     strip(
       roadbed,
@@ -175,5 +187,5 @@ export function buildTrack(graph: TrackGraph): TrackMeshes {
       })
     }
   }
-  return { roadbed, rails, ties }
+  return { roadbed, rails, ties, complete: sampled.complete && ties.length < MAX_TIES }
 }

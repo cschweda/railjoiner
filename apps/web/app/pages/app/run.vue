@@ -19,6 +19,8 @@ type Mode = 'plan' | 'overhead' | 'trackside' | 'cab'
 const mode = ref<Mode>('plan')
 const loading3d = ref(false)
 const problem3d = ref<string | null>(null)
+/** True when the layout has more track than the 3D view will draw. */
+const partial3d = ref(false)
 const modes: { id: Mode; name: string }[] = [
   { id: 'plan', name: 'plan' },
   { id: 'overhead', name: 'overhead, 3D' },
@@ -66,8 +68,30 @@ function throwTurnout(id: string) {
   announce(`${t.name} set to ${next === 'diverge' ? 'diverging' : next}`)
 }
 
+/** Rebuilds the 3D scene from the layout. A failure here falls back to the plan view. */
+function build3d(): boolean {
+  if (!scene3d) return true
+  try {
+    scene3d.setLayout(doc.value, graph.value)
+    partial3d.value = !scene3d.stats().complete
+    return true
+  } catch (error) {
+    problem3d.value =
+      'The 3D view could not draw this layout, so the plan view is shown instead. ' +
+      (error instanceof Error ? error.message : '')
+    scene3d.destroy()
+    scene3d = null
+    partial3d.value = false
+    return false
+  }
+}
+
 function redraw() {
-  scene3d?.setLayout(doc.value, graph.value)
+  if (!build3d() && container.value && runner) {
+    view = new RunView(container.value, throwTurnout)
+    mode.value = 'plan'
+    runner.setView(view)
+  }
   view?.draw({
     doc: doc.value,
     graph: graph.value,
@@ -109,10 +133,16 @@ async function setMode(next: Mode) {
     }
     loading3d.value = false
   }
+  if (!build3d()) {
+    view = new RunView(container.value, throwTurnout)
+    mode.value = 'plan'
+    redraw()
+    runner.setView(view)
+    return
+  }
   mode.value = next
-  scene3d.setLayout(doc.value, graph.value)
-  scene3d.setCamera(next)
-  runner.setView(scene3d)
+  scene3d!.setCamera(next)
+  runner.setView(scene3d!)
   announce(`${modes.find((m) => m.id === next)?.name} view`)
 }
 
@@ -284,6 +314,10 @@ const sceneLabel = computed(
         </div>
         <p v-if="loading3d" class="lb" role="status">loading the 3D view…</p>
         <p v-if="problem3d" class="notice" role="alert">{{ problem3d }}</p>
+        <p v-if="partial3d && mode !== 'plan'" class="notice">
+          This layout has more track than the 3D view draws, so some of it is missing here. The plan
+          view shows all of it.
+        </p>
         <div
           ref="container"
           class="rn"

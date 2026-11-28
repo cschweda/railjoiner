@@ -82,6 +82,7 @@ export class Scene3D {
   private orbit = { azimuth: -0.6, elevation: 0.5, distance: 1.25 }
   private head: { position: Vector3; direction: Vector3 } | null = null
   private triangles = 0
+  private complete = true
 
   constructor(private readonly container: HTMLElement) {
     this.renderer = new WebGLRenderer({ antialias: true })
@@ -186,6 +187,7 @@ export class Scene3D {
       this.layout.add(ties)
     }
     this.triangles = (track.roadbed.indices.length + track.rails.indices.length) / 3
+    this.complete = track.complete
 
     const points = [...outline]
     for (const e of graph.endpoints.values()) points.push([e.x, e.y])
@@ -319,11 +321,14 @@ export class Scene3D {
     vehicles: number
     mode: CameraMode
     camera: [number, number, number]
+    /** False when the plan was too large to draw all of its track. */
+    complete: boolean
   } {
     return {
       triangles: this.triangles,
       vehicles: this.vehicles.filter((v, i) => v.visible || (i === 0 && this.head !== null)).length,
       mode: this.mode,
+      complete: this.complete,
       camera: [this.camera.position.x, this.camera.position.y, this.camera.position.z],
     }
   }

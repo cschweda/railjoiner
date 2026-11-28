@@ -80,7 +80,7 @@ The ten: basic oval, oval with passing siding, oval with spur, double-track main
 
 ## How it is checked
 
-187 unit tests and 16 browser tests: axe-core on every screen in both themes; walkthroughs for the Phase 1 oval, Phase 2 flex and grade, Phase 3 library to benchwork, Phase 4 running a train, and Phase 5 switching to the 3D cameras and riding in the cab. First-load JavaScript and CSS are about 271 KB against the 400 KB budget; the 3D view is a further 141 KB fetched only when chosen. CI runs all of it on every push to `staging`.
+188 unit tests and 16 browser tests: axe-core on every screen in both themes; walkthroughs for the Phase 1 oval, Phase 2 flex and grade, Phase 3 library to benchwork, Phase 4 running a train, and Phase 5 switching to the 3D cameras and riding in the cab. First-load JavaScript and CSS are about 271 KB against the 400 KB budget; the 3D view is a further 141 KB fetched only when chosen. CI runs all of it on every push to `staging`.
 
 **Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only, and the 3D view only in headless Chromium's software renderer: it has not been tried on a real graphics card, in Firefox or Safari, or on a phone or tablet. Frame rate has not been measured. Dragging a flex end with the mouse has no automated test. Nobody has built a frame from the cut list. The locomotive figures are invented. The browser tests step the simulation directly instead of waiting on the clock.
 

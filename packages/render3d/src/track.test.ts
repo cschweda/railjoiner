@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PartIndex, buildGraph, type Catalog, type Placement } from '@railjoiner/engine'
-import { TRACK, buildTrack } from './track'
+import { MAX_POINTS, TRACK, buildTrack } from './track'
 
 const catalog: Catalog = {
   id: 'test',
@@ -83,11 +83,22 @@ describe('track meshes', () => {
     expect(ties.at(-1)!.z).toBeGreaterThan(ties[0]!.z)
   })
 
+  it('stop at a budget for a plan made to be enormous, and say so', () => {
+    const pieces: Record<string, Placement> = {}
+    // Five thousand tight curves: far more points than any real layout.
+    for (let i = 0; i < 5000; i++)
+      pieces[`p${i}`] = { part: 'test:C', x: i, y: 0, rot: 0, z: [0, 0] }
+    const built = buildTrack(graphOf(pieces))
+    expect(built.complete).toBe(false)
+    expect(built.rails.positions.length / 3).toBeLessThanOrEqual(MAX_POINTS * 12)
+  })
+
   it('make nothing for an empty plan', () => {
     expect(buildTrack(graphOf({}))).toEqual({
       roadbed: { positions: [], indices: [] },
       rails: { positions: [], indices: [] },
       ties: [],
+      complete: true,
     })
   })
 })
