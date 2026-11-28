@@ -6,24 +6,27 @@ const scan = async (page: Page) =>
   (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze())
     .violations
 
+/** Stores the theme before any page script runs, so the first paint already uses it. */
 async function setTheme(page: Page, theme: 'dark' | 'light'): Promise<void> {
-  await page.evaluate((t) => localStorage.setItem('railjoiner-theme', t), theme)
-  await page.reload()
-  await expect(page.locator('html')).toHaveClass(new RegExp(theme))
+  await page.addInitScript((t) => localStorage.setItem('railjoiner-theme', t), theme)
 }
+
+const expectTheme = (page: Page, theme: string) =>
+  expect(page.locator('html')).toHaveClass(new RegExp(theme))
 
 for (const theme of ['dark', 'light'] as const) {
   test.describe(`${theme} theme`, () => {
     test('landing page has no accessibility violations', async ({ page }) => {
-      await page.goto('/')
       await setTheme(page, theme)
+      await page.goto('/')
+      await expectTheme(page, theme)
       expect(await scan(page)).toEqual([])
     })
 
     test('plan has no accessibility violations, empty and with track', async ({ page }) => {
-      await openPlanner(page)
       await setTheme(page, theme)
-      await expect(page.locator('.ed-svg')).toBeVisible()
+      await openPlanner(page)
+      await expectTheme(page, theme)
       expect(await scan(page)).toEqual([])
       await add(page, '2701')
       await add(page, '2501', 2)
@@ -33,8 +36,9 @@ for (const theme of ['dark', 'light'] as const) {
     })
 
     test('parts list has no accessibility violations', async ({ page }) => {
-      await openPlanner(page)
       await setTheme(page, theme)
+      await openPlanner(page)
+      await expectTheme(page, theme)
       await add(page, '2501', 3)
       await page.getByRole('link', { name: /parts list/ }).click()
       await expect(page.getByRole('table')).toBeVisible()
