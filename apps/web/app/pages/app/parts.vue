@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { partsListCsv, partsListText } from '@railjoiner/engine'
 import { announce, downloadText, saveSettings, session, setOwned, slug } from '~/lib/session'
+import { formatLength } from '~/lib/units'
 
 useHead({ title: 'parts list · railjoiner' })
 
@@ -84,6 +85,25 @@ function packsText(line: (typeof parts.value.lines)[number]): string {
                   <br />
                   <template v-for="(c, i) in line.contents" :key="c.name">
                     {{ i > 0 ? ', ' : '' }}{{ c.used }} × {{ c.name }}
+                  </template>
+                </span>
+                <span v-if="line.flex" class="lb">
+                  <br />
+                  {{ line.flex.runs.length }} {{ line.flex.runs.length === 1 ? 'run' : 'runs' }},
+                  {{
+                    formatLength(
+                      line.flex.runs.reduce((a, b) => a + b, 0),
+                      session.settings.units,
+                    )
+                  }}
+                  in all
+                  <template v-if="line.flex.offcuts.length > 0">
+                    · offcuts
+                    {{
+                      line.flex.offcuts
+                        .map((o) => formatLength(o, session.settings.units))
+                        .join(', ')
+                    }}
                   </template>
                 </span>
                 <span v-if="line.derived" class="lb"><br />counted from the joints</span>

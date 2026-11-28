@@ -465,6 +465,13 @@ a {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.num-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.num-field input,
 .tbl input[type='number'] {
   width: 72px;
   min-height: 44px;
@@ -545,6 +552,14 @@ a {
 .ed-piece:focus-visible .ed-ring-gap {
   display: inline;
 }
+.ed-casing {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 14px;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: butt;
+  pointer-events: none;
+}
 .ed-piece.is-selected .ed-line {
   stroke: var(--ac);
 }
@@ -589,6 +604,10 @@ a {
   stroke-width: 6px;
   stroke-dasharray: 1 11;
   pointer-events: none;
+}
+.ed-ghost-bad {
+  stroke-width: 2px;
+  stroke-dasharray: 2 8;
 }
 .ed-ghost-hit {
   cursor: copy;

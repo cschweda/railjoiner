@@ -1,8 +1,22 @@
 <script setup lang="ts">
-import { catalogIdOf, endpointId } from '@railjoiner/engine'
+import {
+  buyUrl,
+  catalogIdOf,
+  chainLength,
+  endpointId,
+  itemGrade,
+  layoutChecks,
+  rampHeights,
+  rulesOf,
+  setHeights,
+  setRules,
+  type Check,
+  type Rules,
+} from '@railjoiner/engine'
 import { joinText } from '~/editor/names'
 import {
   EXPORT_NUDGE,
+  announce,
   buyTemplate,
   catalogChoices,
   createLayout,
@@ -14,7 +28,7 @@ import {
   selectCatalog,
   session,
 } from '~/lib/session'
-import { buyUrl } from '@railjoiner/engine'
+import { formatLength, fromDisplay, toDisplay } from '~/lib/units'
 
 useHead({ title: 'plan · railjoiner' })
 
@@ -22,16 +36,20 @@ const doc = session.doc
 const graph = session.graph
 const index = session.index
 const editor = session.editor
+const units = computed(() => session.settings.units)
+const fmt = (mm: number) => formatLength(mm, units.value)
 
 const catalogName = computed(
   () => catalogChoices.find((c) => c.id === session.catalogId.value)?.name ?? '',
 )
 const palette = computed(
   () =>
-    index.value.catalogs.get(session.catalogId.value)?.parts.filter((p) => p.kind === 'track') ??
-    [],
+    index.value.catalogs
+      .get(session.catalogId.value)
+      ?.parts.filter((p) => p.kind === 'track' || p.kind === 'flex') ?? [],
 )
-const pieceCount = computed(() => Object.keys(doc.value.track.pieces).length)
+const pieceCount = computed(() => graph.value.items.size)
+const rules = computed(() => rulesOf(doc.value))
 
 const loopText = computed(() => {
   if (pieceCount.value === 0) return 'empty plan'
@@ -39,39 +57,147 @@ const loopText = computed(() => {
   return graph.value.loops > 0 ? 'loop with open ends' : 'no closed loop yet'
 })
 
-/** Every piece with what it is and how it is joined, for the pieces table. */
+const partOf = (id: string) => index.value.part(graph.value.items.get(id)?.placement.part ?? '')
+const nameOf = (id: string) => partOf(id)?.partNumber ?? 'a piece'
+
+/** Every piece and flex run with what it is and how it is joined, for the pieces table. */
 const rows = computed(() =>
-  Object.entries(doc.value.track.pieces).map(([id, placement]) => {
-    const part = index.value.part(placement.part)
-    const def = index.value.def(placement.part)
-    const total = def?.connections.length ?? 0
-    const joined = def
-      ? def.connections.filter((_, k) => graph.value.partner.has(endpointId(id, k))).length
+  [...graph.value.items.values()].map((item) => {
+    const part = index.value.part(item.placement.part)
+    const total = item.def?.connections.length ?? 0
+    const joined = item.def
+      ? item.def.connections.filter((_, k) => graph.value.partner.has(endpointId(item.id, k)))
+          .length
       : 0
-    return { id, part, placement, joins: def ? joinText(joined, total) : 'unknown part' }
+    const name =
+      item.kind === 'flex' && item.def
+        ? `flex track, ${fmt(chainLength(item.def.paths[0]?.parts ?? []))}`
+        : (part?.name ?? item.placement.part)
+    return {
+      id: item.id,
+      partNumber: part?.partNumber ?? '?',
+      name,
+      joins: item.def ? joinText(joined, total) : 'unknown part',
+    }
   }),
 )
 
 const selected = computed(() => {
   const id = session.selection.value.piece
-  const placement = id ? doc.value.track.pieces[id] : undefined
-  const part = placement && index.value.part(placement.part)
-  if (!id || !placement || !part) return null
-  const used = Object.values(doc.value.track.pieces).filter((p) => p.part === part.id).length
+  const item = id ? graph.value.items.get(id) : undefined
+  const part = item && index.value.part(item.placement.part)
+  if (!item || !part || !item.def) return null
+  const used = [...graph.value.items.values()].filter((i) => i.placement.part === part.id).length
   const packOf = 'packOf' in part.soldAs ? part.soldAs.packOf : null
-  const packs = packOf ? Math.ceil(used / packOf) : null
   const system = index.value.catalogs.get(catalogIdOf(part.id))?.name ?? part.maker
-  return { id, part, used, packOf, packs, system, url: buyUrl(buyTemplate(), part) }
+  const ends = item.def.connections.map((_, k) => {
+    const endpoint = endpointId(item.id, k)
+    return {
+      k,
+      endpoint,
+      z: item.placement.z[k] ?? 0,
+      joined: graph.value.partner.has(endpoint),
+    }
+  })
+  return {
+    id: item.id,
+    part,
+    flex: item.kind === 'flex',
+    length: item.kind === 'flex' ? chainLength(item.def.paths[0]?.parts ?? []) : null,
+    used,
+    packOf,
+    packs: packOf ? Math.ceil(used / packOf) : null,
+    system,
+    ends,
+    grade: itemGrade(item),
+    url: buyUrl(buyTemplate(), part),
+  }
 })
 
-const slack = computed(() =>
-  graph.value.slackJoints.map((j) => ({
-    key: `${j.a}-${j.b}`,
-    piece: j.a.slice(0, j.a.lastIndexOf('.')),
-    text: `${j.a} to ${j.b}: ${j.gap < 0.01 ? 'under 0.01' : j.gap.toFixed(2)}`,
-    gap: j.gap,
-  })),
+// ------------------------------------------------------------------ checks
+
+const checks = computed(() => layoutChecks(graph.value, rules.value))
+const openEndCount = computed(() => checks.value.filter((c) => c.kind === 'open-end').length)
+
+function checkText(check: Check): string {
+  const [a, b] = check.items as [string, string | undefined]
+  switch (check.kind) {
+    case 'slack': {
+      const gap = check.value < 0.01 ? 'under 0.01' : check.value.toFixed(2)
+      return `the joint between ${nameOf(a)} and ${nameOf(b ?? a)} uses ${gap} mm of slack`
+    }
+    case 'radius':
+      return `${nameOf(a)} curves at ${fmt(check.value)} radius, under the ${fmt(rules.value.minRadius)} minimum`
+    case 'grade':
+      return `${check.value.toFixed(1)}% grade on ${nameOf(a)}, over the ${rules.value.maxGrade}% limit`
+    case 'clearance':
+      return check.value < 0.5
+        ? `${nameOf(a)} and ${nameOf(b ?? a)} cross on the level without a crossing piece`
+        : `only ${fmt(check.value)} between ${nameOf(a)} and ${nameOf(b ?? a)} where they cross, under the ${fmt(rules.value.clearance)} needed`
+    case 'unknown-part':
+      return 'a piece uses a part that is not in a loaded catalog'
+    default:
+      return 'open end'
+  }
+}
+
+const problems = computed(() =>
+  checks.value
+    .filter((c) => c.kind !== 'open-end')
+    .map((c, i) => ({
+      key: `${c.kind}-${c.items.join('-')}-${i}`,
+      text: checkText(c),
+      id: c.items[0]!,
+    })),
 )
+
+// ------------------------------------------------------------------ heights and grades
+
+function setHeight(endpoint: string, value: string) {
+  const mm = fromDisplay(value, units.value)
+  if (mm === null || session.readOnly.value) return
+  session.store.commit(
+    'set a height',
+    setHeights(doc.value, graph.value, new Map([[endpoint, mm]])),
+  )
+  announce(`height set to ${fmt(mm)}`)
+}
+
+/** The end a grade is being measured from, until the other end is chosen. */
+const rampFrom = ref<string | null>(null)
+watch(graph, (g) => {
+  if (rampFrom.value && !g.endpoints.has(rampFrom.value)) rampFrom.value = null
+})
+
+function startRamp(endpoint: string) {
+  rampFrom.value = endpoint
+  announce('grade starts here. select the piece where it ends and choose "end the grade here".')
+}
+
+function endRamp(endpoint: string) {
+  const from = rampFrom.value
+  const a = from && graph.value.endpoints.get(from)
+  const b = graph.value.endpoints.get(endpoint)
+  if (!from || !a || !b || session.readOnly.value) return
+  const ramp = rampHeights(graph.value, from, endpoint, a.z, b.z)
+  if (!ramp) {
+    announce('those two ends are not connected by track, so no grade was set.')
+    return
+  }
+  session.store.commit('set an even grade', setHeights(doc.value, graph.value, ramp.heights))
+  rampFrom.value = null
+  announce(`even grade of ${ramp.grade.toFixed(1)}% over ${fmt(ramp.length)}`)
+}
+
+// ------------------------------------------------------------------ limits
+
+function setRule(key: keyof Rules, value: string) {
+  const n = key === 'maxGrade' ? Number(value) : fromDisplay(value, units.value)
+  if (n === null || !Number.isFinite(n) || n <= 0 || session.readOnly.value) return
+  session.store.commit('changed a limit', setRules(doc.value, { ...rules.value, [key]: n }))
+}
+
+// ------------------------------------------------------------------ layout
 
 const name = ref(doc.value.name)
 watch(doc, (d) => (name.value = d.name))
@@ -100,6 +226,8 @@ const exported = computed(() =>
     : 'never exported',
 )
 const when = (t: number) => new Date(t).toLocaleString()
+const unitName = computed(() => (units.value === 'in' ? 'inches' : 'millimeters'))
+const step = computed(() => (units.value === 'in' ? 0.05 : 1))
 </script>
 
 <template>
@@ -129,6 +257,7 @@ const when = (t: number) => new Date(t).toLocaleString()
     </div>
 
     <p v-if="session.problem.value" class="notice" role="alert">{{ session.problem.value }}</p>
+    <p v-if="session.notice.value" class="notice">{{ session.notice.value }}</p>
     <p v-if="session.readOnly.value" class="notice">
       This layout is open in another tab, so it is read-only here. Close the other tab to edit it in
       this one.
@@ -159,14 +288,19 @@ const when = (t: number) => new Date(t).toLocaleString()
             <span style="font-size: 17px; margin-top: 8px">{{ selected.part.name }}</span>
             <p class="lb">
               {{ selected.system }}
-              <template v-if="selected.packOf && selected.packOf > 1">
+              <template v-if="selected.flex && selected.length !== null">
+                · this run is {{ fmt(selected.length) }}
+              </template>
+              <template v-else-if="selected.packOf && selected.packOf > 1">
                 · sold in packs of {{ selected.packOf }}
               </template>
               <template v-else-if="!selected.packOf"> · sold in the straight assortment</template>
-              <br />
-              this plan uses {{ selected.used }}
-              <template v-if="selected.packs !== null && selected.packOf! > 1">
-                , so {{ selected.packs }} {{ selected.packs === 1 ? 'pack' : 'packs' }}
+              <template v-if="!selected.flex">
+                <br />
+                this plan uses {{ selected.used }}
+                <template v-if="selected.packs !== null && selected.packOf! > 1">
+                  , so {{ selected.packs }} {{ selected.packs === 1 ? 'pack' : 'packs' }}
+                </template>
               </template>
               <template v-if="!selected.part.verified"><br />dimensions not yet verified</template>
             </p>
@@ -175,6 +309,49 @@ const when = (t: number) => new Date(t).toLocaleString()
                 {{ selected.part.partNumber }} (opens a new tab)</span
               >
             </a>
+
+            <h3 class="lb" style="margin-top: 8px">
+              heights, in {{ unitName }} above the base ·
+              <span data-test="grade">{{ selected.grade.toFixed(1) }}% grade</span>
+            </h3>
+            <div v-for="end in selected.ends" :key="end.endpoint" class="num-field">
+              <label class="lb" :for="`z-${end.endpoint}`" style="flex: 0 0 96px">
+                end {{ end.k + 1 }}, {{ end.joined ? 'joined' : 'open' }}
+              </label>
+              <input
+                :id="`z-${end.endpoint}`"
+                type="number"
+                :step="step"
+                inputmode="decimal"
+                :value="toDisplay(end.z, units)"
+                :disabled="session.readOnly.value"
+                @change="setHeight(end.endpoint, ($event.target as HTMLInputElement).value)"
+              />
+              <button
+                v-if="!rampFrom"
+                type="button"
+                class="tx"
+                :disabled="session.readOnly.value"
+                @click="startRamp(end.endpoint)"
+              >
+                start a grade here<span class="sr-only">, at end {{ end.k + 1 }}</span>
+              </button>
+              <button
+                v-else-if="rampFrom !== end.endpoint"
+                type="button"
+                class="tx"
+                @click="endRamp(end.endpoint)"
+              >
+                end the grade here<span class="sr-only">, at end {{ end.k + 1 }}</span>
+              </button>
+              <button v-else type="button" class="tx" @click="rampFrom = null">
+                cancel the grade
+              </button>
+            </div>
+            <p v-if="rampFrom" class="lb">
+              a grade is started. set the height where it should end, then choose "end the grade
+              here" on that end. the track between is sloped evenly.
+            </p>
           </template>
           <p v-else class="lb">
             nothing selected. choose a part below to start, or select a piece on the plan.
@@ -184,36 +361,73 @@ const when = (t: number) => new Date(t).toLocaleString()
         <section class="section" aria-labelledby="chk-h">
           <h2 id="chk-h" class="lb">checks</h2>
           <ul class="plain" data-test="checks">
-            <li v-if="pieceCount > 0 && graph.openEnds.length > 0">
-              {{ graph.openEnds.length }} open {{ graph.openEnds.length === 1 ? 'end' : 'ends' }}.
-              press End in the plan to step through them.
+            <li v-if="openEndCount > 0">
+              {{ openEndCount }} open {{ openEndCount === 1 ? 'end' : 'ends' }}. press End in the
+              plan to step through them.
             </li>
-            <li v-for="s in slack" :key="s.key">
-              joint {{ s.text }} mm of slack
+            <li v-for="p in problems" :key="p.key">
+              {{ p.text }}
               <button
                 type="button"
                 class="tx"
                 style="min-height: 24px"
-                @click="editor?.select(s.piece)"
+                @click="editor?.select(p.id)"
               >
-                show<span class="sr-only"> the piece at {{ s.key }}</span>
+                show<span class="sr-only">: {{ p.text }}</span>
               </button>
             </li>
-            <li v-if="graph.unknownPieces.length > 0">
-              {{ graph.unknownPieces.length }} pieces use a part that is not in a loaded catalog
-            </li>
-            <li
-              v-if="
-                pieceCount > 0 &&
-                graph.openEnds.length === 0 &&
-                slack.length === 0 &&
-                graph.unknownPieces.length === 0
-              "
-            >
-              no problems found
-            </li>
+            <li v-if="pieceCount > 0 && checks.length === 0">no problems found</li>
             <li v-if="pieceCount === 0" class="lb">nothing to check yet</li>
           </ul>
+        </section>
+
+        <section class="section no-print" aria-labelledby="lim-h">
+          <h2 id="lim-h" class="lb">limits the plan is checked against</h2>
+          <div class="num-field">
+            <label class="lb" for="rule-radius" style="flex: 1 1 140px">
+              minimum radius, {{ unitName }}
+            </label>
+            <input
+              id="rule-radius"
+              type="number"
+              min="0"
+              :step="step"
+              inputmode="decimal"
+              :value="toDisplay(rules.minRadius, units)"
+              :disabled="session.readOnly.value"
+              @change="setRule('minRadius', ($event.target as HTMLInputElement).value)"
+            />
+          </div>
+          <div class="num-field">
+            <label class="lb" for="rule-grade" style="flex: 1 1 140px"
+              >steepest grade, percent</label
+            >
+            <input
+              id="rule-grade"
+              type="number"
+              min="0"
+              step="0.5"
+              inputmode="decimal"
+              :value="rules.maxGrade"
+              :disabled="session.readOnly.value"
+              @change="setRule('maxGrade', ($event.target as HTMLInputElement).value)"
+            />
+          </div>
+          <div class="num-field">
+            <label class="lb" for="rule-clear" style="flex: 1 1 140px">
+              clearance over a track, {{ unitName }}
+            </label>
+            <input
+              id="rule-clear"
+              type="number"
+              min="0"
+              :step="step"
+              inputmode="decimal"
+              :value="toDisplay(rules.clearance, units)"
+              :disabled="session.readOnly.value"
+              @change="setRule('clearance', ($event.target as HTMLInputElement).value)"
+            />
+          </div>
         </section>
 
         <section class="section no-print" aria-labelledby="lay-h">
@@ -287,10 +501,11 @@ const when = (t: number) => new Date(t).toLocaleString()
         <section class="section" aria-labelledby="keys-h">
           <h2 id="keys-h" class="lb">keyboard</h2>
           <p id="editor-keys" class="lb">
-            choose a part, then Enter places it and F turns it. Left and Right move along the track,
-            Up and Down pick a route at a turnout, Home and End step through open ends. R turns a
-            loose piece, Alt with arrows nudges it, Delete removes, Escape cancels. Ctrl or Command
-            Z undoes. Plus, minus and 0 zoom.
+            choose a part, then Enter places it and F turns it. with flex track, F aims it at the
+            next open end or a free end, and Alt with arrows moves a free end. Left and Right move
+            along the track, Up and Down pick a route at a turnout, Home and End step through open
+            ends. R turns a loose piece or a free flex end, Alt with arrows nudges it, Delete
+            removes, Escape cancels. Ctrl or Command Z undoes. Plus, minus and 0 zoom.
           </p>
         </section>
       </div>
@@ -329,8 +544,8 @@ const when = (t: number) => new Date(t).toLocaleString()
           </thead>
           <tbody>
             <tr v-for="row in rows" :key="row.id">
-              <td class="pn">{{ row.part?.partNumber ?? '?' }}</td>
-              <td>{{ row.part?.name ?? row.placement.part }}</td>
+              <td class="pn">{{ row.partNumber }}</td>
+              <td>{{ row.name }}</td>
               <td>{{ row.joins }}</td>
               <td>
                 <button
@@ -339,7 +554,7 @@ const when = (t: number) => new Date(t).toLocaleString()
                   :aria-pressed="session.selection.value.piece === row.id"
                   @click="editor?.select(row.id)"
                 >
-                  select<span class="sr-only"> {{ row.part?.partNumber }}, piece {{ row.id }}</span>
+                  select<span class="sr-only"> {{ row.partNumber }}, piece {{ row.id }}</span>
                 </button>
               </td>
             </tr>

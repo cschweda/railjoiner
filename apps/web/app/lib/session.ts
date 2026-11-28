@@ -41,8 +41,10 @@ export const session = {
   ready: ref(false),
   /** A message when the app could not start or a file could not be read. */
   problem: ref<string | null>(null),
+  /** Something the user should know about the open layout, such as a catalog update. */
+  notice: ref<string | null>(null),
   doc: shallowRef<LayoutDocument>(blank),
-  graph: shallowRef<TrackGraph>(buildGraph({}, new PartIndex([]))),
+  graph: shallowRef<TrackGraph>(buildGraph({ pieces: {}, flex: {} }, new PartIndex([]))),
   index: shallowRef(new PartIndex([])),
   /** The track system shown in the part strip. */
   catalogId: ref(catalogIndex[0]!.id),
@@ -86,7 +88,7 @@ export function announce(message: string): void {
 
 function refresh(doc: LayoutDocument): void {
   session.doc.value = doc
-  session.graph.value = buildGraph(doc.track.pieces, session.index.value)
+  session.graph.value = buildGraph(doc.track, session.index.value)
 }
 
 async function ensureCatalogs(ids: readonly string[]): Promise<void> {
@@ -216,6 +218,7 @@ function genId(): string {
 
 async function show(doc: LayoutDocument, record?: db.LayoutRecord): Promise<void> {
   await flushSave()
+  session.notice.value = null
   await ensureCatalogs([...Object.keys(doc.catalogs), session.catalogId.value])
   const used = Object.keys(doc.catalogs).find((id) => loaded.has(id))
   if (used) session.catalogId.value = used
@@ -224,11 +227,40 @@ async function show(doc: LayoutDocument, record?: db.LayoutRecord): Promise<void
   lastVersionAt = Date.now()
   await takeLock(doc.id)
   store.replace(doc)
+  noteCatalogChanges()
   session.versions.value = await db.listVersions(doc.id)
   session.selection.value = { piece: null, end: null, armed: null }
   localStorage.setItem(LAST_KEY, doc.id)
   session.editor.value?.render()
   session.editor.value?.fit()
+}
+
+/**
+ * When a layout was built against an older catalog, dimensions may have been corrected
+ * since. Joints are always derived afresh, so say what the plan looks like now and record
+ * the catalog versions it has been checked against.
+ */
+function noteCatalogChanges(): void {
+  const doc = store.doc
+  const updated: Record<string, number> = {}
+  const names: string[] = []
+  for (const [id, version] of Object.entries(doc.catalogs)) {
+    const catalog = loaded.get(id)
+    if (catalog && catalog.catalogVersion > version) {
+      updated[id] = catalog.catalogVersion
+      names.push(catalog.name)
+    }
+  }
+  if (names.length === 0) return
+  const graph = session.graph.value
+  session.notice.value =
+    `The ${names.join(' and ')} catalog has been updated since this layout was last saved. ` +
+    `The plan now has ${graph.openEnds.length} open ends and ${graph.slackJoints.length} joints using slack. ` +
+    'Check the list below for anything that no longer closes.'
+  if (!session.readOnly.value) {
+    store.replace({ ...doc, catalogs: { ...doc.catalogs, ...updated } })
+    scheduleSave()
+  }
 }
 
 export async function openLayout(id: string): Promise<boolean> {

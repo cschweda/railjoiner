@@ -15,7 +15,10 @@ export async function tabTo(page: Page, text: string): Promise<void> {
   for (let i = 0; i < 200; i++) {
     const focused = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null
-      return (el?.getAttribute('aria-label') ?? el?.textContent ?? '').replace(/\s+/g, ' ').trim()
+      const label = (el as HTMLInputElement | null)?.labels?.[0]?.textContent
+      return (el?.getAttribute('aria-label') ?? label ?? el?.textContent ?? '')
+        .replace(/\s+/g, ' ')
+        .trim()
     })
     if (focused.startsWith(text)) return
     await page.keyboard.press('Tab')

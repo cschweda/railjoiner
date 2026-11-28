@@ -23,15 +23,15 @@ useHead({ title: 'railjoiner: plan an N-scale layout in your browser' })
     <h2>what works today</h2>
     <p>
       The track editor. Lay sectional track from Atlas Code 80 or Kato Unitrack, piece by piece,
-      with the mouse or entirely from the keyboard. Pieces join where their ends meet. The parts
-      list counts what the plan uses, turns it into packs to buy with the makers' part numbers, and
-      subtracts what you already own.
+      with the mouse or entirely from the keyboard. Pieces join where their ends meet. Flex track
+      bends to fit, with easements, and track can climb and cross over itself with the grade and
+      clearance checked. The parts list counts what the plan uses, turns it into packs to buy with
+      the makers' part numbers, and subtracts what you already own.
     </p>
     <h2>what is planned</h2>
     <p>
-      Flex track and grades, a library of premade layouts, a benchwork drawing with a cut list, foam
-      terrain and scenery, and running trains on the plan with modeled power packs and a view from
-      the cab.
+      A library of premade layouts, a benchwork drawing with a cut list, foam terrain and scenery,
+      and running trains on the plan with modeled power packs and a view from the cab.
     </p>
     <h2>good to know</h2>
     <p>

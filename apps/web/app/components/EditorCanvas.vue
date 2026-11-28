@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { EditorView } from '~/editor/EditorView'
+import { rulesOf } from '@railjoiner/engine'
 import { announce, session } from '~/lib/session'
+import { formatLength } from '~/lib/units'
 
 /**
  * Mounts the plain-TypeScript editor into the page. Nothing per-drag or per-frame passes
@@ -15,7 +17,9 @@ onMounted(() => {
     store: session.store,
     index: () => session.index.value,
     graph: () => session.graph.value,
+    rules: () => rulesOf(session.doc.value),
     readOnly: () => session.readOnly.value,
+    formatLength: (mm) => formatLength(mm, session.settings.units),
     announce,
     selectionChanged: (selection) => (session.selection.value = selection),
   })
@@ -23,7 +27,11 @@ onMounted(() => {
 })
 
 // Redraw after anything outside the editor changes the document (undo button, import, another tab).
-watch([session.doc, session.index, session.readOnly], () => editor?.render(), { flush: 'post' })
+watch(
+  [session.doc, session.index, session.readOnly, () => session.settings.units],
+  () => editor?.render(),
+  { flush: 'post' },
+)
 
 onBeforeUnmount(() => {
   editor?.destroy()

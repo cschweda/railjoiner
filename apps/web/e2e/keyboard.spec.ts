@@ -49,7 +49,7 @@ test('build, save and export an oval with a passing siding using only the keyboa
   const layout = JSON.parse(await readFile(await layoutFile.path(), 'utf8'))
   expect(layout.version).toBe(1)
   expect(Object.keys(layout.track.pieces)).toHaveLength(37)
-  expect(layout.catalogs).toEqual({ 'atlas-c80': 1 })
+  expect(layout.catalogs).toEqual({ 'atlas-c80': 2 })
   expect(layout).not.toHaveProperty('track.joints')
 
   // The parts list: a real table with part numbers, packs and buy links.
