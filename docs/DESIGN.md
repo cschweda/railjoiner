@@ -63,7 +63,7 @@ Each view is an item in the index column. A parts list with maker part numbers a
 - Layouts live in the browser (IndexedDB) and move between machines as exported files.
 - Catalogs and premade layouts ship as static JSON. Buy links open the shop's own site.
 - A `netlify.toml` in the repository holds the build command, the publish directory, long-lived cache headers for hashed assets, and the cross-origin isolation headers (`Cross-Origin-Opener-Policy`, `Cross-Origin-Embedder-Policy`) if multi-threaded workers are adopted later.
-- **Deploys:** production deploys come from `main` only and cost build credits. Day-to-day work happens on branches and is checked on Deploy Previews. Nothing is pushed or merged to `main` without the owner saying so.
+- **Deploys:** production deploys come from `main` only and cost build credits. All work is batched on the long-lived `staging` branch, which Netlify builds for free as a branch deploy. `staging` is merged into `main` (a merge commit, never a squash) only when the owner says so.
 - A feature that would need a server (a sharing gallery, cloud sync, live prices, multi-user sessions) is out of scope. If one is ever added it must be optional, and the app must keep working fully without it.
 
 ### Storage and data safety

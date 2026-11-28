@@ -1,6 +1,6 @@
 # Kickoff prompt for Claude Code
 
-Commit the design files, switch to a `phase-1` branch, open Claude Code at the repository root and paste the block below.
+Switch to the `staging` branch, open Claude Code at the repository root and paste the block below.
 
 ```
 You are starting a new open source project: a free, browser-based N-scale model railroad
@@ -93,7 +93,8 @@ Work in this order. Finish and test each step before the next. Commit after each
 - Hosting is Netlify static hosting only. No backend, no serverless or edge functions,
   no droplet, no accounts, no analytics, no affiliate links, no stored prices. Add a
   netlify.toml with the build command, publish directory and cache headers.
-- Git: work on a branch named phase-1. Never push to or merge into main, and never
+- Git: commit and push everything to the staging branch (free Netlify branch deploys).
+  Never push to or merge into main, and never
   trigger a production deploy, unless I say so. Do not add AI co-author trailers to
   commits.
 - Assets on demand: follow "Assets on demand" in the design. Each track system catalog
@@ -128,4 +129,4 @@ facts you will need me to verify. Then wait for my go-ahead.
 - **"verified": false.** Part numbers and dimensions are where a model is most likely to be confidently wrong. The flag makes uncertainty visible in the data.
 - **Plan before code.** The opening reply surfaces misreadings of the design while they are still cheap to fix.
 - **A concrete "done".** The last section is something you can check by hand in five minutes, and CI checks the keyboard and accessibility parts every time.
-- **A branch, not main.** Production deploys cost credits; previews do not.
+- **Staging, not main.** A production build costs 15 Netlify credits; branch deploys are free.

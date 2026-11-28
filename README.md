@@ -21,10 +21,10 @@
 
 ```sh
 nvm use            # Node 24, from .nvmrc
-git switch phase-1
+git switch staging
 ```
 
-Then open Claude Code in this folder and paste the block from `docs/KICKOFF_PROMPT.md`. It asks for a plan first and builds only Phase 1, on the `phase-1` branch. Production deploys come from `main` only.
+Then open Claude Code in this folder and paste the block from `docs/KICKOFF_PROMPT.md`. It asks for a plan first and builds only Phase 1. All work is batched on the `staging` branch, which Netlify deploys for free; `main` is production and is only updated on the owner's say-so.
 
 ## Sharing image
 
