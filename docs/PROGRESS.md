@@ -55,7 +55,7 @@ The six: basic oval (Atlas, Kato), oval with passing siding (Kato), double-track
 
 ## How it is checked
 
-112 unit tests and 13 browser tests: axe-core on every screen in both themes; three walkthroughs (the Phase 1 oval with a passing siding and the Phase 2 flex and grade, both keyboard-only, and the Phase 3 library to benchwork path); single tab stop; phone view. Built JavaScript and CSS are inside the 400 KB budget. CI runs all of it on every push to `staging`.
+122 unit tests and 13 browser tests: axe-core on every screen in both themes; three walkthroughs (the Phase 1 oval with a passing siding and the Phase 2 flex and grade, both keyboard-only, and the Phase 3 library to benchwork path); single tab stop; phone view. Built JavaScript and CSS are inside the 400 KB budget. CI runs all of it on every push to `staging`.
 
 **Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only; Firefox and Safari have not been tried, and neither has a real touch screen or a screen reader. Dragging a flex end with the mouse has no automated test. The benchwork numbers come from `docs/BENCHWORK.md`, which itself says they are common practice to be checked; nobody has built a frame from this cut list. Printing has only been checked on screen.
 
