@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { DEFAULT_RULES, type Rules } from '../graph/checks'
+import { STYLE_IDS } from '../benchwork/styles'
 import { MAX_LENGTH, primitiveSchema } from '../pieces'
 
 /** The layout document version this build reads and writes. */
@@ -50,16 +51,32 @@ const rulesSchema = z.strictObject({
   clearance: z.number().positive().max(MAX_LENGTH),
 })
 
-/** The outline is validated strictly; the other benchwork fields arrive with the benchwork phase. */
-const benchworkSchema = z.looseObject({
+const lumberSchema = z.enum(['1x2', '1x3', '1x4', '2x2'])
+
+/** The tabletop and the frame under it. See packages/engine/src/benchwork. */
+const benchworkSchema = z.strictObject({
+  type: z.enum(STYLE_IDS),
   outline: z
     .array(z.tuple([finite, finite]))
     .min(3)
     .max(256),
+  railHeight: z.number().positive().max(MAX_LENGTH),
+  crossMemberSpacing: z.number().min(50).max(MAX_LENGTH),
+  lumber: lumberSchema,
+  legs: lumberSchema,
+  /** Indices of outline edges you can stand at. Absent means every edge. */
+  reachable: z.array(z.number().int().min(0).max(255)).max(256).optional(),
+  /** The room or furniture the layout has to fit in. */
+  space: z
+    .strictObject({
+      width: z.number().positive().max(MAX_LENGTH),
+      depth: z.number().positive().max(MAX_LENGTH),
+    })
+    .optional(),
 })
 
 /**
- * Version 1 of the layout document. `track`, `benchwork.outline` and the top-level fields are
+ * Version 1 of the layout document. `track`, `benchwork`, `rules` and the top-level fields are
  * strict. `wiring`, `terrain`, `scenery` and `roster` are provisional: carried through untouched
  * until the phase that implements them gives each a strict schema.
  */

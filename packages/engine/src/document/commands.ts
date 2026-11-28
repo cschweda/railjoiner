@@ -1,3 +1,4 @@
+import type { Benchwork } from '../benchwork'
 import { catalogIdOf, type PartIndex } from '../catalog'
 import { withHeights, type FlexRun, type Placement, type TrackGraph } from '../graph'
 import type { Rules } from '../graph/checks'
@@ -105,6 +106,13 @@ export function setHeights(
 export function renameLayout(doc: LayoutDocument, name: string): Patch[] {
   const trimmed = name.trim()
   return trimmed && trimmed !== doc.name ? [{ path: ['name'], value: trimmed }] : []
+}
+
+/** Patches that replace the benchwork: its style, outline, heights or reachable edges. */
+export function setBenchwork(doc: LayoutDocument, benchwork: Benchwork): Patch[] {
+  return JSON.stringify(doc.benchwork) === JSON.stringify(benchwork)
+    ? []
+    : [{ path: ['benchwork'], value: benchwork }]
 }
 
 /** Patches that change the limits the plan is checked against. */
