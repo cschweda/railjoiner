@@ -1,0 +1,90 @@
+import { z } from 'zod'
+import { primitiveSchema } from '../pieces'
+
+/** The layout document version this build reads and writes. */
+export const CURRENT_VERSION = 1
+
+const finite = z.number().finite()
+const idKey = z.string().regex(/^[A-Za-z0-9_-]+$/)
+
+export const placementSchema = z.strictObject({
+  part: z.string().min(1),
+  x: finite,
+  y: finite,
+  rot: finite,
+  /** One height per connection point, in millimeters above the foam base. */
+  z: z.array(finite).min(1),
+})
+
+const flexSchema = z.strictObject({
+  part: z.string().min(1),
+  x: finite,
+  y: finite,
+  rot: finite,
+  segments: z.array(primitiveSchema),
+  z: z.tuple([finite, finite]),
+})
+
+const gapSchema = z.strictObject({ rails: z.enum(['both', 'a', 'b']) })
+
+export const trackSchema = z.strictObject({
+  pieces: z.record(idKey, placementSchema),
+  flex: z.record(idKey, flexSchema),
+  /** Insulated joints, keyed by endpoint (`piece.index`). */
+  gaps: z.record(z.string().regex(/^[A-Za-z0-9_-]+\.\d+$/), gapSchema),
+})
+
+/** The outline is validated strictly; the other benchwork fields arrive with the benchwork phase. */
+const benchworkSchema = z.looseObject({
+  outline: z.array(z.tuple([finite, finite])).min(3),
+})
+
+/**
+ * Version 1 of the layout document. `track`, `benchwork.outline` and the top-level fields are
+ * strict. `wiring`, `terrain`, `scenery` and `roster` are provisional: carried through untouched
+ * until the phase that implements them gives each a strict schema.
+ */
+export const layoutSchema = z.strictObject({
+  version: z.literal(CURRENT_VERSION),
+  id: z.string().min(1),
+  name: z.string().min(1).max(120),
+  scale: z.literal('N'),
+  /** Catalog id to the catalog version this layout was built against. */
+  catalogs: z.record(z.string(), z.number().int().positive()),
+  benchwork: benchworkSchema,
+  track: trackSchema,
+  wiring: z.unknown().optional(),
+  terrain: z.unknown().optional(),
+  scenery: z.unknown().optional(),
+  roster: z.unknown().optional(),
+})
+
+export type LayoutDocument = z.infer<typeof layoutSchema>
+export type Track = LayoutDocument['track']
+
+const IN = 25.4
+
+/** A blank layout on the default 36 x 80 in table. */
+export function newLayout(id: string, name: string): LayoutDocument {
+  return {
+    version: CURRENT_VERSION,
+    id,
+    name,
+    scale: 'N',
+    catalogs: {},
+    benchwork: {
+      type: 'open-grid',
+      outline: [
+        [0, 0],
+        [80 * IN, 0],
+        [80 * IN, 36 * IN],
+        [0, 36 * IN],
+      ],
+      railHeight: 40 * IN,
+      crossMemberSpacing: 16 * IN,
+      lumber: '1x4',
+      legs: '2x2',
+    },
+    track: { pieces: {}, flex: {}, gaps: {} },
+  }
+}
