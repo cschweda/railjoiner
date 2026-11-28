@@ -64,7 +64,7 @@ test('on a phone the editor steps aside and the parts list still works', async (
 })
 
 for (const theme of ['dark', 'light'] as const) {
-  test(`${theme} theme: layouts, benchwork and run have no accessibility violations`, async ({
+  test(`${theme} theme: layouts, benchwork, scenery, templates and run have no accessibility violations`, async ({
     page,
   }) => {
     await setTheme(page, theme)
@@ -75,6 +75,13 @@ for (const theme of ['dark', 'light'] as const) {
     await page.goto('/app/benchwork')
     await expect(page.locator('[data-test="cuts"]')).toBeVisible()
     await page.getByLabel('shade what is hard to reach').check()
+    expect(await scan(page)).toEqual([])
+    await page.goto('/app/scenery')
+    await page.getByRole('button', { name: 'add a hill' }).click()
+    await expect(page.locator('[data-test="layer-table"]')).toBeVisible()
+    expect(await scan(page)).toEqual([])
+    await page.goto('/app/templates')
+    await expect(page.locator('.sheet').first()).toBeVisible()
     expect(await scan(page)).toEqual([])
     await page.goto('/app/run')
     await expect(page.locator('#throttle')).toBeVisible()

@@ -3,6 +3,7 @@ import {
   heightOnPath,
   poseOnPath,
   type LayoutDocument,
+  type Terrain,
   type TrackGraph,
   type TrackPosition,
 } from '@railjoiner/engine'
@@ -11,6 +12,7 @@ import {
   BoxGeometry,
   BufferGeometry,
   Color,
+  ConeGeometry,
   DirectionalLight,
   DoubleSide,
   ExtrudeGeometry,
@@ -55,6 +57,76 @@ const COLOR = {
 const FOAM = 50
 /** Car body, in millimeters: about 10 ft wide and 11 ft tall at 1:160. */
 const BODY = { width: 18, height: 20, clearance: 4 }
+/** What the scene needs to draw the scenery. Positions are layout coordinates, in millimeters. */
+export interface SceneryInput {
+  terrain: Terrain
+  /** True for the carved, finished look; false for bare stepped foam. */
+  finished: boolean
+  structures: {
+    x: number
+    y: number
+    rot: number
+    /** Height of the ground it stands on. */
+    ground: number
+    width: number
+    depth: number
+    height: number
+    roof: 'gable' | 'flat'
+    walls: number
+    top: number
+  }[]
+  trees: { x: number; y: number; size: number; ground: number }[]
+  portals: { x: number; y: number; z: number; rot: number }[]
+}
+
+const HILL = {
+  finished: () => new MeshStandardMaterial({ color: 0x8da068, roughness: 1, side: DoubleSide }),
+  // Foam board, alternating two shades so the layers can be counted.
+  bare: (k: number) =>
+    new MeshStandardMaterial({ color: k % 2 === 0 ? 0xe8b9c4 : 0xdda3b1, roughness: 0.9 }),
+}
+
+/**
+ * A smooth skin over a hill's layers. Every layer has the same number of points, in the same
+ * order, so each can be joined to the next with a band of triangles.
+ */
+function loft(
+  layers: readonly (readonly (readonly [number, number])[])[],
+  sheet: number,
+): BufferGeometry {
+  const positions: number[] = []
+  const indices: number[] = []
+  const n = layers[0]!.length
+  const rings: { points: readonly (readonly [number, number])[]; y: number }[] = layers.map(
+    (points, k) => ({ points, y: k * sheet }),
+  )
+  // The summit: the top layer drawn in toward its middle, at the full height.
+  const top = layers.at(-1)!
+  const cx = top.reduce((sum, p) => sum + p[0], 0) / n
+  const cy = top.reduce((sum, p) => sum + p[1], 0) / n
+  rings.push({
+    points: top.map(([x, y]) => [cx + (x - cx) * 0.45, cy + (y - cy) * 0.45] as const),
+    y: layers.length * sheet,
+  })
+  for (const ring of rings) for (const [x, y] of ring.points) positions.push(x, ring.y, y)
+  for (let r = 0; r + 1 < rings.length; r++) {
+    for (let i = 0; i < n; i++) {
+      const a = r * n + i
+      const b = r * n + ((i + 1) % n)
+      indices.push(a, a + n, b, b, a + n, b + n)
+    }
+  }
+  const apex = positions.length / 3
+  positions.push(cx, layers.length * sheet, cy)
+  const last = (rings.length - 1) * n
+  for (let i = 0; i < n; i++) indices.push(last + i, apex, last + ((i + 1) % n))
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  return geometry
+}
+
 /** The engineer's eye, about 9 ft above the rail at 1:160. */
 const CAB_EYE = 17
 
@@ -72,6 +144,7 @@ export class Scene3D {
   private readonly camera = new PerspectiveCamera(50, 1, 2, 40_000)
   private readonly layout = new Group()
   private readonly train = new Group()
+  private readonly scenery = new Group()
   private readonly resize: ResizeObserver
   private vehicles: Group[] = []
   private graph: TrackGraph | null = null
@@ -93,7 +166,7 @@ export class Scene3D {
     const sun = new DirectionalLight(0xffffff, 1.9)
     sun.position.set(-0.5, 1, 0.35)
     this.scene.add(sun)
-    this.scene.add(this.layout, this.train)
+    this.scene.add(this.layout, this.scenery, this.train)
 
     const canvas = this.renderer.domElement
     canvas.setAttribute('aria-hidden', 'true')
@@ -108,6 +181,7 @@ export class Scene3D {
     this.resize.disconnect()
     this.clear(this.layout)
     this.clear(this.train)
+    this.clear(this.scenery)
     this.renderer.dispose()
     this.renderer.domElement.remove()
   }
@@ -194,6 +268,115 @@ export class Scene3D {
     const b = boundsOf(points)
     this.center.set(b.minX + b.width / 2, 0, b.minY + b.depth / 2)
     this.span = Math.max(b.width, b.depth, 300)
+    this.render()
+  }
+
+  /** Rebuilds the hills, water, structures, trees and tunnel portals. */
+  setScenery(input: SceneryInput): void {
+    this.clear(this.scenery)
+    const { terrain } = input
+    const flat = new Matrix4().makeRotationX(Math.PI / 2)
+    const shapeOf = (outline: readonly (readonly [number, number])[]): Shape => {
+      const shape = new Shape()
+      outline.forEach(([x, y], i) => (i === 0 ? shape.moveTo(x, y) : shape.lineTo(x, y)))
+      shape.closePath()
+      return shape
+    }
+
+    for (const hill of Object.values(terrain.hills)) {
+      if (input.finished) {
+        this.scenery.add(new ThreeMesh(loft(hill.layers, terrain.sheet), HILL.finished()))
+      } else {
+        // Bare foam: each layer a slab, stepped like the real stack.
+        hill.layers.forEach((layer, k) => {
+          const slab = new ExtrudeGeometry(shapeOf(layer), {
+            depth: terrain.sheet,
+            bevelEnabled: false,
+          })
+          slab.applyMatrix4(flat)
+          slab.translate(0, (k + 1) * terrain.sheet, 0)
+          this.scenery.add(new ThreeMesh(slab, HILL.bare(k)))
+        })
+      }
+    }
+
+    for (const water of Object.values(terrain.water)) {
+      const surface = new ExtrudeGeometry(shapeOf(water.outline), {
+        depth: 0.6,
+        bevelEnabled: false,
+      })
+      surface.applyMatrix4(flat)
+      surface.translate(0, 0.9, 0)
+      this.scenery.add(
+        new ThreeMesh(surface, new MeshStandardMaterial({ color: 0x6fa6d2, roughness: 0.25 })),
+      )
+    }
+
+    for (const structure of input.structures) {
+      const group = new Group()
+      const walls = new ThreeMesh(
+        new BoxGeometry(structure.width, structure.height, structure.depth),
+        new MeshStandardMaterial({ color: structure.walls, roughness: 0.9 }),
+      )
+      walls.position.y = structure.height / 2
+      group.add(walls)
+      const top = new MeshStandardMaterial({ color: structure.top, roughness: 0.9 })
+      if (structure.roof === 'gable') {
+        // A triangular prism along the length of the building.
+        const rise = structure.depth * 0.32
+        const gable = new Shape()
+        gable.moveTo(-structure.depth / 2 - 1.5, 0)
+        gable.lineTo(structure.depth / 2 + 1.5, 0)
+        gable.lineTo(0, rise)
+        gable.closePath()
+        const roof = new ExtrudeGeometry(gable, { depth: structure.width + 3, bevelEnabled: false })
+        roof.translate(0, 0, -(structure.width + 3) / 2)
+        roof.rotateY(Math.PI / 2)
+        const mesh = new ThreeMesh(roof, top)
+        mesh.position.y = structure.height
+        group.add(mesh)
+      } else {
+        const roof = new ThreeMesh(
+          new BoxGeometry(structure.width + 2, 1.5, structure.depth + 2),
+          top,
+        )
+        roof.position.y = structure.height + 0.75
+        group.add(roof)
+      }
+      group.position.set(structure.x, structure.ground, structure.y)
+      group.rotation.y = (-structure.rot * Math.PI) / 180
+      this.scenery.add(group)
+    }
+
+    if (input.trees.length > 0) {
+      const trees = new InstancedMesh(
+        new ConeGeometry(6, 18, 7),
+        new MeshStandardMaterial({ color: 0x4c7a45, roughness: 1 }),
+        input.trees.length,
+      )
+      const matrix = new Matrix4()
+      const still = new Quaternion()
+      input.trees.forEach((tree, i) => {
+        matrix.compose(
+          new Vector3(tree.x, tree.ground + 9 * tree.size, tree.y),
+          still,
+          new Vector3(tree.size, tree.size, tree.size),
+        )
+        trees.setMatrixAt(i, matrix)
+      })
+      this.scenery.add(trees)
+    }
+
+    // A tunnel mouth: a dark frame where the track goes into the hill.
+    for (const portal of input.portals) {
+      const mouth = new ThreeMesh(
+        new BoxGeometry(3, 26, 24),
+        new MeshStandardMaterial({ color: 0x1b1d20, roughness: 1 }),
+      )
+      mouth.position.set(portal.x, portal.z + 13, portal.y)
+      mouth.rotation.y = (-portal.rot * Math.PI) / 180
+      this.scenery.add(mouth)
+    }
     this.render()
   }
 

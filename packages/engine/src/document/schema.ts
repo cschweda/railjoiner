@@ -103,10 +103,14 @@ const rosterSchema = z.record(
   z.strictObject({ loco: z.string().min(1).max(80), cars: z.number().int().min(0).max(40) }),
 )
 
+/**
+ * Terrain outlines are tested against every sample of track, so their size and number are
+ * kept small: a generated outline has 40 points.
+ */
 const polygon = z
   .array(z.tuple([finite, finite]))
   .min(3)
-  .max(256)
+  .max(80)
 
 const terrainSchema = z.strictObject({
   method: z.literal('foam'),
@@ -131,10 +135,10 @@ const terrainSchema = z.strictObject({
           .optional(),
       }),
     )
-    .refine((r) => Object.keys(r).length <= 200, { message: 'too many hills' }),
+    .refine((r) => Object.keys(r).length <= 30, { message: 'too many hills' }),
   water: z
     .record(idKey, z.strictObject({ outline: polygon }))
-    .refine((r) => Object.keys(r).length <= 200, { message: 'too many lakes' }),
+    .refine((r) => Object.keys(r).length <= 30, { message: 'too many lakes' }),
 })
 
 const scenerySchema = z.strictObject({
@@ -143,10 +147,10 @@ const scenerySchema = z.strictObject({
       idKey,
       z.strictObject({ part: z.string().min(1).max(80), x: finite, y: finite, rot: finite }),
     )
-    .refine((r) => Object.keys(r).length <= 2000, { message: 'too many structures' }),
+    .refine((r) => Object.keys(r).length <= 300, { message: 'too many structures' }),
   trees: z
     .record(idKey, z.strictObject({ x: finite, y: finite, size: z.number().min(0.2).max(4) }))
-    .refine((r) => Object.keys(r).length <= 5000, { message: 'too many trees' }),
+    .refine((r) => Object.keys(r).length <= 2000, { message: 'too many trees' }),
 })
 
 /**

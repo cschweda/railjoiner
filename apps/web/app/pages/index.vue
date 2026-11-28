@@ -29,10 +29,12 @@ useHead({ title: 'railjoiner: plan an N-scale layout in your browser' })
       the makers' part numbers, and subtracts what you already own. Start from one of a handful of
       premade layouts, and get a frame drawing and a cut list for the table underneath. Then wire it
       and run a train on it with a modeled power pack: gaps, dead track and short circuits behave as
-      they would on the real thing. Watch it from above, from trackside in 3D, or from the cab.
+      they would on the real thing. Watch it from above, from trackside in 3D, or from the cab. Add
+      foam hills, lakes, buildings and trees; tunnels and bridges are worked out for you, and each
+      foam layer prints as a full-size cutting template.
     </p>
     <h2>what is planned</h2>
-    <p>More premade layouts, foam terrain and scenery, and better-looking trains.</p>
+    <p>More premade layouts, roads, better-looking trains and buildings, and photo renders.</p>
     <h2>good to know</h2>
     <p>
       Layouts are saved in this browser only. Export a copy from the planner to keep one safe or to

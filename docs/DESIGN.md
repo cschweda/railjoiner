@@ -1,6 +1,6 @@
 # Railjoiner: design document
 
-railjoiner.com. Draft 12, 2026-11-28.
+railjoiner.com. Draft 13, 2026-11-28.
 
 **Precedence:** this document wins over `docs/UI.md`, and `docs/UI.md` wins over the mockups in `ui/`. Color and type tokens live only in `docs/UI.md`.
 
@@ -157,7 +157,7 @@ Collections are maps keyed by id, never arrays, so a patch names the thing it ch
 
 - `version` is an integer. Each step from one version to the next is a pure function in the engine with a fixture file and a test. Documents are migrated on open; the pre-migration copy is kept as an autosave version.
 - A document newer than the app opens read-only with a note to reload.
-- **`track`, `rules`, `benchwork`, `wiring`, `roster` and the top-level fields are validated strictly.** `terrain` and `scenery` are provisional: they are carried through untouched and get a strict schema (and a version bump if needed) in the phase that implements them.
+- **Every section is validated strictly.** Nothing is carried through unchecked.
 - **Catalog versions.** Each catalog file has an integer `catalogVersion`, raised whenever a dimension changes. A layout records the versions it was built with. When a layout opens against a newer catalog, the engine re-derives joints and reports what changed ("2 joints no longer close") instead of silently reshaping the plan.
 
 ### Pieces
@@ -276,16 +276,20 @@ Part numbers and dimensions must be loaded from the makers' current catalogs and
 
 **Foam is the default terrain method.** Hills and mountains are stacks of foam board layers.
 
-- The user draws or brushes a hill; the engine stores it as one outline polygon per layer, at the chosen sheet thickness (1 in default, 2 in optional).
+- A hill is stored as one outline polygon per layer, bottom first, at the chosen sheet thickness (1 in default, 2 in optional). Every layer has the same number of points in the same order, so the layers can be skinned into a smooth surface.
+- **Built so far:** a hill is made from a few numbers (where, how long, how wide, how many layers, turned how far) as an irregular rounded shape, and those numbers are kept with it so it can be reshaped. Drawing a hill freehand, or brushing one, is still to do; the stored layers already allow it.
 - Each layer prints as a full-size cutting template, tiled across pages with registration marks. Every page carries a 100 mm and 4 in calibration bar, because browsers and printers scale pages; the print dialog tells the user to print at 100% and measure the bar.
-- The parts list counts the foam sheets needed, nesting layer outlines into standard sheets.
+- The foam sheets needed are counted by laying each layer's bounding rectangle in rows across 4 × 8 ft sheets, largest first: simple, and never an undercount. The count is shown on the scenery view.
 - The 3D view shows either bare stepped foam or the finished carved surface (layers smoothed).
-- Tunnels are cut through layers along the track with clearance checks; portals are placed automatically.
-- Track on a grade gets a foam incline; grade percent is shown and limited by a setting.
+- **Tunnels are derived, never stored.** Where a hill puts foam over the track, it is a tunnel if somewhere along the way there is room for a train and one layer of roof (the clearance limit plus a sheet); otherwise it is an open cut and the checks say how much more foam a tunnel needs. Portals are placed where the track meets the foot of the hill. Track that climbs over the hill is neither.
+- **Bridges are derived the same way**, wherever the track runs over water.
+- Track on a grade gets a foam incline; grade percent is shown and limited by a setting. *The incline is still to do: raised track floats in the 3D view.*
 - Elevated track on a maker's piers and viaduct pieces (for example the Kato elevated loop) uses catalog pier parts at the heights stored on the track.
 - Plaster shell is an alternative method stored as a heightmap. Later.
 
-Scenery objects: water, roads, bridges (placed where track or a road crosses water or other track), structures (glTF models with a footprint and a clearance check against the track), trees placed by a scatter brush.
+Scenery objects: water, bridges (derived), structures with a footprint and a clearance check against the track, and trees added in clumps that keep clear of the track and the water. Structures are six generic shapes for now; glTF models come with assets. Roads are still to do.
+
+Because the tunnel search tests track against terrain outlines, a layout may hold at most 30 hills, 30 lakes, 300 structures and 2,000 trees, with outlines of at most 80 points.
 
 ## 8. Run mode
 
@@ -378,7 +382,7 @@ Two rules that touch the design as a whole:
 3. **Premade layouts and benchwork.** *Benchwork built; 10 of 22 layouts built.* Layout library, benchwork view, cut list, print.
 4. **Run mode, 2D top-down.** *Built.* Strict wiring schema, gaps, blocks, feeders, one DC pack, one locomotive, turnout control, shorts. Proves the electrical and physics core before any 3D.
 5. **3D and cab view.** *Built at the first rendering tier.* Scene builder, three cameras, extruded track and roadbed.
-6. **Foam terrain and scenery.** Layer editor, templates, tunnels, bridges, structures, trees.
+6. **Foam terrain and scenery.** *Built, except roads, foam inclines and freehand hills.* Layer editor, templates, tunnels, bridges, structures, trees.
 7. **Photo render, DCC, second pack, Atlas Code 55, Peco.** Signals and sound after that.
 
 ## 13. Decisions

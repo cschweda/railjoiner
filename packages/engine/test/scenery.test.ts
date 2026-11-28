@@ -8,6 +8,7 @@ import {
   areaOf,
   attachPlacement,
   buildGraph,
+  crossingsReport,
   foamSheets,
   groundHeight,
   layersAt,
@@ -150,6 +151,32 @@ describe('track through the scenery', () => {
     const bridges = trackCrossings(buildGraph(line().track, index), terrain, 50.8)
     expect(bridges.every((c) => c.kind === 'bridge' && c.feature === 'w1')).toBe(true)
     expect(bridges.reduce((sum, c) => sum + c.length, 0)).toBeCloseTo(120, -1)
+  })
+})
+
+describe('scenery made to be enormous', () => {
+  it('is refused by the schema', () => {
+    const doc = newLayout('lay_1', 'test')
+    const hills: Record<string, unknown> = {}
+    for (let i = 0; i < 31; i++) hills[`h${i}`] = makeHill({ ...recipe, x: i * 10 })
+    expect(parseLayout({ ...doc, terrain: { ...EMPTY_TERRAIN, hills } }).ok).toBe(false)
+    const fat = { layers: [Array.from({ length: 81 }, (_, i): Point => [i, i * i])] }
+    expect(parseLayout({ ...doc, terrain: { ...EMPTY_TERRAIN, hills: { h1: fat } } }).ok).toBe(
+      false,
+    )
+  })
+
+  it('finishes quickly at the limits the schema allows', () => {
+    const doc = line()
+    const hills: Terrain['hills'] = {}
+    // Thirty tall hills, all sitting on the track.
+    for (let i = 0; i < 30; i++) {
+      hills[`h${i}`] = makeHill({ ...recipe, x: 100 + i * 35, layers: 16, taper: 0.03 })
+    }
+    const started = Date.now()
+    const report = crossingsReport(buildGraph(doc.track, index), { ...EMPTY_TERRAIN, hills }, 50.8)
+    expect(Date.now() - started).toBeLessThan(3000)
+    expect(report.crossings.length).toBeGreaterThan(0)
   })
 })
 

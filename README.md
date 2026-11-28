@@ -4,7 +4,7 @@
 
 [railjoiner.com](https://railjoiner.com) · A free, open source, browser-based planner for N-scale model railroad layouts: lay track, check the benchwork, shape foam terrain, add scenery, get a shopping list with real part numbers, then run trains on it with modeled power packs and a view from the cab.
 
-**Status: Phase 5 of 7.** The 2D track editor and the parts list work: sectional track in Atlas Code 80 and Kato Unitrack, flex track with easements, heights and grades, and a list of layout checks. The benchwork view draws a frame and a cut list. The layout library has 10 of a planned 22 premade layouts. You can wire the plan and run a train on it, seen from above, from trackside in 3D, or from the cab. Scenery is designed but not built. Progress is in `docs/PROGRESS.md`.
+**Status: Phase 6 of 7.** The 2D track editor and the parts list work: sectional track in Atlas Code 80 and Kato Unitrack, flex track with easements, heights and grades, and a list of layout checks. The benchwork view draws a frame and a cut list. The layout library has 10 of a planned 22 premade layouts. You can wire the plan and run a train on it, seen from above, from trackside in 3D, or from the cab. Foam hills, lakes, buildings and trees can be added, with tunnels and bridges worked out for you and cutting templates to print. Progress is in `docs/PROGRESS.md`.
 
 ## What is here
 

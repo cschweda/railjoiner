@@ -85,4 +85,4 @@ The design wins in each case.
 
 ## Not mocked up yet
 
-The benchwork drawing with cut list, the standalone parts list panel, the layout checks list, the foam template print view, the landing page, and the phone views (library, read-only plan, parts list).
+The benchwork drawing with cut list, the standalone parts list panel, the layout checks list, the foam template print view, the landing page, and the phone views (library, read-only plan, parts list). All of these are now built without a mockup, following the principles above; they have not had a design pass.

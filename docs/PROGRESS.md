@@ -78,11 +78,27 @@ The ten: basic oval, oval with passing siding, oval with spur, double-track main
 | Loaded on demand; left out of the first-load budget; no prefetch | Done |
 | Fallback to the plan view if 3D cannot start | Done |
 
+## Done: Phase 6, foam terrain and scenery (with three things left)
+
+| Part | State |
+|---|---|
+| Hills as stacked foam layers, one outline per layer, made and reshaped from a few numbers | Done |
+| Foam layer table and side profile for a hill; sheet thickness; sheets to buy | Done |
+| Full-size cutting templates, tiled across pages, with registration marks and calibration bars | Done |
+| Tunnels and open cuts, derived from hills over the track, with a check | Done |
+| Lakes, and bridges derived from track over water | Done |
+| Six generic structures with a clearance check against the track | Done |
+| Trees in clumps, clear of the track and the water | Done |
+| Scenery in 3D: bare stepped foam or a smooth finished surface, water, buildings, trees, tunnel mouths | Done |
+| Roads | Not done |
+| Foam inclines under track on a grade | Not done |
+| Drawing or brushing a hill freehand | Not done |
+
 ## How it is checked
 
-188 unit tests and 16 browser tests: axe-core on every screen in both themes; walkthroughs for the Phase 1 oval, Phase 2 flex and grade, Phase 3 library to benchwork, Phase 4 running a train, and Phase 5 switching to the 3D cameras and riding in the cab. First-load JavaScript and CSS are about 271 KB against the 400 KB budget; the 3D view is a further 141 KB fetched only when chosen. CI runs all of it on every push to `staging`.
+207 unit tests and 17 browser tests: axe-core on every screen in both themes, and a walkthrough for each phase, the newest shaping a hill into a tunnel, adding a lake, a building and trees, and opening the cutting templates. First-load JavaScript and CSS are inside the 400 KB budget; the 3D view is fetched only when chosen. CI runs all of it on every push to `staging`.
 
-**Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only, and the 3D view only in headless Chromium's software renderer: it has not been tried on a real graphics card, in Firefox or Safari, or on a phone or tablet. Frame rate has not been measured. Dragging a flex end with the mouse has no automated test. Nobody has built a frame from the cut list. The locomotive figures are invented. The browser tests step the simulation directly instead of waiting on the clock.
+**Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only, and the 3D view only in headless Chromium's software renderer. **The cutting templates have not been printed**: the pages are sized in millimeters and carry calibration bars, but whether a real printer reproduces them at full size is exactly what the bars are for, and nobody has measured one. Nobody has built a frame from the cut list. The locomotive figures are invented. The browser tests step the simulation directly instead of waiting on the clock.
 
 ## Next
 
@@ -90,7 +106,7 @@ The ten: basic oval, oval with passing siding, oval with spur, double-track main
 2. Connect the repository to Netlify with `staging` as a branch deploy, and look at the result.
 3. Try the editor in Safari and Firefox, on a tablet, and with a screen reader.
 4. Finish Phase 3: crossings and piers in the catalogs, then the remaining twelve layouts.
-5. Phase 6: foam terrain and scenery.
+5. Phase 7: photo render, DCC, a second pack, Atlas Code 55 and Peco. Each is a separate piece of work; say which matters most.
 
 ## Catalog facts to verify
 
@@ -176,6 +192,17 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - **Prefetch hints are off for the whole site**, so catalogs and premade layouts are also fetched only when chosen.
 - **No shadows, no environment map, no physically based lighting yet.** That is the second rendering tier.
 
+## Decisions made in Phase 6
+
+- **Hills are generated shapes, not drawn ones.** A rounded outline with a gentle wobble, repeated a step smaller for each layer. The stored data is still one polygon per layer, so freehand hills can be added without changing the file.
+- **A hill is a tunnel if it is deep enough anywhere along the track**, and then all of the track under it is tunnel. Three layers of 1 in foam over ground-level track is exactly enough with the default 2 in clearance.
+- **Things are placed at a marked point**, set by clicking the drawing or typing its position, so everything can be done from the keyboard. Nothing is dragged.
+- **Lakes cannot be resized**, only moved or removed, because only their outline is stored.
+- **Scenery sizes are capped** (30 hills, 30 lakes, 300 structures, 2,000 trees) after a security review showed many large hills could make the tunnel search slow. The search also has a work budget and says when it cannot finish.
+- **Templates are sized for a 180 × 250 mm printable area**, which fits both Letter and A4 with 12 mm margins.
+- **Draft 5 terrain and scenery are dropped by the migration.**
+- **The 3D hill does not have a hole through it.** The track runs inside the solid hill and a dark frame marks each mouth; from the cab, inside a tunnel, you see the inside of the hill.
+
 ## Known gaps
 
 - No way to delete a saved layout from the browser.
@@ -184,7 +211,8 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - Heights are edited as numbers in the side panel; they are not labelled on the plan itself.
 - Track lying on top of other track along its length is not flagged; only crossings are.
 - Kato Unitrack has no flex part in the catalog.
-- The index column shows layouts, plan, benchwork, run and the parts list; scenery appears when it is built.
+- Foam for the hills is counted on the scenery view, not in the parts list.
+- Scenery is not shown on the plan or the 2D run view.
 - One train, one pack, no block switches, no DCC, no sound, no signals.
 - A wheelset bridging a gap is not modeled, and neither is a stall drawing extra current.
 - The 2D run view cannot pan or zoom. The cab camera looks straight ahead and does not lean into curves or grades.

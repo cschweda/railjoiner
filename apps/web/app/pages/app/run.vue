@@ -3,6 +3,7 @@ import { addFeeder, routeOf, setRoster } from '@railjoiner/engine'
 import { LOCOS, locoSpec, packSpec } from '@railjoiner/catalogs'
 import { RunView } from '~/editor/RunView'
 import { Runner, controls } from '~/lib/run'
+import { showLayout } from '~/lib/scene3d'
 import { announce, session, setTurnout } from '~/lib/session'
 
 useHead({ title: 'run · railjoiner' })
@@ -72,7 +73,7 @@ function throwTurnout(id: string) {
 function build3d(): boolean {
   if (!scene3d) return true
   try {
-    scene3d.setLayout(doc.value, graph.value)
+    showLayout(scene3d, doc.value, graph.value)
     partial3d.value = !scene3d.stats().complete
     return true
   } catch (error) {

@@ -112,8 +112,17 @@ export function makeHill(recipe: HillRecipe): Hill {
   return { layers, made: { ...recipe, layers: count, taper } }
 }
 
+const hillBounds = new WeakMap<Hill, ReturnType<typeof boundsOf>>()
+
 /** How many of a hill's layers lie under a point: the height of the hill there, in layers. */
 export function layersAt(hill: Hill, x: number, y: number): number {
+  // Most points are nowhere near the hill: its bottom layer's bounding box settles those.
+  let b = hillBounds.get(hill)
+  if (!b) {
+    b = boundsOf(hill.layers[0] ?? [])
+    hillBounds.set(hill, b)
+  }
+  if (x < b.minX || x > b.maxX || y < b.minY || y > b.maxY) return 0
   let count = 0
   for (const layer of hill.layers) {
     if (!pointInOutline(x, y, layer)) break
@@ -259,23 +268,56 @@ export function trackCrossings(
   terrain: Terrain,
   clearance: number,
 ): Crossing3D[] {
+  return crossingsReport(graph, terrain, clearance).crossings
+}
+
+/** The most point-in-outline tests made, counted in outline points, before the search stops. */
+export const MAX_SCENERY_WORK = 20_000_000
+
+/**
+ * The crossings, and whether all the track was searched. `complete` is false when the plan
+ * and its scenery are together too large to finish; what was found so far is still given.
+ */
+export function crossingsReport(
+  graph: TrackGraph,
+  terrain: Terrain,
+  clearance: number,
+): { crossings: Crossing3D[]; complete: boolean } {
   const found: Crossing3D[] = []
+  let work = 0
+  let complete = true
   const features: { id: string; kind: 'hill' | 'water'; inside: (s: TrackSample) => number }[] = [
     ...Object.entries(terrain.hills).map(([id, hill]) => ({
       id,
       kind: 'hill' as const,
       // Foam above the track base at this point, or 0 when the track is clear of the hill.
-      inside: (s: TrackSample) => Math.max(0, layersAt(hill, s.x, s.y) * terrain.sheet - s.z),
+      inside: (s: TrackSample) => {
+        const layers = layersAt(hill, s.x, s.y)
+        // Count the outline points looked at; a point outside the hill's box costs nothing.
+        if (layers > 0) work += (layers + 1) * (hill.layers[0]?.length ?? 0)
+        return Math.max(0, layers * terrain.sheet - s.z)
+      },
     })),
-    ...Object.entries(terrain.water).map(([id, water]) => ({
-      id,
-      kind: 'water' as const,
-      inside: (s: TrackSample) => (pointInOutline(s.x, s.y, water.outline) ? 1 : 0),
-    })),
+    ...Object.entries(terrain.water).map(([id, water]) => {
+      const b = boundsOf(water.outline)
+      return {
+        id,
+        kind: 'water' as const,
+        inside: (s: TrackSample) => {
+          if (s.x < b.minX || s.x > b.maxX || s.y < b.minY || s.y > b.maxY) return 0
+          work += water.outline.length
+          return pointInOutline(s.x, s.y, water.outline) ? 1 : 0
+        },
+      }
+    }),
   ]
-  if (features.length === 0) return found
-  for (const run of sampleTrack(graph)) {
+  if (features.length === 0) return { crossings: found, complete }
+  search: for (const run of sampleTrack(graph)) {
     for (const feature of features) {
+      if (work > MAX_SCENERY_WORK) {
+        complete = false
+        break search
+      }
       let start: TrackSample | null = null
       let cover = Infinity
       const close = (end: TrackSample): void => {
@@ -316,7 +358,7 @@ export function trackCrossings(
     c.cover = deepest.get(c.feature) ?? 0
     if (c.cover >= clearance + terrain.sheet - 1e-6) c.kind = 'tunnel'
   }
-  return found
+  return { crossings: found, complete }
 }
 
 /** A structure's size on the ground and its height, from the structure catalog. */
@@ -341,7 +383,9 @@ export function sceneryChecks(
   clearance: number,
 ): Check[] {
   const checks: Check[] = []
-  for (const crossing of trackCrossings(graph, terrain, clearance)) {
+  const report = crossingsReport(graph, terrain, clearance)
+  if (!report.complete) checks.push({ kind: 'unchecked', items: [], value: 0 })
+  for (const crossing of report.crossings) {
     if (crossing.kind === 'cut') {
       checks.push({ kind: 'tunnel-low', items: [crossing.item], value: crossing.cover })
     }
@@ -355,9 +399,11 @@ export function sceneryChecks(
     for (const point of run) {
       for (const { s, f } of structures) {
         // The track point in the structure's own frame, then its distance to the rectangle.
-        const turn = (-s.rot * Math.PI) / 180
         const dx = point.x - s.x
         const dy = point.y - s.y
+        // Nothing further away than the building's corner plus the clearance can foul it.
+        if (Math.abs(dx) + Math.abs(dy) > f.width + f.depth + TRACK_CLEARANCE) continue
+        const turn = (-s.rot * Math.PI) / 180
         const lx = Math.abs(dx * Math.cos(turn) - dy * Math.sin(turn)) - f.width / 2
         const ly = Math.abs(dx * Math.sin(turn) + dy * Math.cos(turn)) - f.depth / 2
         const distance = Math.hypot(Math.max(lx, 0), Math.max(ly, 0))
@@ -399,8 +445,27 @@ export function nearTrack(
   graph: TrackGraph,
   margin = TRACK_CLEARANCE,
 ): (x: number, y: number) => boolean {
-  const points = sampleTrack(graph).flat()
-  return (x, y) => points.some((p) => Math.hypot(p.x - x, p.y - y) < margin)
+  // Track points bucketed on a grid, so each question looks only at the points nearby.
+  const cell = Math.max(margin, STEP) * 2
+  const grid = new Map<string, TrackSample[]>()
+  for (const p of sampleTrack(graph).flat()) {
+    const key = `${Math.floor(p.x / cell)},${Math.floor(p.y / cell)}`
+    const bucket = grid.get(key)
+    if (bucket) bucket.push(p)
+    else grid.set(key, [p])
+  }
+  return (x, y) => {
+    const cx = Math.floor(x / cell)
+    const cy = Math.floor(y / cell)
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (const p of grid.get(`${cx + dx},${cy + dy}`) ?? []) {
+          if (Math.hypot(p.x - x, p.y - y) < margin) return true
+        }
+      }
+    }
+    return false
+  }
 }
 
 export interface TemplateTile {

@@ -34,6 +34,7 @@ function setUnits(units: Units) {
         <NuxtLink class="nv" to="/app/layouts">layouts</NuxtLink>
         <NuxtLink class="nv" to="/app/plan">plan</NuxtLink>
         <NuxtLink class="nv" to="/app/benchwork">benchwork</NuxtLink>
+        <NuxtLink class="nv" to="/app/scenery">scenery</NuxtLink>
         <NuxtLink class="nv" to="/app/run">run</NuxtLink>
         <NuxtLink class="nv" to="/app/parts">
           parts list, {{ parts.lines.length }} {{ parts.lines.length === 1 ? 'item' : 'items' }}

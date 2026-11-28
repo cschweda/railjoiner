@@ -781,6 +781,124 @@ a {
   cursor: copy;
 }
 
+/* ---------------------------------------------------------------- scenery */
+
+.sc-track {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+.sc-hill polygon {
+  fill: none;
+  stroke: var(--mu);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.sc-hill.is-selected polygon,
+.sc-water.is-selected,
+.sc-structure.is-selected {
+  stroke: var(--fg);
+  stroke-width: 2.5px;
+}
+.sc-water {
+  fill: var(--mu);
+  fill-opacity: 0.22;
+  stroke: var(--mu);
+  stroke-width: 1.5px;
+  stroke-dasharray: 2 4;
+  vector-effect: non-scaling-stroke;
+}
+.sc-structure {
+  fill: var(--bg);
+  stroke: var(--mu);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.sc-tree {
+  fill: var(--mu);
+  fill-opacity: 0.5;
+}
+.sc-portal {
+  fill: var(--fg);
+}
+.sc-mark {
+  fill: none;
+  stroke: var(--ac);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.sc-layer {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.5px;
+}
+.counts {
+  margin: 20px 0 0;
+}
+.counts dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.counts .pc {
+  cursor: default;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+/* Cutting templates: on screen a preview; on paper one true-size page each. */
+.sheets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 24px;
+}
+.sheet {
+  background: #fff;
+  color: #000;
+  line-height: 0;
+}
+.sheet svg {
+  display: block;
+  max-width: 100%;
+}
+.tp-edge {
+  fill: #fff;
+  stroke: #999;
+  stroke-width: 0.2;
+  stroke-dasharray: 1 1.5;
+}
+.tp-cut {
+  fill: none;
+  stroke: #000;
+  stroke-width: 0.5;
+}
+.tp-above {
+  fill: none;
+  stroke: #555;
+  stroke-width: 0.3;
+  stroke-dasharray: 2 1.5;
+}
+.tp-mark path,
+.tp-bar {
+  fill: none;
+  stroke: #000;
+  stroke-width: 0.25;
+}
+.tp-text {
+  font-size: 3.6px;
+  fill: #000;
+}
+.tp-small {
+  font-size: 2.8px;
+  fill: #000;
+}
+
 /* ---------------------------------------------------------------- run */
 
 .rn {
@@ -796,7 +914,9 @@ a {
   display: block;
 }
 .rn.is-3d {
-  min-height: 440px;
+  flex: none;
+  height: min(64vh, 640px);
+  min-height: 360px;
   touch-action: none;
 }
 .rn-track {
@@ -914,4 +1034,19 @@ a {
   .title {
     font-size: 40px;
   }
+  .sheets {
+    display: block;
+    margin: 0;
+  }
+  .sheet {
+    break-after: page;
+    break-inside: avoid;
+  }
+  .sheet svg {
+    max-width: none;
+  }
+}
+
+@page {
+  margin: 12mm;
 }

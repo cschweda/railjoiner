@@ -1,0 +1,96 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const count = (page: Page, name: string) =>
+  page.locator('[data-test="counts"] .pc').filter({ hasText: name }).locator('dd')
+
+async function markAt(page: Page, left: string, back: string) {
+  await page.locator('#mark-x').fill(left)
+  await page.locator('#mark-x').press('Tab')
+  await page.locator('#mark-y').fill(back)
+  await page.locator('#mark-y').press('Tab')
+}
+
+/** Phase 6: hills, a tunnel, a bridge, structures, trees, foam and cutting templates. */
+test('shape foam terrain over a premade oval and print its templates', async ({ page }) => {
+  await page.goto('/app/layouts')
+  await page.locator('#f-system').selectOption('atlas-c80')
+  await page
+    .getByRole('button', { name: /^basic oval/ })
+    .first()
+    .click()
+  await page.getByRole('button', { name: 'open in planner' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'plan' })).toBeVisible()
+  await page.getByRole('link', { name: 'scenery', exact: true }).click()
+  await expect(count(page, 'hills')).toHaveText('0')
+
+  // A hill on the top straight: three layers of 1 in foam is just enough for a tunnel.
+  await markAt(page, '23.5', '2.5')
+  await page.getByRole('button', { name: 'add a hill' }).click()
+  await expect(count(page, 'hills')).toHaveText('1')
+  await expect(count(page, 'tunnels')).toHaveText('1')
+  await expect(page.locator('[data-test="layers"]')).toHaveText('3')
+  await expect(page.locator('[data-test="layer-table"]').getByRole('row')).toHaveCount(4)
+  await expect(page.locator('[data-test="scenery-checks"]')).toHaveText('no problems found')
+  await expect(page.locator('[data-test="foam"]')).toContainText('1 sheet of 1 in foam')
+
+  // Two layers is not: the hill becomes an open cut and the checks say what a tunnel needs.
+  await page.locator('#h-layers').fill('2')
+  await page.locator('#h-layers').press('Tab')
+  await expect(count(page, 'tunnels')).toHaveText('0')
+  await expect(page.locator('[data-test="scenery-checks"]')).toContainText('a tunnel needs 3 in')
+  await page.locator('#h-layers').fill('4')
+  await page.locator('#h-layers').press('Tab')
+  await expect(count(page, 'tunnels')).toHaveText('1')
+
+  // A lake under the lower straight makes a bridge.
+  await markAt(page, '23.5', '24.5')
+  await page.getByRole('button', { name: 'add a lake' }).click()
+  await expect(count(page, 'bridges')).toHaveText('1')
+
+  // A depot in the middle is clear of the track; moved onto the track it is not.
+  await markAt(page, '23.5', '13.5')
+  await page.getByRole('button', { name: 'add this structure' }).click()
+  await expect(count(page, 'structures')).toHaveText('1')
+  await expect(page.locator('[data-test="scenery-checks"]')).toHaveText('no problems found')
+  await markAt(page, '8', '13.5')
+  await page.getByRole('button', { name: 'add trees' }).click()
+  expect(Number(await count(page, 'trees').textContent())).toBeGreaterThan(0)
+  await markAt(page, '23.5', '24.2')
+  await page.getByRole('button', { name: 'depot' }).click()
+  await page.getByRole('button', { name: 'move it to the marked point' }).click()
+  await expect(page.locator('[data-test="scenery-checks"]')).toContainText('too close to the track')
+  await page.getByRole('button', { name: 'remove it' }).click()
+  await expect(count(page, 'structures')).toHaveText('0')
+
+  // In 3D, on demand.
+  await page.getByRole('button', { name: '3D', exact: true }).click()
+  await expect(page.locator('.rn canvas')).toBeVisible()
+  const stats = await page.evaluate(() =>
+    (
+      window as never as { __railjoinerScenery: { scene(): { triangles: number } | null } }
+    ).__railjoinerScenery.scene(),
+  )
+  expect(stats?.triangles).toBeGreaterThan(500)
+  await page.getByRole('button', { name: 'bare foam' }).click()
+  await page.getByRole('button', { name: 'drawing' }).click()
+
+  // The cutting templates: every layer, full size, with the calibration bars.
+  await page.getByRole('link', { name: 'print cutting templates' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'templates' })).toBeVisible()
+  const sheets = page.locator('.sheet')
+  expect(await sheets.count()).toBeGreaterThanOrEqual(4)
+  await expect(sheets.first()).toContainText('hill 1 · layer 1 of 4')
+  await expect(sheets.first()).toContainText('100 mm')
+  await expect(sheets.first()).toContainText('4 in')
+  // A page is drawn at true size: 180 mm wide.
+  const width = await sheets
+    .first()
+    .locator('svg')
+    .evaluate((el) => (el as SVGSVGElement).style.width)
+  expect(width).toBe('180mm')
+
+  // The scenery is saved with the layout.
+  await page.waitForTimeout(700)
+  await page.reload()
+  await expect(page.locator('.sheet').first()).toContainText('hill 1 · layer 1 of 4')
+})
