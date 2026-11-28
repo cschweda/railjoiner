@@ -96,7 +96,7 @@ The ten: basic oval, oval with passing siding, oval with spur, double-track main
 
 ## How it is checked
 
-207 unit tests and 17 browser tests: axe-core on every screen in both themes, and a walkthrough for each phase, the newest shaping a hill into a tunnel, adding a lake, a building and trees, and opening the cutting templates. First-load JavaScript and CSS are inside the 400 KB budget; the 3D view is fetched only when chosen. CI runs all of it on every push to `staging`.
+204 unit tests and 17 browser tests: axe-core on every screen in both themes, and a walkthrough for each phase, the newest shaping a hill into a tunnel, adding a lake, a building and trees, and opening the cutting templates. First-load JavaScript and CSS are inside the 400 KB budget; the 3D view is fetched only when chosen. CI runs all of it on every push to `staging`.
 
 **Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only, and the 3D view only in headless Chromium's software renderer. **The cutting templates have not been printed**: the pages are sized in millimeters and carry calibration bars, but whether a real printer reproduces them at full size is exactly what the bars are for, and nobody has measured one. Nobody has built a frame from the cut list. The locomotive figures are invented. The browser tests step the simulation directly instead of waiting on the clock.
 
