@@ -27,7 +27,7 @@ function chain(parts: string[]): LayoutDocument {
 }
 
 const list = (doc: LayoutDocument, owned = {}) =>
-  partsList(doc, buildGraph(doc.track.pieces, index), index, owned)
+  partsList(doc, buildGraph(doc.track, index), index, owned)
 
 describe('parts list', () => {
   it('rounds pieces up to packs', () => {

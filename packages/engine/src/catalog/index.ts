@@ -16,7 +16,7 @@ export const catalogPartSchema = z.strictObject({
   name: z.string().min(1),
   /** The maker's own name for the size, shown as written ("11 in radius", "R282-45"). */
   nominal: z.string().min(1),
-  kind: z.enum(['track', 'accessory', 'assortment']),
+  kind: z.enum(['track', 'flex', 'accessory', 'assortment']),
   geometry: geometrySpecSchema.optional(),
   soldAs: soldAsSchema,
   upc: z.string().nullable(),
@@ -58,11 +58,19 @@ export class PartIndex {
     return this.parts.get(id)
   }
 
+  /** The length of one section of a flex part, or undefined if the part is not flex. */
+  flexLength(id: string): number | undefined {
+    const geometry = this.parts.get(id)?.geometry
+    return geometry?.type === 'flex' ? geometry.length : undefined
+  }
+
+  /** The fixed geometry of a sectional part. Undefined for flex and for unknown parts. */
   def(id: string): PieceDef | undefined {
     const cached = this.defs.get(id)
     if (cached) return cached
     const geometry = this.parts.get(id)?.geometry
-    if (!geometry) return undefined
+    // Flex has no fixed shape: each laid run carries its own segments.
+    if (!geometry || geometry.type === 'flex') return undefined
     const def = buildPiece(geometry)
     this.defs.set(id, def)
     return def

@@ -1,6 +1,7 @@
 import { catalogIdOf, type CatalogPart, type PartIndex } from '../catalog'
 import type { LayoutDocument } from '../document'
-import type { TrackGraph } from '../graph'
+import { cutFlex, chainLength, type FlexCut } from '../flex'
+import { itemIdOf, type TrackGraph } from '../graph'
 
 /** The default buy link: a web search for the maker, line and part number. */
 export const DEFAULT_BUY_TEMPLATE = 'https://duckduckgo.com/?q={maker}+{line}+{part}'
@@ -39,6 +40,8 @@ export interface PartsLine {
   /** True for lines counted from the plan rather than placed: rail joiners. */
   derived: boolean
   verified: boolean
+  /** For flex: the runs cut from the sections, and what is left over, in millimeters. */
+  flex?: { runs: number[]; offcuts: number[] }
   /** For an assortment: which of its pieces the plan uses. */
   contents?: { name: string; used: number; perPack: number }[]
 }
@@ -52,8 +55,8 @@ export interface PartsList {
 }
 
 /**
- * Turns a plan into a shopping list: pieces used, packs to buy (rounded up per part), rail
- * joiners counted from the joints where the track system needs them, minus owned inventory.
+ * Turns a plan into a shopping list: pieces used, packs to buy (rounded up per part), flex
+ * runs cut from whole sections, rail joiners counted from the joints where the track system needs them, minus owned inventory.
  */
 export function partsList(
   doc: LayoutDocument,
@@ -69,11 +72,30 @@ export function partsList(
     else usedByPart.set(piece.part, (usedByPart.get(piece.part) ?? 0) + 1)
   }
 
+  // Flex: each part's runs are cut from whole sections.
+  const flexRuns = new Map<string, number[]>()
+  for (const [id, run] of Object.entries(doc.track.flex)) {
+    if (index.flexLength(run.part) === undefined) unknown.push(id)
+    else flexRuns.set(run.part, [...(flexRuns.get(run.part) ?? []), chainLength(run.segments)])
+  }
+  const flexCuts = new Map<string, FlexCut>()
+  for (const [part, runs] of flexRuns) {
+    const cut = cutFlex(runs, index.flexLength(part)!)
+    flexCuts.set(part, cut)
+    usedByPart.set(part, cut.sections)
+    const joiner = index.catalogs.get(catalogIdOf(part))?.joiner
+    if (joiner && cut.innerJoints > 0) {
+      usedByPart.set(
+        joiner.part,
+        (usedByPart.get(joiner.part) ?? 0) + cut.innerJoints * joiner.perJoint,
+      )
+    }
+  }
+
   // Rail joiners: one count per joint, per catalog that asks for them.
-  const pieces = doc.track.pieces
   for (const joint of graph.joints) {
-    const pieceId = joint.a.slice(0, joint.a.lastIndexOf('.'))
-    const part = pieces[pieceId] && index.part(pieces[pieceId].part)
+    const item = graph.items.get(itemIdOf(joint.a))
+    const part = item && index.part(item.placement.part)
     if (!part) continue
     const joiner = index.catalogs.get(catalogIdOf(part.id))?.joiner
     if (joiner) usedByPart.set(joiner.part, (usedByPart.get(joiner.part) ?? 0) + joiner.perJoint)
@@ -131,6 +153,9 @@ export function partsList(
         packOf: part.soldAs.packOf,
         packs: Math.ceil(Math.max(0, used - have) / part.soldAs.packOf),
         derived: part.id === joinerId,
+        ...(flexCuts.has(part.id)
+          ? { flex: { runs: flexRuns.get(part.id)!, offcuts: flexCuts.get(part.id)!.offcuts } }
+          : {}),
       })
     }
   }

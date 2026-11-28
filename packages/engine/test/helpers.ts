@@ -39,6 +39,7 @@ export const testCatalog: Catalog = {
       ...part('F', 'fitter', { type: 'straight', length: 31.75 }),
       soldAs: { assortment: 'test:A', perPack: 4 },
     },
+    { ...part('FX', 'flex track', { type: 'flex', length: 762 }, 1), kind: 'flex' as const },
     { ...part('A', 'assortment', undefined, 1), kind: 'assortment' as const, geometry: undefined },
     {
       ...part('J', 'rail joiners', undefined, 48),

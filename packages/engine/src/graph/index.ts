@@ -5,9 +5,11 @@ import {
   JOIN_SLACK,
   angleDiff,
   dist,
+  follow,
   normalizeDeg,
   rotate,
   toWorld,
+  type Primitive,
 } from '../geometry'
 import type { PieceDef } from '../pieces'
 
@@ -118,7 +120,70 @@ export function deriveJoints(endpoints: readonly Endpoint[]): Joint[] {
   return joints
 }
 
+/** A flex run as stored: where it starts, the chain of segments it follows, a height at each end. */
+export interface FlexRun {
+  part: string
+  x: number
+  y: number
+  rot: number
+  segments: Primitive[]
+  z: [number, number]
+}
+
+/** The track part of a layout document: sectional pieces and flex runs. */
+export interface TrackItems {
+  pieces: Readonly<Record<string, Placement>>
+  flex: Readonly<Record<string, FlexRun>>
+}
+
+/** A piece or a flex run, resolved against the catalogs so both can be treated alike. */
+export interface TrackItem {
+  id: string
+  kind: 'piece' | 'flex'
+  placement: Placement
+  /** Undefined when the part is not in any loaded catalog. */
+  def: PieceDef | undefined
+}
+
+const flexDefs = new WeakMap<readonly Primitive[], PieceDef>()
+
+/** A flex run seen as a piece: two connection points and one path along its segments. */
+export function flexDef(segments: readonly Primitive[]): PieceDef {
+  let def = flexDefs.get(segments)
+  if (!def) {
+    const end = follow({ x: 0, y: 0, rot: 0 }, segments)
+    def = {
+      connections: [
+        { x: 0, y: 0, heading: 180 },
+        { x: end.x, y: end.y, heading: end.rot },
+      ],
+      paths: [{ from: 0, to: 1, parts: [...segments] }],
+    }
+    flexDefs.set(segments, def)
+  }
+  return def
+}
+
+/** Every piece and flex run in the track, in a stable order. */
+export function trackItems(track: TrackItems, index: PartIndex): TrackItem[] {
+  const items: TrackItem[] = []
+  for (const [id, placement] of Object.entries(track.pieces)) {
+    items.push({ id, kind: 'piece', placement, def: index.def(placement.part) })
+  }
+  for (const [id, run] of Object.entries(track.flex)) {
+    items.push({
+      id,
+      kind: 'flex',
+      placement: { part: run.part, x: run.x, y: run.y, rot: run.rot, z: run.z },
+      def: run.segments.length > 0 ? flexDef(run.segments) : undefined,
+    })
+  }
+  return items
+}
+
 export interface TrackGraph {
+  /** Every piece and flex run by id. */
+  items: Map<string, TrackItem>
   endpoints: Map<string, Endpoint>
   joints: Joint[]
   /** Endpoint id to the endpoint it is joined to. */
@@ -128,28 +193,26 @@ export interface TrackGraph {
   slackJoints: Joint[]
   /** The number of independent closed loops in the plan. */
   loops: number
-  /** Piece ids whose part is not in any loaded catalog. */
+  /** Ids of pieces whose part is not in any loaded catalog. */
   unknownPieces: string[]
 }
 
-/** Derives everything the views need to know about how the pieces connect. */
-export function buildGraph(
-  pieces: Readonly<Record<string, Placement>>,
-  index: PartIndex,
-): TrackGraph {
+/** Derives everything the views need to know about how the track connects. */
+export function buildGraph(track: TrackItems, index: PartIndex): TrackGraph {
+  const items = new Map<string, TrackItem>()
   const endpoints = new Map<string, Endpoint>()
   const unknownPieces: string[] = []
-  let pathEdges: [string, string][] = []
-  for (const [id, placement] of Object.entries(pieces)) {
-    const def = index.def(placement.part)
-    if (!def) {
-      unknownPieces.push(id)
+  const pathEdges: [string, string][] = []
+  for (const item of trackItems(track, index)) {
+    items.set(item.id, item)
+    if (!item.def) {
+      unknownPieces.push(item.id)
       continue
     }
-    for (const e of pieceEndpoints(id, placement, def)) endpoints.set(e.id, e)
-    pathEdges = pathEdges.concat(
-      def.paths.map((p): [string, string] => [endpointId(id, p.from), endpointId(id, p.to)]),
-    )
+    for (const e of pieceEndpoints(item.id, item.placement, item.def)) endpoints.set(e.id, e)
+    for (const p of item.def.paths) {
+      pathEdges.push([endpointId(item.id, p.from), endpointId(item.id, p.to)])
+    }
   }
   const joints = deriveJoints([...endpoints.values()])
   const partner = new Map<string, string>()
@@ -177,6 +240,7 @@ export function buildGraph(
   }
 
   return {
+    items,
     endpoints,
     joints,
     partner,
@@ -186,6 +250,12 @@ export function buildGraph(
     unknownPieces,
   }
 }
+
+/** The piece or flex run an endpoint id belongs to. */
+export const itemIdOf = (endpoint: string): string => endpoint.slice(0, endpoint.lastIndexOf('.'))
+/** The connection index an endpoint id names. */
+export const connectionOf = (endpoint: string): number =>
+  Number(endpoint.slice(endpoint.lastIndexOf('.') + 1))
 
 /**
  * Where to put a piece so that its connection point `k` meets `target` exactly, facing it.
@@ -238,3 +308,7 @@ export function findSnap(
   }
   return best
 }
+
+export * from './heights'
+export * from './crossings'
+export * from './checks'

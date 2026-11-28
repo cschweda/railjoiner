@@ -44,6 +44,7 @@ const finite = z.number().finite()
 export const primitiveSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('line'), length: positive }),
   z.strictObject({ kind: z.literal('arc'), radius: positive, sweep: finite }),
+  z.strictObject({ kind: z.literal('spiral'), length: positive, k0: finite, k1: finite }),
 ])
 
 /** How a catalog describes a piece: a constructor and its numbers, or explicit data. */
@@ -67,6 +68,8 @@ export const geometrySpecSchema = z.discriminatedUnion('type', [
     lengthA: positive,
     lengthB: positive,
   }),
+  /** Flex track: sold by the section, shaped where it is laid. It has no fixed geometry. */
+  z.strictObject({ type: z.literal('flex'), length: positive }),
   z.strictObject({
     type: z.literal('explicit'),
     connections: z.array(z.strictObject({ x: finite, y: finite, heading: finite })).min(1),

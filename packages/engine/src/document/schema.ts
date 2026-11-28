@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DEFAULT_RULES, type Rules } from '../graph/checks'
 import { primitiveSchema } from '../pieces'
 
 /** The layout document version this build reads and writes. */
@@ -21,7 +22,7 @@ const flexSchema = z.strictObject({
   x: finite,
   y: finite,
   rot: finite,
-  segments: z.array(primitiveSchema),
+  segments: z.array(primitiveSchema).min(1),
   z: z.tuple([finite, finite]),
 })
 
@@ -32,6 +33,13 @@ export const trackSchema = z.strictObject({
   flex: z.record(idKey, flexSchema),
   /** Insulated joints, keyed by endpoint (`piece.index`). */
   gaps: z.record(z.string().regex(/^[A-Za-z0-9_-]+\.\d+$/), gapSchema),
+})
+
+/** The limits the plan is checked against. See DEFAULT_RULES for the defaults. */
+const rulesSchema = z.strictObject({
+  minRadius: z.number().positive().finite(),
+  maxGrade: z.number().positive().finite(),
+  clearance: z.number().positive().finite(),
 })
 
 /** The outline is validated strictly; the other benchwork fields arrive with the benchwork phase. */
@@ -53,6 +61,8 @@ export const layoutSchema = z.strictObject({
   catalogs: z.record(z.string(), z.number().int().positive()),
   benchwork: benchworkSchema,
   track: trackSchema,
+  /** Optional; a layout without it is checked against the defaults. */
+  rules: rulesSchema.optional(),
   wiring: z.unknown().optional(),
   terrain: z.unknown().optional(),
   scenery: z.unknown().optional(),
@@ -86,5 +96,9 @@ export function newLayout(id: string, name: string): LayoutDocument {
       legs: '2x2',
     },
     track: { pieces: {}, flex: {}, gaps: {} },
+    rules: { ...DEFAULT_RULES },
   }
 }
+
+/** The limits this layout is checked against, with defaults filled in. */
+export const rulesOf = (doc: LayoutDocument): Rules => ({ ...DEFAULT_RULES, ...doc.rules })

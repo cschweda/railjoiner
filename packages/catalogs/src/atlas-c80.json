@@ -3,7 +3,7 @@
   "name": "Atlas Code 80",
   "maker": "Atlas",
   "line": "Code 80",
-  "catalogVersion": 1,
+  "catalogVersion": 2,
   "joiner": {
     "part": "atlas-c80:2535",
     "perJoint": 2
@@ -186,6 +186,25 @@
       "upc": null,
       "verified": false,
       "notes": "Radius and pack size are from the Atlas catalog. The arc angle is not printed there and needs checking."
+    },
+    {
+      "id": "atlas-c80:2500",
+      "maker": "Atlas",
+      "line": "Code 80",
+      "partNumber": "2500",
+      "name": "Super-Flex track, 30 in",
+      "nominal": "30 in flex",
+      "kind": "flex",
+      "geometry": {
+        "type": "flex",
+        "length": 762
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "The part number is from the Atlas catalog. The 30 in section length and whether it is sold singly need checking."
     },
     {
       "id": "atlas-c80:2700",

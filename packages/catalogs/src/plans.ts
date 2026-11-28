@@ -47,7 +47,7 @@ export function layPlan(
     if (!exit) throw new Error(`${step.part} has no connection point ${step.exit ?? 1}`)
     cursor = exit
   })
-  return { pieces, graph: buildGraph(pieces, index) }
+  return { pieces, graph: buildGraph({ pieces, flex: {} }, index) }
 }
 
 const repeat = (n: number, step: PlanStep): PlanStep[] => Array.from({ length: n }, () => step)

@@ -83,6 +83,9 @@ export function buildPiece(spec: GeometrySpec): PieceDef {
       return turnout(spec)
     case 'crossing':
       return crossing(spec.angle, spec.lengthA, spec.lengthB)
+    case 'flex':
+      // A section straight out of the box. A laid run carries its own segments instead.
+      return straight(spec.length)
     case 'explicit':
       return {
         connections: spec.connections,

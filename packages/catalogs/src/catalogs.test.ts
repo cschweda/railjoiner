@@ -19,6 +19,10 @@ describe.each(catalogs)('$name catalog', (catalog) => {
 
   it('gives every track part consistent geometry', () => {
     for (const part of catalog.parts) {
+      if (part.kind === 'flex') {
+        expect(index.flexLength(part.id), part.id).toBeGreaterThan(0)
+        continue
+      }
       if (part.kind !== 'track') {
         expect(part.geometry, part.id).toBeUndefined()
         continue

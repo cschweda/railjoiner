@@ -1,5 +1,6 @@
 import { catalogIdOf, type PartIndex } from '../catalog'
-import type { Placement } from '../graph'
+import { withHeights, type FlexRun, type Placement, type TrackGraph } from '../graph'
+import type { Rules } from '../graph/checks'
 import type { Patch } from './patch'
 import type { LayoutDocument } from './schema'
 
@@ -14,6 +15,21 @@ export function nextId(existing: Readonly<Record<string, unknown>>, prefix: stri
   return `${prefix}${max + 1}`
 }
 
+/** Which collection an id lives in, or null if there is no such piece or flex run. */
+export function collectionOf(doc: LayoutDocument, id: string): 'pieces' | 'flex' | null {
+  if (doc.track.pieces[id]) return 'pieces'
+  if (doc.track.flex[id]) return 'flex'
+  return null
+}
+
+function recordCatalog(doc: LayoutDocument, part: string, index: PartIndex): Patch[] {
+  const catalogId = catalogIdOf(part)
+  const catalog = index.catalogs.get(catalogId)
+  return catalog && doc.catalogs[catalogId] === undefined
+    ? [{ path: ['catalogs', catalogId], value: catalog.catalogVersion }]
+    : []
+}
+
 /** Patches that add a piece, recording its catalog's version on first use. */
 export function addPiece(
   doc: LayoutDocument,
@@ -21,33 +37,42 @@ export function addPiece(
   placement: Placement,
   index: PartIndex,
 ): Patch[] {
-  const patches: Patch[] = [{ path: ['track', 'pieces', id], value: placement }]
-  const catalogId = catalogIdOf(placement.part)
-  const catalog = index.catalogs.get(catalogId)
-  if (catalog && doc.catalogs[catalogId] === undefined) {
-    patches.push({ path: ['catalogs', catalogId], value: catalog.catalogVersion })
-  }
-  return patches
+  return [
+    { path: ['track', 'pieces', id], value: placement },
+    ...recordCatalog(doc, placement.part, index),
+  ]
 }
 
-/** Patches that move a piece to a new pose, keeping its part and heights. */
+/** Patches that add a flex run. */
+export function addFlex(doc: LayoutDocument, id: string, run: FlexRun, index: PartIndex): Patch[] {
+  return [{ path: ['track', 'flex', id], value: run }, ...recordCatalog(doc, run.part, index)]
+}
+
+/** Patches that replace a flex run's shape, for example after dragging one of its ends. */
+export function reshapeFlex(doc: LayoutDocument, id: string, run: FlexRun): Patch[] {
+  return doc.track.flex[id] ? [{ path: ['track', 'flex', id], value: run }] : []
+}
+
+/** Patches that move a piece or flex run to a new pose, keeping its part, shape and heights. */
 export function movePiece(
   doc: LayoutDocument,
   id: string,
   pose: { x: number; y: number; rot: number },
 ): Patch[] {
-  const piece = doc.track.pieces[id]
-  if (!piece) return []
-  if (piece.x === pose.x && piece.y === pose.y && piece.rot === pose.rot) return []
-  return [{ path: ['track', 'pieces', id], value: { ...piece, ...pose } }]
+  const collection = collectionOf(doc, id)
+  if (!collection) return []
+  const item = doc.track[collection][id]!
+  if (item.x === pose.x && item.y === pose.y && item.rot === pose.rot) return []
+  return [{ path: ['track', collection, id], value: { ...item, ...pose } }]
 }
 
-/** Patches that remove pieces, along with any gaps recorded on their endpoints. */
+/** Patches that remove pieces and flex runs, along with any gaps recorded on their endpoints. */
 export function removePieces(doc: LayoutDocument, ids: readonly string[]): Patch[] {
   const patches: Patch[] = []
   for (const id of ids) {
-    if (!doc.track.pieces[id]) continue
-    patches.push({ path: ['track', 'pieces', id], value: undefined })
+    const collection = collectionOf(doc, id)
+    if (!collection) continue
+    patches.push({ path: ['track', collection, id], value: undefined })
     for (const key of Object.keys(doc.track.gaps)) {
       if (key.slice(0, key.lastIndexOf('.')) === id) {
         patches.push({ path: ['track', 'gaps', key], value: undefined })
@@ -57,7 +82,38 @@ export function removePieces(doc: LayoutDocument, ids: readonly string[]): Patch
   return patches
 }
 
+/**
+ * Patches that set heights at endpoints. Each endpoint's joined partner moves with it, so
+ * raising one end of a joint never pulls the joint apart.
+ */
+export function setHeights(
+  doc: LayoutDocument,
+  graph: TrackGraph,
+  heights: ReadonlyMap<string, number>,
+): Patch[] {
+  const patches: Patch[] = []
+  for (const [id, z] of withHeights(graph, heights)) {
+    const collection = collectionOf(doc, id)
+    if (!collection) continue
+    const item = doc.track[collection][id]!
+    if (item.z.length === z.length && item.z.every((v, i) => v === z[i])) continue
+    patches.push({ path: ['track', collection, id], value: { ...item, z } })
+  }
+  return patches
+}
+
 export function renameLayout(doc: LayoutDocument, name: string): Patch[] {
   const trimmed = name.trim()
   return trimmed && trimmed !== doc.name ? [{ path: ['name'], value: trimmed }] : []
+}
+
+/** Patches that change the limits the plan is checked against. */
+export function setRules(doc: LayoutDocument, rules: Rules): Patch[] {
+  const now = doc.rules
+  const same =
+    now &&
+    now.minRadius === rules.minRadius &&
+    now.maxGrade === rules.maxGrade &&
+    now.clearance === rules.clearance
+  return same ? [] : [{ path: ['rules'], value: rules }]
 }
