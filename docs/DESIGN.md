@@ -1,6 +1,6 @@
 # Railjoiner: design document
 
-railjoiner.com. Draft 6, 2026-11-28.
+railjoiner.com. Draft 7, 2026-11-28.
 
 **Precedence:** this document wins over `docs/UI.md`, and `docs/UI.md` wins over the mockups in `ui/`. Color and type tokens live only in `docs/UI.md`.
 
@@ -184,7 +184,7 @@ Three different numbers, named and kept in one module:
 |---|---|---|
 | `EPS` | 1e-6 mm, 1e-9 rad | Floating-point comparisons. A loop built only from one maker's sectional pieces that is designed to close must close within `EPS` in tests. |
 | Snap distance | 12 px on screen, 15° heading | The editor: while dragging, an open end within this distance snaps exactly onto the other. A screen distance, so it does not change with zoom. |
-| Join slack | 0.5 mm gap, 0.5° heading, 0.5 mm height | Real track: two ends this close are a joint. Sectional plans often rely on a little give. A joint that uses slack is listed in the layout checks with its gap, so the user can see where the plan is forced. |
+| Join slack | 1 mm gap, 0.5° heading, 0.5 mm height | Real track: two ends this close are a joint. Sectional plans often rely on a little give (a Unitrack passing siding on #6 turnouts is 0.67 mm out by its own geometry). A joint that uses slack is listed in the layout checks with its gap, so the user can see where the plan is forced. |
 
 ### Flex track
 
@@ -211,7 +211,8 @@ Every placeable thing is a catalog entry with a stable id of the form `maker-lin
 - **Identification:** the part number is shown in the palette, on the selected piece, and in the parts list.
 - **Packs:** for each part, the list shows pieces used and packs to buy, rounding up (12 curves sold in packs of 6 is 2 packs).
 - **Derived lines:** rail joiners are counted from the joints, for track systems that need them (a catalog flag; Unitrack does not). Terminal joiners are counted from feeders once wiring exists.
-- **Sets and assortments:** a set (for example Kato 20-872, the V13 double-track elevated loop) is a catalog entry that contains other entries. Version 1 keeps this simple: a set is suggested only when the plan needs everything in it, and the list then shows the set plus the remainder. Assortment packs are never chosen automatically.
+- **Sets:** a set (for example Kato 20-872, the V13 double-track elevated loop) is a catalog entry that contains other entries. Version 1 keeps this simple: a set is suggested only when the plan needs everything in it, and the list then shows the set plus the remainder.
+- **Assortments:** a piece that is sold only inside an assortment pack (the short Atlas fitter straights in 2509) is its own catalog entry, with the id suffixed (`atlas-c80:2509-2.5`) and `soldAs` naming the assortment and how many come in a pack. The parts list shows one line for the assortment, with enough packs to cover the piece it runs out of first. An assortment is never chosen to cover a piece that is also sold on its own.
 - **Owned inventory:** the user ticks what they own; the list subtracts it. Inventory belongs to the user, not to one layout.
 - **Buying:** each line has its own buy link built from a URL template with `{maker}` and `{part}`. The default template is a web search. The user can add shops as their own templates and pick one. There is no "buy everything" button, because there is no cart to fill; the primary action on the list is "copy the list". There are no stored prices, no scraping and no affiliate links. Prices and stock belong to the shop.
 - **Export:** copy as text, CSV, print.
@@ -314,7 +315,7 @@ The limit on realism is asset quality (models, textures, ballast and foliage det
 - The canvas is **one tab stop.** Inside it, focus moves with the arrow keys (roving focus), not with Tab, so a plan with 300 pieces does not put 300 stops in the page.
 - Every piece is an SVG element with a name that says what it is and how it is joined: "11 inch radius curve, 2520, joined both ends".
 - **Left and Right** move along the track to the previous or next piece. At a turnout, **Up and Down** choose the branch before continuing. **Home and End** jump to the open ends in turn.
-- **Adding a piece:** with an open end selected, choosing a part from the palette shows a ghost piece attached to it. **F** cycles how it attaches: which connection point meets the open end, which for a curve means bending left or right and for a turnout means entering by the points, the straight leg or the diverging leg. **Enter** places it and moves the selection to the new open end. **Escape** cancels. The mouse path is the same: click a part, see the ghost, click or press F to cycle, click to place.
+- **Adding a piece:** with an open end selected, choosing a part from the palette shows a ghost piece attached to it. **F** cycles how it attaches: which connection point meets the open end, which for a curve means bending left or right and for a turnout means entering by the points, the straight leg or the diverging leg. **Enter** places it and moves the selection to the new open end; the part stays chosen, so Enter again lays the next one, until **Escape** cancels. When a piece closes a gap the selection moves to the next open end in the plan. The mouse path is the same: click a part, see the ghost, click or press F to cycle, click to place.
 - **R** rotates a free piece by 15° (Shift for 1°), **Delete** removes, arrow keys with **Alt** nudge a free piece, **Ctrl/Cmd+Z** and **Shift+Ctrl/Cmd+Z** undo and redo.
 - A pieces table beside the canvas lists every piece with its part number and joins, as a second way to reach and select anything.
 

@@ -4,7 +4,7 @@
 
 [railjoiner.com](https://railjoiner.com) · A free, open source, browser-based planner for N-scale model railroad layouts: lay track, check the benchwork, shape foam terrain, add scenery, get a shopping list with real part numbers, then run trains on it with modeled power packs and a view from the cab.
 
-**Status: design stage.** Nothing here runs yet. This repository holds the design, the chosen UI direction and a kickoff prompt for building Phase 1.
+**Status: Phase 1 of 7.** The 2D track editor and the parts list work, for sectional track in Atlas Code 80 and Kato Unitrack. Flex track, premade layouts, benchwork, scenery and running trains are designed but not built. Progress is in `docs/PROGRESS.md`.
 
 ## What is here
 
@@ -16,19 +16,32 @@
 | `docs/KICKOFF_PROMPT.md` | The prompt to paste into Claude Code to build Phase 1, the 2D track editor. |
 | `brand/og-image.png` | The social sharing image, 1200 × 630, dark. `brand/og-image.html` is its source; open it at 1200 × 630 and screenshot to regenerate. |
 | `ui/` | Four static HTML reference screens: `layouts.html`, `plan.html`, `scenery.html`, `run.html`. Open them in a browser. |
+| `apps/web/` | The Nuxt app: landing page, track editor and parts list. |
+| `packages/engine/` | Geometry, the track graph, the layout document, undo and the parts list, in plain TypeScript with no DOM. |
+| `packages/catalogs/` | Track catalogs as JSON, one file per track system, with their tests. |
+| `docs/PROGRESS.md` | What is done, what is next, and decisions made while building. |
 
 ## Getting started
 
 ```sh
 nvm use            # Node 24, from .nvmrc
-git switch staging
+pnpm install
+pnpm dev           # the app, at http://localhost:3000
 ```
 
-Then open Claude Code in this folder and paste the block from `docs/KICKOFF_PROMPT.md`. It asks for a plan first and builds only Phase 1. All work is batched on the `staging` branch, which Netlify deploys for free; `main` is production and is only updated on the owner's say-so.
+| Command | What it does |
+|---|---|
+| `pnpm test` | Unit tests for the engine and the catalogs, including the closed-loop geometry tests. |
+| `pnpm build` | Generates the static site into `apps/web/.output/public`. |
+| `pnpm e2e` | Accessibility checks and the keyboard-only walkthrough, against the built site. Run `pnpm build` first, and `pnpm --filter @railjoiner/web exec playwright install chromium` once. |
+| `pnpm budget` | Checks the built JavaScript and CSS against the 400 KB budget. |
+| `pnpm lint`, `pnpm typecheck`, `pnpm format` | The usual. |
+
+All work is batched on the `staging` branch, which Netlify deploys for free; `main` is production and is only updated on the owner's say-so.
 
 ## Sharing image
 
-Copy `brand/og-image.png` to the site's public folder and add:
+`brand/og-image.png` is copied to `apps/web/public/`, and `apps/web/nuxt.config.ts` sets these tags:
 
 ```html
 <meta property="og:title" content="railjoiner">
