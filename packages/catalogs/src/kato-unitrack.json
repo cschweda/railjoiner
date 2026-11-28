@@ -1,0 +1,209 @@
+{
+  "id": "kato-unitrack",
+  "name": "Kato Unitrack",
+  "maker": "Kato",
+  "line": "Unitrack",
+  "catalogVersion": 1,
+  "parts": [
+    {
+      "id": "kato-unitrack:20-000",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-000",
+      "name": "248 mm straight",
+      "nominal": "S248",
+      "kind": "track",
+      "geometry": {
+        "type": "straight",
+        "length": 248
+      },
+      "soldAs": {
+        "packOf": 4
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+    },
+    {
+      "id": "kato-unitrack:20-010",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-010",
+      "name": "186 mm straight",
+      "nominal": "S186",
+      "kind": "track",
+      "geometry": {
+        "type": "straight",
+        "length": 186
+      },
+      "soldAs": {
+        "packOf": 4
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+    },
+    {
+      "id": "kato-unitrack:20-020",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-020",
+      "name": "124 mm straight",
+      "nominal": "S124",
+      "kind": "track",
+      "geometry": {
+        "type": "straight",
+        "length": 124
+      },
+      "soldAs": {
+        "packOf": 4
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+    },
+    {
+      "id": "kato-unitrack:20-040",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-040",
+      "name": "62 mm straight",
+      "nominal": "S62",
+      "kind": "track",
+      "geometry": {
+        "type": "straight",
+        "length": 62
+      },
+      "soldAs": {
+        "packOf": 4
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+    },
+    {
+      "id": "kato-unitrack:20-100",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-100",
+      "name": "249 mm radius curve, 45°",
+      "nominal": "R249-45",
+      "kind": "track",
+      "geometry": {
+        "type": "curve",
+        "radius": 249,
+        "angle": 45
+      },
+      "soldAs": {
+        "packOf": 4
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+    },
+    {
+      "id": "kato-unitrack:20-110",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-110",
+      "name": "282 mm radius curve, 45°",
+      "nominal": "R282-45",
+      "kind": "track",
+      "geometry": {
+        "type": "curve",
+        "radius": 282,
+        "angle": 45
+      },
+      "soldAs": {
+        "packOf": 4
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+    },
+    {
+      "id": "kato-unitrack:20-120",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-120",
+      "name": "315 mm radius curve, 45°",
+      "nominal": "R315-45",
+      "kind": "track",
+      "geometry": {
+        "type": "curve",
+        "radius": 315,
+        "angle": 45
+      },
+      "soldAs": {
+        "packOf": 4
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+    },
+    {
+      "id": "kato-unitrack:20-150",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-150",
+      "name": "718 mm radius curve, 15°",
+      "nominal": "R718-15",
+      "kind": "track",
+      "geometry": {
+        "type": "curve",
+        "radius": 718,
+        "angle": 15
+      },
+      "soldAs": {
+        "packOf": 4
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+    },
+    {
+      "id": "kato-unitrack:20-202",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-202",
+      "name": "#6 turnout, left",
+      "nominal": "EP718-15L",
+      "kind": "track",
+      "geometry": {
+        "type": "turnout",
+        "hand": "left",
+        "length": 186,
+        "divergeRadius": 718,
+        "divergeAngle": 15
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+    },
+    {
+      "id": "kato-unitrack:20-203",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-203",
+      "name": "#6 turnout, right",
+      "nominal": "EP718-15R",
+      "kind": "track",
+      "geometry": {
+        "type": "turnout",
+        "hand": "right",
+        "length": 186,
+        "divergeRadius": 718,
+        "divergeAngle": 15
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+    }
+  ]
+}

@@ -1,0 +1,265 @@
+{
+  "id": "atlas-c80",
+  "name": "Atlas Code 80",
+  "maker": "Atlas",
+  "line": "Code 80",
+  "catalogVersion": 1,
+  "joiner": {
+    "part": "atlas-c80:2535",
+    "perJoint": 2
+  },
+  "parts": [
+    {
+      "id": "atlas-c80:2501",
+      "maker": "Atlas",
+      "line": "Code 80",
+      "partNumber": "2501",
+      "name": "5 in straight",
+      "nominal": "5 in",
+      "kind": "track",
+      "geometry": {
+        "type": "straight",
+        "length": 127.0
+      },
+      "soldAs": {
+        "packOf": 6
+      },
+      "upc": null,
+      "verified": true
+    },
+    {
+      "id": "atlas-c80:2509-2.5",
+      "maker": "Atlas",
+      "line": "Code 80",
+      "partNumber": "2509",
+      "name": "2 1/2 in straight",
+      "nominal": "2 1/2 in",
+      "kind": "track",
+      "geometry": {
+        "type": "straight",
+        "length": 63.5
+      },
+      "soldAs": {
+        "assortment": "atlas-c80:2509",
+        "perPack": 2
+      },
+      "upc": null,
+      "verified": true,
+      "notes": "Sold only in the 2509 straight assortment."
+    },
+    {
+      "id": "atlas-c80:2509-1.25",
+      "maker": "Atlas",
+      "line": "Code 80",
+      "partNumber": "2509",
+      "name": "1 1/4 in straight",
+      "nominal": "1 1/4 in",
+      "kind": "track",
+      "geometry": {
+        "type": "straight",
+        "length": 31.75
+      },
+      "soldAs": {
+        "assortment": "atlas-c80:2509",
+        "perPack": 4
+      },
+      "upc": null,
+      "verified": true,
+      "notes": "Sold only in the 2509 straight assortment."
+    },
+    {
+      "id": "atlas-c80:2509-0.625",
+      "maker": "Atlas",
+      "line": "Code 80",
+      "partNumber": "2509",
+      "name": "5/8 in straight",
+      "nominal": "5/8 in",
+      "kind": "track",
+      "geometry": {
+        "type": "straight",
+        "length": 15.875
+      },
+      "soldAs": {
+        "assortment": "atlas-c80:2509",
+        "perPack": 4
+      },
+      "upc": null,
+      "verified": true,
+      "notes": "Sold only in the 2509 straight assortment."
+    },
+    {
+      "id": "atlas-c80:2510",
+      "maker": "Atlas",
+      "line": "Code 80",
+      "partNumber": "2510",
+      "name": "9 3/4 in radius curve",
+      "nominal": "9 3/4 in radius",
+      "kind": "track",
+      "geometry": {
+        "type": "curve",
+        "radius": 247.64999999999998,
+        "angle": 30
+      },
+      "soldAs": {
+        "packOf": 6
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Radius and pack size are from the Atlas catalog. The arc angle is not printed there and needs checking."
+    },
+    {
+      "id": "atlas-c80:2511",
+      "maker": "Atlas",
+      "line": "Code 80",
+      "partNumber": "2511",
+      "name": "9 3/4 in radius half curve",
+      "nominal": "1/2 9 3/4 in radius",
+      "kind": "track",
+      "geometry": {
+        "type": "curve",
+        "radius": 247.64999999999998,
+        "angle": 15
+      },
+      "soldAs": {
+        "packOf": 6
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Radius and pack size are from the Atlas catalog. The arc angle is not printed there and needs checking."
+    },
+    {
+      "id": "atlas-c80:2520",
+      "maker": "Atlas",
+      "line": "Code 80",
+      "partNumber": "2520",
+      "name": "11 in radius curve",
+      "nominal": "11 in radius",
+      "kind": "track",
+      "geometry": {
+        "type": "curve",
+        "radius": 279.4,
+        "angle": 30
+      },
+      "soldAs": {
+        "packOf": 6
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Radius and pack size are from the Atlas catalog. The arc angle is not printed there and needs checking."
+    },
+    {
+      "id": "atlas-c80:2521",
+      "maker": "Atlas",
+      "line": "Code 80",
+      "partNumber": "2521",
+      "name": "11 in radius half curve",
+      "nominal": "1/2 11 in radius",
+      "kind": "track",
+      "geometry": {
+        "type": "curve",
+        "radius": 279.4,
+        "angle": 15
+      },
+      "soldAs": {
+        "packOf": 6
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Radius and pack size are from the Atlas catalog. The arc angle is not printed there and needs checking."
+    },
+    {
+      "id": "atlas-c80:2526",
+      "maker": "Atlas",
+      "line": "Code 80",
+      "partNumber": "2526",
+      "name": "19 in radius curve",
+      "nominal": "19 in radius",
+      "kind": "track",
+      "geometry": {
+        "type": "curve",
+        "radius": 482.59999999999997,
+        "angle": 15
+      },
+      "soldAs": {
+        "packOf": 6
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Radius and pack size are from the Atlas catalog. The arc angle is not printed there and needs checking."
+    },
+    {
+      "id": "atlas-c80:2700",
+      "maker": "Atlas",
+      "line": "Code 80",
+      "partNumber": "2700",
+      "name": "#4 remote turnout, left",
+      "nominal": "#4 standard, left",
+      "kind": "track",
+      "geometry": {
+        "type": "turnout",
+        "hand": "left",
+        "length": 127.0,
+        "divergeRadius": 482.59999999999997,
+        "divergeAngle": 15
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Atlas says it replaces a 5 in straight and ships with one 19 in radius section. The diverging route is entered here as a 19 in radius, 15 degree arc on that basis. The Atlas catalog also gives a turnout angle of 14 degrees 15 minutes, so the real diverging route may differ. Needs measuring."
+    },
+    {
+      "id": "atlas-c80:2701",
+      "maker": "Atlas",
+      "line": "Code 80",
+      "partNumber": "2701",
+      "name": "#4 remote turnout, right",
+      "nominal": "#4 standard, right",
+      "kind": "track",
+      "geometry": {
+        "type": "turnout",
+        "hand": "right",
+        "length": 127.0,
+        "divergeRadius": 482.59999999999997,
+        "divergeAngle": 15
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Atlas says it replaces a 5 in straight and ships with one 19 in radius section. The diverging route is entered here as a 19 in radius, 15 degree arc on that basis. The Atlas catalog also gives a turnout angle of 14 degrees 15 minutes, so the real diverging route may differ. Needs measuring."
+    },
+    {
+      "id": "atlas-c80:2509",
+      "maker": "Atlas",
+      "line": "Code 80",
+      "partNumber": "2509",
+      "name": "straight assortment",
+      "nominal": "assortment",
+      "kind": "assortment",
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": true,
+      "notes": "Two 2 1/2 in, four 1 1/4 in and four 5/8 in straights."
+    },
+    {
+      "id": "atlas-c80:2535",
+      "maker": "Atlas",
+      "line": "Code 80",
+      "partNumber": "2535",
+      "name": "rail joiners",
+      "nominal": "joiners",
+      "kind": "accessory",
+      "soldAs": {
+        "packOf": 48
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number and pack size are from memory and need checking."
+    }
+  ]
+}
