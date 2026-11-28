@@ -20,6 +20,8 @@ export const catalogPartSchema = z.strictObject({
   geometry: geometrySpecSchema.optional(),
   soldAs: soldAsSchema,
   upc: z.string().nullable(),
+  /** For a turnout: whether it feeds only the route it is set to. Absent means it feeds both. */
+  powerRouting: z.enum(['none', 'routing']).optional(),
   /** False until the part number, pack size and every dimension are checked against the maker. */
   verified: z.boolean(),
   notes: z.string().optional(),

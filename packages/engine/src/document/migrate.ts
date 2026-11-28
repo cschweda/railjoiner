@@ -54,6 +54,7 @@ const fromV0: Step = (doc) => {
     if (part.includes(':')) catalogs[part.slice(0, part.indexOf(':'))] = 1
   }
   // `units`, `owned` and `track.turnoutState` are no longer part of a layout document.
+  // Draft 5 wiring and roster were sketches in a different shape and are not carried over.
   return {
     version: 1,
     id: typeof doc.id === 'string' ? doc.id : 'imported',
@@ -67,10 +68,8 @@ const fromV0: Step = (doc) => {
       crossMemberSpacing: scale(benchwork.crossMemberSpacing),
     },
     track: { pieces, flex: {}, gaps },
-    ...(doc.wiring !== undefined ? { wiring: doc.wiring } : {}),
     ...(doc.terrain !== undefined ? { terrain: doc.terrain } : {}),
     ...(doc.scenery !== undefined ? { scenery: doc.scenery } : {}),
-    ...(doc.roster !== undefined ? { roster: doc.roster } : {}),
   }
 }
 

@@ -75,9 +75,37 @@ const benchworkSchema = z.strictObject({
     .optional(),
 })
 
+const wiringSchema = z.strictObject({
+  packs: z.record(idKey, z.strictObject({ part: z.string().min(1).max(80) })),
+  feeders: z.record(
+    idKey,
+    z.strictObject({
+      at: idKey,
+      source: idKey,
+      via: idKey.nullable(),
+      flip: z.boolean(),
+    }),
+  ),
+  blocks: z.record(
+    idKey,
+    z.strictObject({
+      name: z.string().min(1).max(60),
+      anchor: idKey,
+      style: z.enum(['heavy', 'thin', 'dashed']),
+    }),
+  ),
+  switches: z.record(idKey, z.strictObject({ name: z.string().min(1).max(60) })),
+})
+
+/** The trains that run on the layout: a locomotive and a number of cars each. */
+const rosterSchema = z.record(
+  idKey,
+  z.strictObject({ loco: z.string().min(1).max(80), cars: z.number().int().min(0).max(40) }),
+)
+
 /**
- * Version 1 of the layout document. `track`, `benchwork`, `rules` and the top-level fields are
- * strict. `wiring`, `terrain`, `scenery` and `roster` are provisional: carried through untouched
+ * Version 1 of the layout document. `track`, `benchwork`, `rules`, `wiring`, `roster` and the
+ * top-level fields are strict. `terrain` and `scenery` are provisional: carried through untouched
  * until the phase that implements them gives each a strict schema.
  */
 export const layoutSchema = z.strictObject({
@@ -91,10 +119,10 @@ export const layoutSchema = z.strictObject({
   track: trackSchema,
   /** Optional; a layout without it is checked against the defaults. */
   rules: rulesSchema.optional(),
-  wiring: z.unknown().optional(),
+  wiring: wiringSchema.optional(),
   terrain: z.unknown().optional(),
   scenery: z.unknown().optional(),
-  roster: z.unknown().optional(),
+  roster: rosterSchema.optional(),
 })
 
 export type LayoutDocument = z.infer<typeof layoutSchema>

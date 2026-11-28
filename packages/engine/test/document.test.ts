@@ -61,9 +61,9 @@ describe('schema', () => {
   })
 
   it('carries provisional sections through untouched', () => {
-    const wiring = { blocks: { b1: { name: 'main', anything: [1, 2] } } }
-    const result = parseLayout({ ...newLayout('lay_1', 'test'), wiring, roster: { r1: {} } })
-    expect(result.ok && result.doc.wiring).toEqual(wiring)
+    const terrain = { method: 'foam', layers: { l1: { anything: [1, 2] } } }
+    const result = parseLayout({ ...newLayout('lay_1', 'test'), terrain, scenery: { trees: {} } })
+    expect(result.ok && result.doc.terrain).toEqual(terrain)
   })
 
   it('refuses a document from a newer version, and things that are not layouts', () => {

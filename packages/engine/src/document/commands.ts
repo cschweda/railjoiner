@@ -2,6 +2,7 @@ import type { Benchwork } from '../benchwork'
 import { catalogIdOf, type PartIndex } from '../catalog'
 import { withHeights, type FlexRun, type Placement, type TrackGraph } from '../graph'
 import type { Rules } from '../graph/checks'
+import { EMPTY_WIRING, type Wiring } from '../run/electrical'
 import type { Patch } from './patch'
 import type { LayoutDocument } from './schema'
 
@@ -79,6 +80,9 @@ export function removePieces(doc: LayoutDocument, ids: readonly string[]): Patch
         patches.push({ path: ['track', 'gaps', key], value: undefined })
       }
     }
+    for (const [key, feeder] of Object.entries(doc.wiring?.feeders ?? {})) {
+      if (feeder.at === id) patches.push({ path: ['wiring', 'feeders', key], value: undefined })
+    }
   }
   return patches
 }
@@ -106,6 +110,75 @@ export function setHeights(
 export function renameLayout(doc: LayoutDocument, name: string): Patch[] {
   const trimmed = name.trim()
   return trimmed && trimmed !== doc.name ? [{ path: ['name'], value: trimmed }] : []
+}
+
+/** The generic power pack a layout gets with its first feeder. */
+export const DEFAULT_PACK = { id: 'packA', part: 'generic:dc-12v' }
+
+/** Patches that solder a feeder to a piece, adding the first power pack if there is none. */
+export function addFeeder(doc: LayoutDocument, itemId: string): Patch[] {
+  if (!collectionOf(doc, itemId)) return []
+  const wiring: Wiring = doc.wiring ?? EMPTY_WIRING
+  const source = Object.keys(wiring.packs)[0] ?? DEFAULT_PACK.id
+  const feeder = { at: itemId, source, via: null, flip: false }
+  const id = nextId(wiring.feeders, 'fd')
+  if (!doc.wiring || !wiring.packs[source]) {
+    return [
+      {
+        path: ['wiring'],
+        value: {
+          ...wiring,
+          packs: { ...wiring.packs, [source]: { part: DEFAULT_PACK.part } },
+          feeders: { ...wiring.feeders, [id]: feeder },
+        },
+      },
+    ]
+  }
+  return [{ path: ['wiring', 'feeders', id], value: feeder }]
+}
+
+export function removeFeeder(doc: LayoutDocument, id: string): Patch[] {
+  return doc.wiring?.feeders[id] ? [{ path: ['wiring', 'feeders', id], value: undefined }] : []
+}
+
+/** Patches that swap which rail a feeder puts each terminal on. */
+export function flipFeeder(doc: LayoutDocument, id: string): Patch[] {
+  const feeder = doc.wiring?.feeders[id]
+  return feeder
+    ? [{ path: ['wiring', 'feeders', id], value: { ...feeder, flip: !feeder.flip } }]
+    : []
+}
+
+/**
+ * Patches that gap a joint, or close the gap with `null`. The gap is recorded once, on the
+ * lower of the joint's two endpoint ids; `rails` is in that endpoint's own terms.
+ */
+export function setGap(
+  doc: LayoutDocument,
+  graph: TrackGraph,
+  endpoint: string,
+  rails: 'both' | 'a' | 'b' | null,
+): Patch[] {
+  const partner = graph.partner.get(endpoint)
+  if (!partner) return []
+  const [key, other] = endpoint < partner ? [endpoint, partner] : [partner, endpoint]
+  const patches: Patch[] = []
+  if (doc.track.gaps[other]) patches.push({ path: ['track', 'gaps', other], value: undefined })
+  const now = doc.track.gaps[key]
+  if (rails === null) {
+    if (now) patches.push({ path: ['track', 'gaps', key], value: undefined })
+  } else if (now?.rails !== rails) {
+    patches.push({ path: ['track', 'gaps', key], value: { rails } })
+  }
+  return patches
+}
+
+/** Patches that set the train that runs on the layout. */
+export function setRoster(doc: LayoutDocument, loco: string, cars: number): Patch[] {
+  const next = { r1: { loco, cars: Math.max(0, Math.min(40, Math.round(cars))) } }
+  return JSON.stringify(doc.roster) === JSON.stringify(next)
+    ? []
+    : [{ path: ['roster'], value: next }]
 }
 
 /** Patches that replace the benchwork: its style, outline, heights or reachable edges. */
