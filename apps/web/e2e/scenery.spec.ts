@@ -90,6 +90,20 @@ test('shape foam terrain over a premade oval and print its templates', async ({ 
     .locator('svg')
     .evaluate((el) => (el as SVGSVGElement).style.width)
   expect(width).toBe('180mm')
+  // In the print layout the calibration bars are the lengths they claim, at the browser's own
+  // 96 units to the inch: 100 mm and 4 in. What a printer then does to the page is the one
+  // thing this cannot check; that is what the bars are for.
+  await page.emulateMedia({ media: 'print' })
+  const bars = await sheets
+    .first()
+    .locator('.tp-bar')
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width))
+  await page.emulateMedia({ media: 'screen' })
+  const MM = 96 / 25.4
+  expect(bars[0]! / MM).toBeGreaterThan(99.5)
+  expect(bars[0]! / MM).toBeLessThan(101.5)
+  expect(bars[1]! / MM).toBeGreaterThan(101.1)
+  expect(bars[1]! / MM).toBeLessThan(103.1)
 
   // The scenery is saved with the layout.
   await page.waitForTimeout(700)

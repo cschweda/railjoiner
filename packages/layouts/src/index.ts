@@ -53,6 +53,9 @@ export const premadeLoaders: Record<string, () => Promise<{ default: unknown }>>
     import('./data/kato-3x6-double-track-crossover.layout.json'),
   'kato-4x8-double-track-crossover': () =>
     import('./data/kato-4x8-double-track-crossover.layout.json'),
+  'atlas-4x8-folded-dogbone': () => import('./data/atlas-4x8-folded-dogbone.layout.json'),
+  'kato-l-continuous-loop': () => import('./data/kato-l-continuous-loop.layout.json'),
+  'kato-l-loop-spur': () => import('./data/kato-l-loop-spur.layout.json'),
   'atlas-4x8-double-track-yard': () => import('./data/atlas-4x8-double-track-yard.layout.json'),
 }
 

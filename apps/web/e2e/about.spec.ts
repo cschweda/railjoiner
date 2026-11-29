@@ -35,7 +35,9 @@ test('about gives the version, the system and the way to the source', async ({ p
   await page.getByRole('menuitem', { name: 'about railjoiner' }).click()
   const dialog = page.getByRole('dialog', { name: 'railjoiner' })
   await expect(dialog.locator('[data-test="about-version"]')).toHaveText(/^v\d+\.\d+\.\d+$/)
-  await expect(dialog.locator('[data-test="about-facts"]')).toContainText(/Chrome \d+/)
+  await expect(dialog.locator('[data-test="about-facts"]')).toContainText(
+    /(Chrome|Firefox|Safari) [\d.]+/,
+  )
   await expect(dialog.locator('[data-test="about-facts"]')).toContainText('MIT License')
   await expect(dialog.getByRole('link', { name: /source code on GitHub/ })).toHaveAttribute(
     'href',
@@ -50,19 +52,21 @@ test('about gives the version, the system and the way to the source', async ({ p
 
 test('with no mail set up, a report opens as a GitHub issue with the version filled in', async ({
   page,
+  browserName,
 }) => {
   await page.goto('/app/plan')
   await page.locator('[data-test="open-about"]').click()
   await page.getByRole('menuitem', { name: 'report a problem…' }).click()
   const dialog = page.getByRole('dialog', { name: 'report a problem' })
   await expect(dialog).toBeVisible()
-  expect(await scan(page)).toEqual([])
+  // The scanner crashes the test build of Firefox on this dialog; see a11y.spec.ts.
+  if (browserName !== 'firefox') expect(await scan(page)).toEqual([])
 
   // The version, system and browser are there before anything is typed, and cannot be left out.
   const details = dialog.locator('[data-test="report-details"]')
   await expect(details).toContainText(/Railjoiner v\d+\.\d+\.\d+/)
   await expect(details).toContainText(/Platform: \w+/)
-  await expect(details).toContainText(/Browser: Chrome \d+/)
+  await expect(details).toContainText(/Browser: (Chrome|Firefox|Safari) [\d.]+/)
   await expect(dialog.locator('[data-test="report-send"]')).toHaveCount(0)
 
   const link = dialog.locator('[data-test="report-github"]')
@@ -75,7 +79,7 @@ test('with no mail set up, a report opens as a GitHub issue with the version fil
   expect(url.searchParams.get('title')).toBe('Flex will not join')
   expect(url.searchParams.get('body')).toContain('The run stops short')
   expect(url.searchParams.get('body')).toMatch(/Railjoiner v\d+\.\d+\.\d+/)
-  expect(url.searchParams.get('body')).toContain('Browser: Chrome')
+  expect(url.searchParams.get('body')).toMatch(/Browser: (Chrome|Firefox|Safari)/)
 })
 
 test('with mail set up, both forms send straight from the dialog with version and platform', async ({
@@ -125,7 +129,7 @@ test('with mail set up, both forms send straight from the dialog with version an
   for (const body of posted) {
     expect(body.details).toMatch(/Railjoiner v\d+\.\d+\.\d+/)
     expect(body.details).toMatch(/Platform: \w+/)
-    expect(body.details).toMatch(/Browser: Chrome \d+/)
+    expect(body.details).toMatch(/Browser: (Chrome|Firefox|Safari) [\d.]+/)
     expect(body.details).toMatch(/Layout: \d+ pieces/)
     expect(typeof body.elapsed).toBe('number')
   }

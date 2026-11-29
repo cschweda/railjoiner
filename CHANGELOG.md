@@ -7,6 +7,9 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 ### Added
 - **Settings and About**, modeled on Drafter's: a Settings dialog for units, theme and shop links; an About menu with the version (0.1.0), the build, the system and browser, and the source on GitHub.
 - **Report a problem and Suggest an idea**, sent from the app by email through a Netlify Function and Resend, or as a GitHub issue where that is not set up. Both include the version, system and browser automatically.
+- **Three more designs:** a folded dogbone for 4 × 8 ft, and the L continuous loop and L loop with spur in Kato Unitrack, for 38 layouts in 44 files.
+- A photo can be rendered from the run screen, with the trains in it. The drawing menus open from a button as well as by right-click.
+- The browser tests run in Firefox and WebKit as well as Chromium.
 - **Seven more layouts by board size:** 30 × 60 in, 3 × 6 ft, 4 × 6 ft and 5 × 9 ft in Atlas, and 3 × 6 and 4 × 8 ft double-track plans in Kato, for 35 layouts in 41 files.
 - **Coffee tables as shadow boxes:** two 24 × 48 in coffee-table layouts, and for a coffee table built from scratch the benchwork view lists the sides, the ledge and the tempered glass top, with 5 to 8 in clear under the glass.
 - **Right-click menus** on the plan, scenery, benchwork and run drawings, in place of the browser's menu, with keyboard access on the plan.
@@ -43,6 +46,8 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 
 ### Changed
 
+- Atlas Code 80 catalog version 4: Super-Flex is 29 1/2 in and the bumper 2 3/8 in, as retailers list them.
+- Fixed: in Firefox, the first save waited for the persistent-storage permission question, so opening a premade layout hung.
 - Draft 14 of the design: all 22 layouts and how they are made, roads and drawn hills, packs, switches and DCC, and the photo render as built.
 - A layout is stored as a plain copy, and a save the browser refuses is now shown. Before this, a save could fail without a word.
 - Nuxt's prefetch hints are off, so on-demand code and data are fetched only when asked for.

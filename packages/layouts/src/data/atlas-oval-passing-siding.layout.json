@@ -4,7 +4,7 @@
   "name": "oval with passing siding",
   "scale": "N",
   "catalogs": {
-    "atlas-c80": 3
+    "atlas-c80": 4
   },
   "benchwork": {
     "type": "open-grid",

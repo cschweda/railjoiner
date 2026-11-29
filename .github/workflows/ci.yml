@@ -27,10 +27,12 @@ jobs:
       - run: pnpm build
       - name: Initial bundle budget
         run: pnpm budget
-      - name: Install browser
-        run: pnpm --filter @railjoiner/web exec playwright install --with-deps chromium
-      - name: Accessibility and keyboard walkthrough
+      - name: Install browsers
+        run: pnpm --filter @railjoiner/web exec playwright install --with-deps chromium firefox webkit
+      - name: Accessibility and keyboard walkthrough, in Chromium, Firefox and WebKit
         run: pnpm e2e
+        env:
+          RAILJOINER_BROWSERS: all
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

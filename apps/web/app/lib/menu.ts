@@ -63,3 +63,9 @@ export function menuPoint(event: MouseEvent): { x: number; y: number; byKeyboard
     byKeyboard: true,
   }
 }
+
+/** Where a menu opened from a button appears: just under the button. */
+export function underButton(event: Event): { x: number; y: number } {
+  const box = (event.currentTarget as Element).getBoundingClientRect()
+  return { x: box.left, y: box.bottom + 4 }
+}

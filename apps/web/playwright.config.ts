@@ -11,11 +11,31 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4173',
     trace: 'retain-on-failure',
   },
+  // Chromium always. Firefox and WebKit (Safari's engine) when asked for with
+  // RAILJOINER_BROWSERS=all: they need their own browser downloads and take longer.
   projects: [
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
+    ...(process.env.RAILJOINER_BROWSERS === 'all'
+      ? [
+          {
+            name: 'firefox',
+            use: {
+              ...devices['Desktop Firefox'],
+              viewport: { width: 1440, height: 900 },
+              // On a Mac, Firefox tabs only to text boxes unless the system's keyboard
+              // navigation is on. This turns it on for the tests, as a keyboard user has it.
+              launchOptions: { firefoxUserPrefs: { 'accessibility.tabfocus': 7 } },
+            },
+          },
+          {
+            name: 'webkit',
+            use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } },
+          },
+        ]
+      : []),
   ],
   webServer: {
     command: 'pnpm preview',

@@ -95,7 +95,7 @@ test('two packs run two trains, and DCC gives each train its own throttle', asyn
 
   // A slow decoder takes longer to get going.
   await page.locator('#accel-r1').fill('20')
-  await page.locator('#accel-r1').blur()
+  await page.locator('#accel-r1').press('Tab')
   await page.getByLabel(/throttle, train 1/).fill('100')
   await advance(page, 2)
   const slow = (await where(page, 0))?.speed ?? 0

@@ -82,8 +82,19 @@ test('right-click the scenery, the benchwork and the run view', async ({ page })
   await page.getByRole('menuitem', { name: 'add a hill here' }).click()
   await expect(hills).toHaveText('1')
 
+  // The same menus open from a button, for the keyboard and for touch.
+  await page.locator('[data-test="drawing-menu"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(menu(page)).toHaveAttribute('aria-label', 'hill 1')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-test="drawing-menu"]')).toBeFocused()
+
   // Benchwork: an edge of the table can be marked as one you cannot stand at.
   await page.getByRole('link', { name: 'benchwork', exact: true }).click()
+  await page.locator('[data-test="drawing-menu"]').click()
+  await expect(menu(page)).toHaveAttribute('aria-label', 'the benchwork')
+  await expect(page.getByRole('menuitem', { name: 'print' })).toBeVisible()
+  await page.keyboard.press('Escape')
   await page
     .locator('svg.bw')
     .first()
@@ -107,6 +118,9 @@ test('right-click the scenery, the benchwork and the run view', async ({ page })
   await expect(page.getByRole('menuitem', { name: 'cab view' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(menu(page)).toHaveCount(0)
+  await page.locator('[data-test="drawing-menu"]').click()
+  await expect(page.getByRole('menuitem', { name: 'trackside view' })).toBeVisible()
+  await page.keyboard.press('Escape')
 })
 
 test('a premade layout can be opened without its suggested scenery', async ({ page }) => {

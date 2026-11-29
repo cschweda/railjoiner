@@ -774,6 +774,58 @@ function katoCoffeeTable(): PlanStep[] {
   return [K.s248, K.s248, ...repeat(4, K.c249), K.s248, K.s248, ...repeat(4, K.c249)]
 }
 
+/**
+ * 4 x 8 ft: a dogbone folded back on itself. The two tracks run side by side down the sheet,
+ * turn through a half circle and come back, so a train passes every point twice, once each
+ * way. One turning loop sits further along than the other so that they clear each other.
+ */
+function atlasFoldedDogbone(near: number, far: number): PlanStep[] {
+  return [
+    ...repeat(near, A.s),
+    ...repeat(6, A.curve),
+    ...repeat(far, A.s),
+    ...balloon(),
+    ...repeat(far, A.s),
+    ...repeat(6, left(A.c975)),
+    ...repeat(near, A.s),
+    ...balloon(),
+  ]
+}
+
+/** The straights that make up twice the radius of a 282 mm curve: 564 mm, exactly. */
+const katoTwoRadii = (first: PlanStep[]): PlanStep[] => [...first, K.s64, K.s64, K.s64]
+const katoTurn = (turn: (s: PlanStep) => PlanStep = (s) => s): PlanStep[] =>
+  repeat(2, turn(K.curve))
+
+/**
+ * Kato: a loop round an L. Every corner is 282 mm radius, five to the right and one to the
+ * left, and the two long sides are each longer than the sides facing them by twice that
+ * radius, which three 64 mm straights make up exactly. `first` is the start of the top side:
+ * two straights, or a turnout and a straight for the spur.
+ */
+function katoL(first: PlanStep[]): PlanStep[] {
+  const [head, ...rest] = katoTwoRadii(first) as [PlanStep, ...PlanStep[]]
+  return [
+    { ...head, at: { x: 0, y: 0, heading: 0 } },
+    ...rest,
+    K.s248,
+    K.s248,
+    ...katoTurn(),
+    K.s248,
+    ...katoTurn(),
+    K.s248,
+    ...katoTurn(left),
+    K.s248,
+    ...katoTurn(),
+    K.s248,
+    ...katoTurn(),
+    ...katoTwoRadii([K.s248, K.s124]),
+    K.s248,
+    K.s248,
+    ...katoTurn(),
+  ]
+}
+
 const COFFEE = { type: 'coffee-table', minWidth: 48 * IN, minDepth: 24 * IN } as const
 const board = (width: number, depth: number) =>
   ({ type: 'open-grid', minWidth: width * IN, minDepth: depth * IN }) as const
@@ -1316,5 +1368,39 @@ export const PREMADE: PremadeDef[] = [
     feeders: [{ at: 'p' + (2 + 4 + 8 + 6 + 2 + 1), source: 'packB' }],
     roster: 2,
     table: board(96, 48),
+  },
+  {
+    id: 'atlas-4x8-folded-dogbone',
+    name: '4 × 8, folded dogbone',
+    shape: 'table',
+    catalog: 'atlas-c80',
+    difficulty: 'some experience',
+    trains: 1,
+    description:
+      'A full sheet of plywood that looks like a double-track main line: two tracks run down the sheet, round a half circle and back, with a turning loop at each end. It is one long loop, and a train passes every scene twice.',
+    steps: atlasFoldedDogbone(4, 9),
+    table: SHEET,
+  },
+  {
+    id: 'kato-l-continuous-loop',
+    name: 'L, continuous loop',
+    shape: 'L',
+    catalog: 'kato-unitrack',
+    difficulty: 'some experience',
+    trains: 1,
+    description: 'A loop that turns a corner, for an L-shaped table against two walls.',
+    steps: katoL([K.s248, K.s124]),
+    outline: (graph, _margin, table) => lOutline(graph, table.width, table.depth, 'se'),
+  },
+  {
+    id: 'kato-l-loop-spur',
+    name: 'L, loop with spur',
+    shape: 'L',
+    catalog: 'kato-unitrack',
+    difficulty: 'some experience',
+    trains: 1,
+    description: 'The L-shaped loop with a spur off its long straight.',
+    steps: [...katoL([K.right, K.s186]), { ...K.back, from: 'p1.2' }, K.s248, K.bumper],
+    outline: (graph, _margin, table) => lOutline(graph, table.width, table.depth, 'se'),
   },
 ]

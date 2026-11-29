@@ -22,7 +22,7 @@
       },
       "upc": null,
       "verified": false,
-      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+      "notes": "Retailers list it as 248 mm, four to a pack. Not yet checked against Kato's own catalog."
     },
     {
       "id": "kato-unitrack:20-010",
@@ -41,7 +41,7 @@
       },
       "upc": null,
       "verified": false,
-      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+      "notes": "Retailers list it as 186 mm (7 5/16 in). Pack size is from memory. Not yet checked against Kato's own catalog."
     },
     {
       "id": "kato-unitrack:20-020",
@@ -60,7 +60,7 @@
       },
       "upc": null,
       "verified": false,
-      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+      "notes": "Retailers list it as 124 mm (4 7/8 in). Pack size is from memory. Not yet checked against Kato's own catalog."
     },
     {
       "id": "kato-unitrack:20-040",
@@ -79,7 +79,7 @@
       },
       "upc": null,
       "verified": false,
-      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+      "notes": "Retailers list it as 62 mm, four to a pack. Not yet checked against Kato's own catalog."
     },
     {
       "id": "kato-unitrack:20-100",
@@ -119,7 +119,7 @@
       },
       "upc": null,
       "verified": false,
-      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+      "notes": "Retailers list it as R282-45, four to a pack. Not yet checked against Kato's own catalog."
     },
     {
       "id": "kato-unitrack:20-120",
@@ -181,7 +181,7 @@
       },
       "upc": null,
       "verified": false,
-      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog. Entered as power-routing, which also needs checking.",
+      "notes": "A retailer lists the left-hand one as a #6 turnout with a 718 mm radius curve. Its 186 mm length and 15 degree angle are from memory, as is its being power-routing. Not yet checked against Kato's own catalog.",
       "powerRouting": "routing"
     },
     {
@@ -204,7 +204,7 @@
       },
       "upc": null,
       "verified": false,
-      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog. Entered as power-routing, which also needs checking.",
+      "notes": "A retailer lists the left-hand one as a #6 turnout with a 718 mm radius curve. Its 186 mm length and 15 degree angle are from memory, as is its being power-routing. Not yet checked against Kato's own catalog.",
       "powerRouting": "routing"
     },
     {
@@ -224,7 +224,7 @@
       },
       "upc": null,
       "verified": false,
-      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+      "notes": "A Kato plan sheet lists it as a 64 mm straight. Pack size is from memory. Not yet checked against Kato's own catalog."
     },
     {
       "id": "kato-unitrack:20-091",
@@ -379,7 +379,7 @@
       },
       "upc": null,
       "verified": false,
-      "notes": "The 310 mm length and 33 mm track spacing are from memory of the Kato range. The shape of the two diagonals is a stand-in (15 degree arcs of about 484 mm radius); Kato does not publish it. Entered as isolating: the two tracks are joined electrically only when it is set to cross. All of this needs checking.",
+      "notes": "Kato's US shop lists it as a 310 mm (12 3/16 in) double crossover. The 33 mm track spacing is from memory. The shape of the two diagonals is a stand-in (15 degree arcs of about 484 mm radius); Kato does not publish it. Entered as isolating: the two tracks are joined electrically only when it is set to cross, which needs checking.",
       "powerRouting": "isolating"
     },
     {
@@ -399,7 +399,7 @@
       },
       "upc": null,
       "verified": false,
-      "notes": "Part number, length and pack size are from memory of the Kato range and need checking against the current catalog."
+      "notes": "A Kato plan sheet lists the part number as a bumper track. Its length and pack size are from memory. Not yet checked against Kato's own catalog."
     }
   ]
 }

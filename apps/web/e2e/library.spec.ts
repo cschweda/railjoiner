@@ -4,18 +4,18 @@ import { tabTo } from './helpers'
 /** Phase 3: choose a premade layout, open it as a plan, and read its benchwork cut list. */
 test('open a premade layout and get a cut list for its benchwork', async ({ page }) => {
   await page.goto('/app/layouts')
-  await expect(page.locator('[data-test="count"]')).toHaveText('41 of 41 layouts')
+  await expect(page.locator('[data-test="count"]')).toHaveText('44 of 44 layouts')
 
   // Filters narrow the library.
   await page.locator('#f-system').selectOption('kato-unitrack')
-  await expect(page.locator('[data-test="count"]')).toHaveText('12 of 41 layouts')
+  await expect(page.locator('[data-test="count"]')).toHaveText('14 of 44 layouts')
   await page.locator('#f-space').selectOption('coffee')
-  await expect(page.locator('[data-test="count"]')).toHaveText('2 of 41 layouts')
+  await expect(page.locator('[data-test="count"]')).toHaveText('2 of 44 layouts')
   await page.locator('#f-space').selectOption('any')
   await page.locator('#f-shape').selectOption('L')
-  await expect(page.locator('[data-test="count"]')).toHaveText('0 of 41 layouts')
+  await expect(page.locator('[data-test="count"]')).toHaveText('2 of 44 layouts')
   await page.locator('#f-system').selectOption('any')
-  await expect(page.locator('[data-test="count"]')).toHaveText('5 of 41 layouts')
+  await expect(page.locator('[data-test="count"]')).toHaveText('7 of 44 layouts')
   await page.locator('#f-shape').selectOption('any')
 
   // Choose the Kato passing siding from the keyboard and open it.

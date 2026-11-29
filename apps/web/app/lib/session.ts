@@ -209,8 +209,14 @@ async function writeLayout(): Promise<void> {
   }
   const now = Date.now()
   if (session.persisted.value === null) {
-    // Ask once, on the first save, so the browser does not evict the only copy.
-    session.persisted.value = (await navigator.storage?.persist?.()) ?? false
+    // Ask once, on the first save, so the browser does not evict the only copy. Firefox puts
+    // the question to the person and may wait a long time for an answer, so the save never
+    // waits for it: the answer is recorded when it comes.
+    session.persisted.value = false
+    void navigator.storage?.persist?.().then(
+      (granted) => (session.persisted.value = granted),
+      () => {},
+    )
   }
   await db.putLayout({
     id: doc.id,

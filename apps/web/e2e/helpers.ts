@@ -7,6 +7,18 @@ export async function openPlanner(page: Page): Promise<void> {
   await expect(page.locator('.ed-svg')).toBeVisible()
 }
 
+const isWebkit = (page: Page): boolean =>
+  page.context().browser()?.browserType().name() === 'webkit'
+
+/**
+ * Moves focus to the next control, as a keyboard user does. Safari moves through every
+ * control with Option+Tab; plain Tab there skips buttons and links unless "press Tab to
+ * highlight each item" is on in its settings.
+ */
+export async function nextControl(page: Page): Promise<void> {
+  await page.keyboard.press(isWebkit(page) ? 'Alt+Tab' : 'Tab')
+}
+
 /**
  * Moves focus with the Tab key alone until it lands on the element whose accessible text
  * starts with `text`. Fails if a full trip round the page does not find it.
@@ -15,13 +27,19 @@ export async function tabTo(page: Page, text: string): Promise<void> {
   for (let i = 0; i < 200; i++) {
     const focused = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null
+      // Past the last control Firefox hands focus to the browser's own toolbar, which the
+      // test cannot see. A person would Tab on into the page again: start it from the top.
+      if (el === document.body) {
+        document.querySelector<HTMLElement>('a.skip')?.focus()
+        return ''
+      }
       const label = (el as HTMLInputElement | null)?.labels?.[0]?.textContent
       return (el?.getAttribute('aria-label') ?? label ?? el?.textContent ?? '')
         .replace(/\s+/g, ' ')
         .trim()
     })
     if (focused.startsWith(text)) return
-    await page.keyboard.press('Tab')
+    await nextControl(page)
   }
   throw new Error(`Tab never reached "${text}"`)
 }

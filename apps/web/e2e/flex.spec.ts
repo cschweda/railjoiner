@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { add, openPlanner, tabTo } from './helpers'
+import { add, openPlanner, tabTo, nextControl } from './helpers'
 
 /** Phase 2 from the keyboard alone: flex track to a free end and to an open end, then a grade. */
 test('lay flex track and set an even grade using only the keyboard', async ({ page }) => {
@@ -48,7 +48,7 @@ test('lay flex track and set an even grade using only the keyboard', async ({ pa
   const near = await page.locator('.ed-end:focus').getAttribute('data-end')
   expect(near).not.toBe(far)
   await tabTo(page, `end ${Number(near!.split('.')[1]) + 1}, open`)
-  await page.keyboard.press('Tab')
+  await nextControl(page)
   await page.keyboard.press('Enter')
   await expect(status).toContainText('grade starts here')
   await tabTo(page, 'open end of')

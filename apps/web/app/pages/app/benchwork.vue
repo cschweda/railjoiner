@@ -19,7 +19,7 @@ import {
   CLEAR_HEIGHT,
   shadowBox,
 } from '@railjoiner/engine'
-import { menuPoint, openMenu, type MenuItem } from '~/lib/menu'
+import { menuPoint, openMenu, underButton, type MenuItem } from '~/lib/menu'
 import { announce, session } from '~/lib/session'
 import { formatLength, fromDisplay, toDisplay } from '~/lib/units'
 
@@ -104,10 +104,19 @@ function toggleEdge(i: number, on: boolean) {
 function onBenchMenu(e: MouseEvent) {
   const at = menuPoint(e)
   const svg = e.currentTarget as SVGSVGElement
+  benchMenu(
+    at,
+    at.byKeyboard
+      ? null
+      : new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse()),
+  )
+}
+
+/** The same menu, about a point on the drawing or, from the button, about the drawing. */
+function benchMenu(at: { x: number; y: number }, p: { x: number; y: number } | null) {
   const items: MenuItem[] = []
   let title = 'the benchwork'
-  if (!at.byKeyboard) {
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse())
+  if (p) {
     let nearest = -1
     let best = Math.max(bounds.value.width, bounds.value.depth) * 0.12
     edges.value.forEach(([[x1, y1], [x2, y2]], i) => {
@@ -296,6 +305,15 @@ function print() {
             <input v-model="showReach" type="checkbox" />shade what is hard to reach
           </label>
           <button type="button" class="tx" @click="print">print</button>
+          <button
+            type="button"
+            class="tx"
+            aria-haspopup="menu"
+            data-test="drawing-menu"
+            @click="benchMenu(underButton($event), null)"
+          >
+            drawing menu
+          </button>
         </div>
 
         <svg
