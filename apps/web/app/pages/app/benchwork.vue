@@ -17,6 +17,7 @@ import {
   type OutlineShape,
   type StyleId,
 } from '@railjoiner/engine'
+import { menuPoint, openMenu, type MenuItem } from '~/lib/menu'
 import { announce, session } from '~/lib/session'
 import { formatLength, fromDisplay, toDisplay } from '~/lib/units'
 
@@ -92,6 +93,54 @@ function toggleEdge(i: number, on: boolean) {
     ...bench.value,
     reachable: [...next].sort((a, b) => a - b),
   })
+}
+
+/**
+ * The right-click menu on the top view: for the edge of the table nearest the pointer, and
+ * for what the drawing shows.
+ */
+function onBenchMenu(e: MouseEvent) {
+  const at = menuPoint(e)
+  const svg = e.currentTarget as SVGSVGElement
+  const items: MenuItem[] = []
+  let title = 'the benchwork'
+  if (!at.byKeyboard) {
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse())
+    let nearest = -1
+    let best = Math.max(bounds.value.width, bounds.value.depth) * 0.12
+    edges.value.forEach(([[x1, y1], [x2, y2]], i) => {
+      const vx = x2 - x1
+      const vy = y2 - y1
+      const len = vx * vx + vy * vy
+      const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - x1) * vx + (p.y - y1) * vy) / len))
+      const d = Math.hypot(p.x - x1 - t * vx, p.y - y1 - t * vy)
+      if (d < best) {
+        best = d
+        nearest = i
+      }
+    })
+    if (nearest >= 0) {
+      const on = reachable.value.has(nearest)
+      title = `edge ${nearest + 1} of the table`
+      items.push({
+        label: on ? 'I cannot stand at this edge' : 'I can stand at this edge',
+        run: () => toggleEdge(nearest, !on),
+        disabled: session.readOnly.value,
+      })
+    }
+  }
+  items.push(
+    {
+      label: showTrack.value ? 'hide the track' : 'show the track',
+      run: () => (showTrack.value = !showTrack.value),
+    },
+    {
+      label: showReach.value ? 'stop shading what is hard to reach' : 'shade what is hard to reach',
+      run: () => (showReach.value = !showReach.value),
+    },
+    { label: 'print', run: print },
+  )
+  openMenu(at, title, items)
 }
 
 function setSpace(key: 'width' | 'depth', value: string) {
@@ -233,7 +282,13 @@ function print() {
           <button type="button" class="tx" @click="print">print</button>
         </div>
 
-        <svg class="bw" role="img" :aria-label="drawingLabel" :viewBox="viewBox">
+        <svg
+          class="bw"
+          role="img"
+          :aria-label="drawingLabel"
+          :viewBox="viewBox"
+          @contextmenu.prevent="onBenchMenu"
+        >
           <defs>
             <clipPath id="bw-clip"><polygon :points="points" /></clipPath>
             <mask

@@ -1,6 +1,6 @@
 # Railjoiner: design document
 
-railjoiner.com. Draft 14, 2026-11-29.
+railjoiner.com. Draft 15, 2026-11-29.
 
 **Precedence:** this document wins over `docs/UI.md`, and `docs/UI.md` wins over the mockups in `ui/`. Color and type tokens live only in `docs/UI.md`.
 
@@ -262,8 +262,9 @@ Part numbers and dimensions must be loaded from the makers' current catalogs and
 - Filter by shape, by track system and by the space available.
 - A premade layout opens as a normal editable plan with its parts list ready. Opening one makes a copy with a new id; the premade file is never changed.
 - **How they are made:** each layout is written as the list of steps that lays it (`packages/layouts/src/defs.ts`), with optional flex runs between named open ends, even grades between named endpoints, gaps, extra feeders, switches and limits. L and U tabletops are cut to fit: the largest corner or slot that keeps 2 1/2 in clear of the track is taken out of the rectangle. A test builds every one, checks that it closes and passes every layout check on its own tabletop, and compares it with the generated file in `data/`. The library loads a small index with a line-drawing thumbnail; each layout is its own file, fetched when chosen.
-- **All 22 are built, in 28 files across the two systems.** Fourteen layouts are in Atlas Code 80 only, two in Kato Unitrack only (figure 8 with crossing, double-track with crossovers) and six in both. A layout is offered in a system only when that system's pieces close it and the part dimensions can be stood behind: Atlas does not publish the size of its Code 80 crossings, so the level figure 8 is Kato only. The elevated plans (double-track elevated loop, twice around, figure 8 over and under) stand on Atlas piers and carry their own clearance limit of 1 11/16 in, the height of a pier. The oval with reversing loop is the one plan that uses flex, for the track cut across the oval.
-- **Suggested scenery and elevations:** *not built.* The idea: each premade layout carries an optional starting scene stored in the same document (hills, a tunnel, a lake, a town), shown as an overlay in the library preview, with switches for what comes along when the layout is opened. Elevations already come with the layouts that need them.
+- **All 22 are built, and four more by size, in 32 files across the two systems.** Fourteen of the 22 are in Atlas Code 80 only, two in Kato Unitrack only (figure 8 with crossing, double-track with crossovers) and six in both. A layout is offered in a system only when that system's pieces close it and the part dimensions can be stood behind: Atlas does not publish the size of its Code 80 crossings, so the level figure 8 is Kato only. The elevated plans (double-track elevated loop, twice around, figure 8 over and under) stand on Atlas piers and carry their own clearance limit of 1 11/16 in, the height of a pier. The oval with reversing loop is the one plan that uses flex, for the track cut across the oval.
+- **Layouts by board size.** Beyond the 22: two for a 4 × 8 ft sheet (a twice-around with a yard beside it; a double-track main round the edge with a three-track yard and an industry spur inside) and two for a 2 × 4 ft board (an Atlas oval with two spurs on 9 3/4 in radius; a Kato oval with a spur on 249 mm radius, with 2 in of clear table at the edge instead of 2 1/2). A test checks each is exactly the size it is named for. More sizes are wanted.
+- **Suggested scenery:** *built.* Every premade layout carries a starting scene in its document: a hill and a lake in the open ground, a house, and two clumps of trees. It is worked out by rule, the same way for every layout: the largest clear circle on the table takes the hill, the next the lake, and so on, all at least 28 mm from the track, so nothing suggested is a tunnel or a bridge. The library preview draws it, and a switch, "bring the suggested scenery", decides whether it comes along when the layout is opened. Afterwards it is ordinary scenery. Hand-made scenes, and more than one per layout, are not built. Elevations come with the layouts that need them.
 - **Rights:** bundled layouts are original designs, or reproduce a maker's own set as sold. Published track plans from books and magazines are not copied.
 
 ## 6. Benchwork
@@ -366,6 +367,10 @@ The limit on realism is asset quality (models, textures, ballast and foliage det
 - **R** rotates a free piece by 15° (Shift for 1°), **Delete** removes, arrow keys with **Alt** nudge a free piece, **Ctrl/Cmd+Z** and **Shift+Ctrl/Cmd+Z** undo and redo.
 - A pieces table beside the canvas lists every piece with its part number and joins, as a second way to reach and select anything.
 
+### Right-click menus
+
+Right-clicking something on a drawing opens a menu of what can be done with it, in place of the browser's own menu: a piece of track on the plan (feed power, swap wires, gap a joint, where to buy, delete), a hill, lake, road or structure on the scenery drawing (add or remove a layer, turn, move, remove), open ground there (add a hill, lake, trees or structure where the pointer is), the nearest edge of the table on the benchwork drawing (whether you can stand at it), and a turnout or the layout on the run view. On the plan the menu key and Shift+F10 open the menu for the selected piece. The menu follows the menu pattern: arrow keys, Enter, Escape, focus returned. Nothing is only in a menu: every action is also in the panel beside the drawing.
+
 ## 10a. UI direction: Line diagram (chosen)
 
 The chosen look is Option C on the view concepts canvas. Its principles, tokens, focus style and the mapping onto Nuxt UI are specified in `docs/UI.md`, and only there. Standalone reference screens are in `ui/`.
@@ -387,7 +392,7 @@ Two rules that touch the design as a whole:
 
 1. **Track editor, 2D, sectional track.** *Built.* Engine geometry and track graph, Atlas Code 80 and Kato Unitrack catalogs, snap and join, undo, save and load, parts list with part numbers, packs and buy links. No flex, no elevation editing, no blocks.
 2. **Flex track and elevations.** *Built.* Flex chains with easements, heights on connection points, grades, over-and-under crossings, the layout checks list.
-3. **Premade layouts and benchwork.** *Built, except suggested scenery.* Layout library with all 22 layouts, benchwork view, cut list, print.
+3. **Premade layouts and benchwork.** *Built.* Layout library with the 22 layouts and four more by board size, each with suggested scenery; benchwork view, cut list, print.
 4. **Run mode, 2D top-down.** *Built.* Strict wiring schema, gaps, blocks, feeders, one DC pack, one locomotive, turnout control, shorts. Proves the electrical and physics core before any 3D.
 5. **3D and cab view.** *Built at the first rendering tier.* Scene builder, three cameras, extruded track and roadbed.
 6. **Foam terrain and scenery.** *Built.* Layer editor, templates, tunnels, bridges, roads, structures, trees, hills made from numbers or drawn by hand, inclines and piers under raised track.

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { openMenu, type MenuItem } from '~/lib/menu'
 import {
   addFeeder,
   addSwitch,
@@ -313,6 +314,45 @@ async function onFile(event: Event) {
   input.value = ''
 }
 
+/** The right-click menu: for the piece pointed at, or for the table when nothing was. */
+function onMenu(at: { x: number; y: number }, pieceId: string | null) {
+  const locked = session.readOnly.value
+  const piece = pieceId ? selected.value : null
+  if (!piece) {
+    openMenu(at, 'the plan', [
+      { label: 'undo', run: undo, disabled: locked || !session.store.canUndo },
+      { label: 'redo', run: redo, disabled: locked || !session.store.canRedo },
+      { label: 'fit the whole plan in view', run: () => editor.value?.fit() },
+      { label: 'zoom in', run: () => editor.value?.zoomBy(0.8) },
+      { label: 'zoom out', run: () => editor.value?.zoomBy(1.25) },
+    ])
+    return
+  }
+  const items: MenuItem[] = [
+    feederHere.value
+      ? { label: 'remove the feeder', run: unfeed, disabled: locked }
+      : { label: 'feed power here', run: feed, disabled: locked },
+  ]
+  if (feederHere.value)
+    items.push({ label: "swap the feeder's wires", run: swapFeeder, disabled: locked })
+  for (const end of piece.ends) {
+    if (!end.joined) continue
+    items.push({
+      label: `${gapAt(end.endpoint) ? 'close the gap' : 'gap the joint'} at end ${end.k + 1}`,
+      run: () => toggleGap(end.endpoint),
+      disabled: locked,
+    })
+  }
+  items.push(
+    {
+      label: 'where to buy (opens a new tab)',
+      run: () => window.open(piece.url, '_blank', 'noopener'),
+    },
+    { label: 'delete this piece', run: () => editor.value?.deleteCurrent(), disabled: locked },
+  )
+  openMenu(at, `${piece.part.partNumber}, ${piece.part.name}`, items)
+}
+
 function undo() {
   session.store.undo()
 }
@@ -380,7 +420,7 @@ const step = computed(() => (units.value === 'in' ? 0.05 : 1))
           <button type="button" class="tx" @click="editor?.zoomBy(1.25)">zoom out</button>
           <button type="button" class="tx" @click="editor?.fit()">fit</button>
         </div>
-        <EditorCanvas />
+        <EditorCanvas @menu="onMenu" />
       </div>
 
       <div class="side">

@@ -1076,3 +1076,44 @@ a {
 @page {
   margin: 12mm;
 }
+
+/* The right-click menu: square, flat, on the tokens like everything else. */
+.menu {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  max-width: min(360px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 4px 0;
+  background: var(--bg);
+  border: 1px solid var(--mu);
+}
+.menu-title {
+  margin: 0;
+  padding: 8px 14px 6px;
+  border-bottom: 1px solid var(--ru);
+}
+.menu-item {
+  min-height: 44px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--fg);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.menu-item:hover:not(:disabled),
+.menu-item:focus-visible {
+  color: var(--bg);
+  background: var(--fg);
+  outline: none;
+}
+.menu-item:disabled {
+  color: var(--mu);
+  cursor: default;
+}

@@ -12,7 +12,21 @@ export function trackPoints(graph: TrackGraph, step = 10): Point[] {
     const chains = [...item.def.paths, ...(item.def.stubs ?? [])]
     for (const chain of chains) {
       const start = compose(item.placement, inward(item.def.connections[chain.from]!))
-      for (const p of flatten(start, chain.parts, step)) points.push([p.x, p.y])
+      // A straight comes back as its two ends, so points are added along it as well.
+      let last: { x: number; y: number } | null = null
+      for (const p of flatten(start, chain.parts, step)) {
+        if (last) {
+          const gaps = Math.ceil(Math.hypot(p.x - last.x, p.y - last.y) / step)
+          for (let k = 1; k < gaps; k++) {
+            points.push([
+              last.x + ((p.x - last.x) * k) / gaps,
+              last.y + ((p.y - last.y) * k) / gaps,
+            ])
+          }
+        }
+        points.push([p.x, p.y])
+        last = p
+      }
     }
   }
   return points

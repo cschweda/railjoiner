@@ -5,6 +5,9 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 ## [Unreleased]
 
 ### Added
+- **Right-click menus** on the plan, scenery, benchwork and run drawings, in place of the browser's menu, with keyboard access on the plan.
+- **Suggested scenery** for every premade layout, shown in the library preview, with a switch to leave it behind.
+- **Four layouts by board size:** two for a 4 × 8 ft sheet (twice around with yard; double-track main with yard) and two for a 2 × 4 ft board.
 - **Phase 7: photo render, DCC, more packs, two more catalogs.** "Render a photo" path-traces the 3D view and saves a PNG. Up to four power packs with block switches and reversing switches; a DCC mode with a throttle and momentum per train; up to four trains, which stop if they meet. Atlas Code 55 and Peco Code 55 catalogs, both unverified.
 - **The remaining twelve premade layouts**, for all 22: dogbone, oval with reversing loop, double-track with crossovers, double-track elevated loop, twice around, figure 8 with crossing, figure 8 over and under, three more L plans and two U plans.
 - **Roads, hills drawn by hand, and something under raised track.** A sketch of marked points becomes a road or a hill; grade crossings are worked out; raised track stands on a foam incline or on piers, drawn in 3D and (for piers) counted in the parts list.
@@ -26,7 +29,7 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 - CI: formatting, lint, type checks, unit tests, build, bundle budget, axe-core on every screen in both themes, and a keyboard-only walkthrough.
 - `netlify.toml` for static hosting.
 - Plausible analytics (cookieless, no personal data) on the production site only.
-- Design document (`docs/DESIGN.md`, draft 14): goals, stack, storage, the layout document, catalogs and buying, premade layouts, benchwork, terrain, run mode, accessibility, phases and decisions.
+- Design document (`docs/DESIGN.md`, draft 15): goals, stack, storage, the layout document, catalogs and buying, premade layouts, benchwork, terrain, run mode, accessibility, phases and decisions.
 - Benchwork guide (`docs/BENCHWORK.md`): eight benchwork styles with measurements.
 - UI direction (`docs/UI.md`): the "Line diagram" look, tokens, contrast, focus and the Nuxt UI mapping.
 - Kickoff prompt for Phase 1 (`docs/KICKOFF_PROMPT.md`).

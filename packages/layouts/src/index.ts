@@ -4,6 +4,7 @@ import index from './data/index.json'
 
 export type { PremadeEntry } from './build'
 export type { Shape } from './defs'
+export { hasScenery } from './scene'
 
 /** The small index the library screen loads: one entry per premade layout, with a thumbnail. */
 export const premadeIndex = index as PremadeEntry[]
@@ -38,13 +39,27 @@ export const premadeLoaders: Record<string, () => Promise<{ default: unknown }>>
   'atlas-l-loop-yard': () => import('./data/atlas-l-loop-yard.layout.json'),
   'atlas-u-loop-each-end': () => import('./data/atlas-u-loop-each-end.layout.json'),
   'atlas-u-point-to-point': () => import('./data/atlas-u-point-to-point.layout.json'),
+  'atlas-4x8-twice-around-yard': () => import('./data/atlas-4x8-twice-around-yard.layout.json'),
+  'atlas-2x4-oval-two-spurs': () => import('./data/atlas-2x4-oval-two-spurs.layout.json'),
+  'kato-2x4-oval-spur': () => import('./data/kato-2x4-oval-spur.layout.json'),
+  'atlas-4x8-double-track-yard': () => import('./data/atlas-4x8-double-track-yard.layout.json'),
 }
 
-/** Loads a premade layout as a validated document. Rejects for an unknown id. */
-export async function loadPremade(id: string): Promise<LayoutDocument> {
+/**
+ * Loads a premade layout as a validated document. Rejects for an unknown id. Every premade
+ * layout comes with a suggested scene; pass `scenery: false` to get the track and table alone.
+ */
+export async function loadPremade(
+  id: string,
+  options: { scenery?: boolean } = {},
+): Promise<LayoutDocument> {
   const load = premadeLoaders[id]
   if (!load) throw new Error(`unknown premade layout "${id}"`)
   const parsed = parseLayout((await load()).default)
   if (!parsed.ok) throw new Error(`premade layout "${id}" is not valid: ${parsed.message}`)
-  return parsed.doc
+  if (options.scenery !== false) return parsed.doc
+  const bare = { ...parsed.doc }
+  delete bare.terrain
+  delete bare.scenery
+  return bare
 }

@@ -85,6 +85,7 @@ function setUnits(units: Units) {
     </header>
     <main id="main" class="content" tabindex="-1">
       <slot />
+      <ContextMenu />
       <p class="status no-print" role="status">{{ session.status.value }}</p>
     </main>
   </div>

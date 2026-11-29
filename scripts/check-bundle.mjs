@@ -1,7 +1,7 @@
 // Checks built JavaScript and CSS against the initial-load budget in docs/DESIGN.md.
 //
-// This counts every script and stylesheet the build emits except the 3D view and the photo
-// renderer: the shell, every
+// This counts every script and stylesheet the build emits except the 3D view, the photo
+// renderer and the premade layout files: the shell, every
 // app screen, the catalogs and the premade layouts. That is more than any one page load
 // fetches, so passing here means every first load is inside the budget.
 import { readdirSync, readFileSync } from 'node:fs'
@@ -28,7 +28,13 @@ const sizes = files.map((file) => {
   return {
     file,
     size: gzipSync(bytes).length,
-    lazy: bytes.includes('WebGLRenderer') || bytes.includes('MeshBVH'),
+    // A premade layout is its own file, fetched when that layout is chosen in the library.
+    // Each one's id starts "premade-"; the library's index of thumbnails does not, and counts.
+    lazy:
+      bytes.includes('WebGLRenderer') ||
+      bytes.includes('MeshBVH') ||
+      bytes.includes('`premade-') ||
+      bytes.includes('"premade-'),
   }
 })
 const lazy = sizes.filter((f) => f.lazy)
@@ -37,7 +43,7 @@ const html = readdirSync('apps/web/.output/public', { recursive: true })
   .map((f) => readFileSync(join('apps/web/.output/public', String(f)), 'utf8'))
 for (const { file } of lazy) {
   if (html.some((page) => page.includes(file))) {
-    console.error(`${file} holds 3D or photo code but a page loads it up front.`)
+    console.error(`${file} is meant to load on demand but a page loads it up front.`)
     process.exit(1)
   }
 }

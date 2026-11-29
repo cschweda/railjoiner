@@ -415,8 +415,8 @@ export async function createLayout(name = 'untitled layout'): Promise<void> {
 }
 
 /** Starts a new layout as a copy of a premade one. The copy is the user's own from then on. */
-export async function openPremade(id: string): Promise<void> {
-  const premade = await loadPremade(id)
+export async function openPremade(id: string, options: { scenery?: boolean } = {}): Promise<void> {
+  const premade = await loadPremade(id, options)
   await show({ ...premade, id: genId() })
   await saveNow()
   announce(`opened ${premade.name} as a new layout`)

@@ -14,6 +14,7 @@ import {
 } from '@railjoiner/engine'
 import { DCC_STATION, LOCOS, PACKS, locoSpec } from '@railjoiner/catalogs'
 import { RunView } from '~/editor/RunView'
+import { menuPoint, openMenu, type MenuItem } from '~/lib/menu'
 import { Runner, controls, stopText } from '~/lib/run'
 import { showLayout } from '~/lib/scene3d'
 import { announce, session, setSwitch, setTurnout } from '~/lib/session'
@@ -180,6 +181,28 @@ async function setMode(next: Mode) {
   scene3d!.setCamera(next)
   runner.setView(scene3d!)
   announce(`${modes.find((m) => m.id === next)?.name} view`)
+}
+
+/** The right-click menu on the run view: the turnout pointed at, the trains and the views. */
+function onRunMenu(e: MouseEvent) {
+  const at = menuPoint(e)
+  const id = (e.target as Element).closest<SVGElement>('[data-turnout]')?.dataset.turnout
+  const turnout = turnouts.value.find((t) => t.id === id)
+  const items: MenuItem[] = []
+  if (turnout) items.push({ label: `throw ${turnout.name}`, run: () => throwTurnout(turnout.id) })
+  for (const t of controls.trains) {
+    items.push({
+      label:
+        trains.value.length > 1
+          ? `put ${t.name} back at its feeder`
+          : 'put the train back at the start',
+      run: () => placeTrain(trains.value.length > 1 ? t.id : undefined),
+    })
+  }
+  for (const m of modes) {
+    if (m.id !== mode.value) items.push({ label: `${m.name} view`, run: () => void setMode(m.id) })
+  }
+  openMenu(at, turnout ? turnout.name : 'the layout', items)
 }
 
 function orbit(change: { azimuth?: number; elevation?: number; zoom?: number }) {
@@ -462,6 +485,7 @@ const sceneLabel = computed(
           role="img"
           :aria-label="sceneLabel"
           :data-mode="mode"
+          @contextmenu.prevent="onRunMenu"
           @pointerdown="onPointerDown"
           @pointermove="onPointerMove"
           @pointerup="onPointerUp"
