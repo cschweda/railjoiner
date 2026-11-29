@@ -82,7 +82,7 @@ test('with mail set up, both forms send straight from the dialog with version an
   page,
 }) => {
   const posted: Record<string, unknown>[] = []
-  await page.route('**/.netlify/functions/report', async (route) => {
+  await page.route('**/api/report', async (route) => {
     if (route.request().method() === 'GET') {
       await route.fulfill({ json: { ready: true } })
       return
@@ -132,7 +132,7 @@ test('with mail set up, both forms send straight from the dialog with version an
 })
 
 test('a report that cannot be sent says so and offers another way', async ({ page }) => {
-  await page.route('**/.netlify/functions/report', async (route) => {
+  await page.route('**/api/report', async (route) => {
     if (route.request().method() === 'GET') await route.fulfill({ json: { ready: true } })
     else await route.fulfill({ status: 429, json: { error: 'That’s a lot of reports at once.' } })
   })
