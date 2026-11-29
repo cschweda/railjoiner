@@ -1,10 +1,22 @@
 <script setup lang="ts">
-import { addFeeder, routeOf, setRoster } from '@railjoiner/engine'
-import { LOCOS, locoSpec, packSpec } from '@railjoiner/catalogs'
+import {
+  EMPTY_WIRING,
+  WIRING_LIMITS,
+  addFeeder,
+  addPack,
+  nextId,
+  removePack,
+  routeOf,
+  setTrain,
+  setWiringMode,
+  switchPosition,
+  switchPositions,
+} from '@railjoiner/engine'
+import { DCC_STATION, LOCOS, PACKS, locoSpec } from '@railjoiner/catalogs'
 import { RunView } from '~/editor/RunView'
-import { Runner, controls } from '~/lib/run'
+import { Runner, controls, stopText } from '~/lib/run'
 import { showLayout } from '~/lib/scene3d'
-import { announce, session, setTurnout } from '~/lib/session'
+import { announce, session, setSwitch, setTurnout } from '~/lib/session'
 
 useHead({ title: 'run · railjoiner' })
 
@@ -30,12 +42,35 @@ const modes: { id: Mode; name: string }[] = [
 ]
 const hasTrain = ref(false)
 
-const roster = computed(() => doc.value.roster?.r1 ?? { loco: LOCOS[0]!.id, cars: 4 })
-const loco = computed(() => locoSpec(roster.value.loco))
-const pack = computed(() => {
-  const first = Object.values(doc.value.wiring?.packs ?? {})[0]
-  return first ? packSpec(first.part) : null
+const wiring = computed(() => doc.value.wiring ?? EMPTY_WIRING)
+const dcc = computed(() => wiring.value.mode === 'dcc')
+/** The trains on the layout: at least one, even before the layout has a roster. */
+interface Train {
+  loco: string
+  cars: number
+  address?: number
+  accel?: number
+  decel?: number
+}
+const trains = computed(() => {
+  const entries: [string, Train][] = Object.entries(doc.value.roster ?? {})
+  const list = entries.length ? entries : [['r1', { loco: LOCOS[0]!.id, cars: 4 }] as const]
+  return list.map(([id, t]) => ({ id, ...(t as Train), spec: locoSpec(t.loco) }))
 })
+const packCount = computed(() => Object.keys(wiring.value.packs).length)
+/** Block and reversing switches, with where each is set. */
+const switches = computed(() =>
+  Object.entries(wiring.value.switches).map(([id, def]) => ({
+    id,
+    ...def,
+    position: switchPosition(wiring.value, id, session.switches.value),
+    positions: switchPositions(wiring.value, id),
+  })),
+)
+const positionName = (position: string): string => {
+  const n = Object.keys(wiring.value.packs).indexOf(position)
+  return n >= 0 ? (controls.packs[n]?.name ?? position) : position
+}
 const feeders = computed(() => Object.keys(doc.value.wiring?.feeders ?? {}).length)
 const shorted = computed(() => session.circuit.value.shorted.size > 0)
 const pieces = computed(() => [...graph.value.items.values()].filter((i) => i.def?.paths.length))
@@ -172,9 +207,20 @@ function onWheel(e: WheelEvent) {
   orbit({ zoom: Math.exp(e.deltaY * 0.0012) })
 }
 
-function placeTrain() {
-  hasTrain.value = runner?.place() ?? false
-  if (hasTrain.value) announce('the train is on the track, at the feeder.')
+function placeTrain(only?: string) {
+  hasTrain.value = runner?.place(only) ?? false
+  const off = controls.trains.filter((t) => !t.placed)
+  if (off.length) {
+    announce(
+      `${off.map((t) => t.name).join(' and ')} could not be put on the track: each train stands at its own feeder, clear of the others.`,
+    )
+  } else if (hasTrain.value) {
+    announce(
+      trains.value.length > 1
+        ? 'the trains are on the track.'
+        : 'the train is on the track, at the feeder.',
+    )
+  }
 }
 
 function feedFirst() {
@@ -184,35 +230,82 @@ function feedFirst() {
   announce('power is fed at the first piece.')
 }
 
-function reset() {
-  if (shorted.value) {
+function reset(n: number) {
+  const pack = controls.packs[n]
+  if (!pack) return
+  if (session.circuit.value.shorted.has(pack.id)) {
     announce('still shorted. gap the reverse loop or fix the feeder, then reset.')
     return
   }
-  controls.throttle.value = 0
-  controls.tripped.value = false
-  announce('power pack reset.')
+  pack.throttle = 0
+  pack.tripped = false
+  announce(`${pack.name} reset.`)
 }
 
-function setLoco(id: string) {
-  if (session.readOnly.value) return
-  session.store.commit('changed the train', setRoster(doc.value, id, roster.value.cars))
+const commit = (label: string, patches: ReturnType<typeof setTrain>) => {
+  if (!session.readOnly.value && patches.length) session.store.commit(label, patches)
 }
-function setCars(value: string) {
-  const n = Number(value)
-  if (!Number.isFinite(n) || session.readOnly.value) return
-  session.store.commit('changed the train', setRoster(doc.value, roster.value.loco, n))
+function changeTrain(id: string, change: Record<string, string | number | undefined>) {
+  const now = trains.value.find((t) => t.id === id)
+  if (!now) return
+  const next: Record<string, string | number | undefined> = {
+    loco: now.loco,
+    cars: now.cars,
+    address: now.address,
+    accel: now.accel,
+    decel: now.decel,
+    ...change,
+  }
+  for (const key of ['cars', 'address', 'accel', 'decel']) {
+    const value = next[key]
+    if (value === undefined) delete next[key]
+    else if (!Number.isFinite(Number(value))) return
+    else next[key] = Number(value)
+  }
+  commit('changed a train', setTrain(doc.value, id, next as unknown as Train))
+}
+function addTrain() {
+  const roster = doc.value.roster ?? {}
+  const id = nextId(roster, 'r')
+  const patches = Object.keys(roster).length
+    ? setTrain(doc.value, id, { loco: LOCOS[0]!.id, cars: 3 })
+    : [
+        {
+          path: ['roster'],
+          value: { r1: { loco: LOCOS[0]!.id, cars: 4 }, r2: { loco: LOCOS[0]!.id, cars: 3 } },
+        },
+      ]
+  commit('added a train', patches)
+  announce('train added. it stands at the next feeder: add one on the plan if there is none.')
+}
+function removeTrain(id: string) {
+  commit('removed a train', setTrain(doc.value, id, undefined))
+}
+function setMode2(mode: 'dc' | 'dcc') {
+  commit('changed the control system', setWiringMode(doc.value, mode))
+  announce(
+    mode === 'dcc'
+      ? 'DCC: the track is always live and each train has its own throttle.'
+      : 'DC: each power pack drives whatever is on the track it feeds.',
+  )
+}
+function addSecondPack() {
+  commit('added a power pack', addPack(doc.value, PACKS[0]!.id))
+  announce('power pack added. on the plan, choose which pack each feeder comes from.')
+}
+function dropPack(id: string) {
+  commit('removed a power pack', removePack(doc.value, id))
+}
+function moveSwitch(id: string, position: string) {
+  setSwitch(id, position)
+  const sw = switches.value.find((x) => x.id === id)
+  announce(`${sw?.name ?? 'switch'} set to ${positionName(position)}`)
 }
 
 onMounted(() => {
   if (!container.value) return
   view = new RunView(container.value, throwTurnout)
-  runner = new Runner(
-    view,
-    () => loco.value,
-    () => roster.value.cars,
-    () => pack.value,
-  )
+  runner = new Runner(view)
   redraw()
   placeTrain()
   runner.start()
@@ -221,13 +314,33 @@ onMounted(() => {
     advance: (seconds: number) => {
       for (let t = 0; t < seconds; t += 0.1) runner?.advance(0.1)
     },
-    where: () => runner?.where() ?? null,
+    where: (n = 0) => runner?.where(n) ?? null,
     scene: () => scene3d?.stats() ?? null,
   }
 })
 
 // The track changed, a turnout was thrown, or another layout was opened.
-watch([doc, session.circuit, session.turnouts], () => redraw(), { flush: 'post' })
+watch(
+  [doc, session.circuit, session.turnouts],
+  () => {
+    runner?.sync()
+    redraw()
+  },
+  { flush: 'post' },
+)
+// A train added to the roster goes on the track; the others stay where they are.
+watch(
+  () => trains.value.map((t) => t.id).join(),
+  () => {
+    runner?.sync()
+    for (const t of controls.trains) if (!t.placed) runner?.place(t.id)
+  },
+  { flush: 'post' },
+)
+watch(
+  () => controls.cab,
+  () => runner?.setView(scene3d ?? view!),
+)
 watch(
   () => doc.value.id,
   () => placeTrain(),
@@ -242,13 +355,33 @@ onBeforeUnmount(() => {
   view?.destroy()
   scene3d?.destroy()
   scene3d = null
-  controls.throttle.value = 0
+  for (const pack of controls.packs) pack.throttle = 0
+  for (const train of controls.trains) train.throttle = 0
 })
 
-const mph = computed(() => Math.round(controls.readout.mph))
+const shown = computed(() => (dcc.value ? controls.trains : controls.packs))
+const mphOf = (n: number): number =>
+  Math.round(dcc.value ? (controls.trains[n]?.mph ?? 0) : Math.max(0, ...packMph(n)))
+/** The speeds of the trains a pack is driving: with one pack, every train. */
+function packMph(n: number): number[] {
+  const id = controls.packs[n]?.id
+  return controls.trains
+    .filter((_, i) => {
+      const where = runner?.where(i)
+      const supply = where ? session.circuit.value.supply(where.item, 0) : null
+      return controls.packs.length === 1 || supply?.pack === id
+    })
+    .map((t) => t.mph)
+}
+const stoppedTrains = computed(() => controls.trains.filter((t) => t.stopped))
+const trainText = computed(() =>
+  trains.value
+    .map((t) => `one ${t.spec.name} and ${t.cars} ${t.cars === 1 ? 'car' : 'cars'}`)
+    .join('; '),
+)
 const sceneLabel = computed(
   () =>
-    `${mode.value === 'cab' ? 'the view ahead from the locomotive cab, in daylight' : mode.value === 'trackside' ? 'the layout in 3D from the side' : 'the layout from above'}, with a train of one ${loco.value.name} and ${roster.value.cars} cars. ` +
+    `${mode.value === 'cab' ? 'the view ahead from the locomotive cab, in daylight' : mode.value === 'trackside' ? 'the layout in 3D from the side' : 'the layout from above'}, with ${trains.value.length === 1 ? 'a train of' : `${trains.value.length} trains:`} ${trainText.value}. ` +
     `${turnouts.value.length} turnouts. ${dead.value} of ${pieces.value.length} pieces have no power.`,
 )
 </script>
@@ -259,8 +392,17 @@ const sceneLabel = computed(
       <h1 class="title">run</h1>
       <div class="head-side">
         <p class="lb">
-          {{ loco.name }}, {{ roster.cars }} {{ roster.cars === 1 ? 'car' : 'cars' }}<br />
-          DC, {{ pack ? 'one power pack' : 'no power pack yet' }}<br />
+          {{ trainText }}<br />
+          {{ dcc ? 'DCC' : 'DC' }},
+          {{
+            packCount === 0
+              ? 'no power pack yet'
+              : dcc
+                ? 'one command station'
+                : packCount === 1
+                  ? 'one power pack'
+                  : `${packCount} power packs`
+          }}<br />
           <span data-test="power">
             {{ feeders }} {{ feeders === 1 ? 'feeder' : 'feeders' }} ·
             {{ dead === 0 ? 'all track live' : `${dead} pieces with no power` }}
@@ -284,16 +426,10 @@ const sceneLabel = computed(
       Short circuit: the track joins the pack's two terminals. A loop that turns a train round needs
       gaps in both rails at each end, and a feeder put on backwards will do it too.
     </p>
-    <p v-if="controls.stopped.value" class="notice" data-test="stopped">
-      {{
-        controls.stopped.value === 'derailed'
-          ? 'The train derailed at a turnout set against it.'
-          : controls.stopped.value === 'bumper'
-            ? 'The train reached the bumper.'
-            : 'The train ran off the end of the track.'
-      }}
-      <button type="button" class="tx" style="min-height: 24px" @click="placeTrain">
-        put the train back
+    <p v-for="t in stoppedTrains" :key="t.id" class="notice" data-test="stopped">
+      {{ trains.length > 1 ? `${t.name} ` : 'The train ' }}{{ stopText[t.stopped!] }}.
+      <button type="button" class="tx" style="min-height: 24px" @click="placeTrain(t.id)">
+        {{ trains.length > 1 ? `put ${t.name} back` : 'put the train back' }}
       </button>
     </p>
 
@@ -354,12 +490,25 @@ const sceneLabel = computed(
       </div>
 
       <div class="side" style="flex: 1 1 300px">
-        <section class="section" aria-labelledby="pack-h">
-          <h2 id="pack-h" class="lb">power pack</h2>
+        <section
+          v-for="(c, n) in shown"
+          :key="c.id"
+          class="section"
+          :aria-labelledby="`pack-h-${n}`"
+        >
+          <h2 :id="`pack-h-${n}`" class="lb">
+            {{ dcc ? c.name : shown.length > 1 ? `power ${c.name}` : 'power pack' }}
+          </h2>
           <div style="display: flex; align-items: flex-end; gap: 20px">
-            <span class="big" style="font-size: 96px" data-test="mph">{{ mph }}</span>
+            <span
+              class="big"
+              :style="{ fontSize: shown.length > 1 ? '64px' : '96px' }"
+              :data-test="n === 0 ? 'mph' : `mph-${n}`"
+              >{{ mphOf(n) }}</span
+            >
             <span class="lb" style="padding-bottom: 6px">scale mph</span>
             <span
+              v-if="!dcc"
               class="nm"
               style="
                 margin-left: auto;
@@ -369,50 +518,158 @@ const sceneLabel = computed(
                 line-height: 1.3;
               "
             >
-              <span data-test="volts">{{ controls.readout.volts.toFixed(1) }}</span>
+              <span :data-test="n === 0 ? 'volts' : `volts-${n}`">{{
+                controls.packs[n]!.volts.toFixed(1)
+              }}</span>
               <span class="lb"> V</span><br />
-              <span data-test="amps">{{ controls.readout.amps.toFixed(2) }}</span>
+              <span :data-test="n === 0 ? 'amps' : `amps-${n}`">{{
+                controls.packs[n]!.amps.toFixed(2)
+              }}</span>
               <span class="lb"> A</span>
             </span>
           </div>
-          <label class="lb" for="throttle">throttle</label>
+          <label class="lb" :for="n === 0 ? 'throttle' : `throttle-${n}`">
+            {{ shown.length > 1 ? `throttle, ${c.name}` : 'throttle' }}
+          </label>
           <input
-            id="throttle"
-            v-model.number="controls.throttle.value"
+            :id="n === 0 ? 'throttle' : `throttle-${n}`"
+            v-model.number="c.throttle"
             class="throttle"
             type="range"
             min="0"
             max="100"
             step="1"
-            :disabled="!pack || controls.tripped.value"
-            :aria-valuetext="`${controls.throttle.value} percent`"
+            :disabled="
+              packCount === 0 ||
+              (dcc ? controls.packs.some((p) => p.tripped) : controls.packs[n]!.tripped)
+            "
+            :aria-valuetext="`${c.throttle} percent`"
           />
-          <div role="group" aria-labelledby="dir-h" class="row">
-            <span id="dir-h" class="sr-only">direction</span>
+          <div role="group" :aria-labelledby="`dir-h-${n}`" class="row">
+            <span :id="`dir-h-${n}`" class="sr-only">direction, {{ c.name }}</span>
             <button
+              v-for="d in ['forward', 'reverse'] as const"
+              :key="d"
               type="button"
               class="nv"
-              :aria-pressed="controls.direction.value === 'forward'"
-              @click="controls.direction.value = 'forward'"
+              :aria-pressed="c.direction === d"
+              @click="c.direction = d"
             >
-              forward
-            </button>
-            <button
-              type="button"
-              class="nv"
-              :aria-pressed="controls.direction.value === 'reverse'"
-              @click="controls.direction.value = 'reverse'"
-            >
-              reverse
+              {{ d }}<span v-if="shown.length > 1" class="sr-only">, {{ c.name }}</span>
             </button>
           </div>
-          <p v-if="controls.tripped.value" style="margin: 0; font-size: 15px" data-test="tripped">
+          <p
+            v-if="!dcc && controls.packs[n]!.tripped"
+            style="margin: 0; font-size: 15px"
+            data-test="tripped"
+          >
             the breaker has tripped.
-            <button type="button" class="tx" style="min-height: 24px" @click="reset">reset</button>
+            <button type="button" class="tx" style="min-height: 24px" @click="reset(n)">
+              reset
+            </button>
           </p>
-          <button type="button" class="tx" :disabled="pieces.length === 0" @click="placeTrain">
-            put the train back at the start
+          <button
+            v-if="dcc && trains.length > 1"
+            type="button"
+            class="tx"
+            :aria-pressed="controls.cab === n"
+            @click="controls.cab = n"
+          >
+            ride in this cab
           </button>
+        </section>
+
+        <section class="section" aria-labelledby="power-h">
+          <h2 id="power-h" class="lb">power</h2>
+          <template v-if="dcc">
+            <p style="margin: 0; font-size: 15px">
+              command station:
+              <span data-test="dcc-amps">{{
+                controls.packs.reduce((sum, p) => sum + p.amps, 0).toFixed(2)
+              }}</span>
+              A of
+              {{ DCC_STATION.breakerAmps.toFixed(1) }}
+            </p>
+            <p
+              v-if="controls.packs.some((p) => p.tripped)"
+              style="margin: 0; font-size: 15px"
+              data-test="tripped"
+            >
+              the command station has shut down.
+              <button
+                type="button"
+                class="tx"
+                style="min-height: 24px"
+                @click="controls.packs.forEach((_, i) => reset(i))"
+              >
+                reset
+              </button>
+            </p>
+          </template>
+          <div role="group" aria-labelledby="sys-h" class="row">
+            <span id="sys-h" class="sr-only">control system</span>
+            <button
+              type="button"
+              class="nv"
+              :aria-pressed="!dcc"
+              :disabled="session.readOnly.value"
+              @click="setMode2('dc')"
+            >
+              DC
+            </button>
+            <button
+              type="button"
+              class="nv"
+              :aria-pressed="dcc"
+              :disabled="session.readOnly.value"
+              @click="setMode2('dcc')"
+            >
+              DCC
+            </button>
+          </div>
+          <div v-if="!dcc" class="row">
+            <button
+              v-if="packCount > 0 && packCount < 2"
+              type="button"
+              class="tx"
+              :disabled="session.readOnly.value"
+              @click="addSecondPack"
+            >
+              add a second power pack
+            </button>
+            <button
+              v-if="packCount > 1"
+              type="button"
+              class="tx"
+              :disabled="session.readOnly.value"
+              @click="dropPack(controls.packs[packCount - 1]!.id)"
+            >
+              remove {{ controls.packs[packCount - 1]?.name }}
+            </button>
+          </div>
+          <button type="button" class="tx" :disabled="pieces.length === 0" @click="placeTrain()">
+            {{
+              trains.length > 1
+                ? 'put the trains back at the start'
+                : 'put the train back at the start'
+            }}
+          </button>
+        </section>
+
+        <section v-if="switches.length" class="section" aria-labelledby="sw-h">
+          <h2 id="sw-h" class="lb">switches</h2>
+          <div v-for="sw in switches" :key="sw.id" class="field">
+            <label class="lb" :for="`sw-${sw.id}`">{{ sw.name }}</label>
+            <select
+              :id="`sw-${sw.id}`"
+              :value="sw.position"
+              @change="moveSwitch(sw.id, ($event.target as HTMLSelectElement).value)"
+            >
+              <option v-for="pos in sw.positions" :key="pos" :value="pos">
+                {{ positionName(pos) }}
+              </option>
+            </select>
+          </div>
         </section>
 
         <section v-if="turnouts.length" class="section" aria-labelledby="to-h">
@@ -434,35 +691,116 @@ const sceneLabel = computed(
           </button>
         </section>
 
-        <section class="section" aria-labelledby="train-h">
-          <h2 id="train-h" class="lb">train</h2>
+        <section
+          v-for="(t, n) in trains"
+          :key="t.id"
+          class="section"
+          :aria-labelledby="`train-h-${t.id}`"
+        >
+          <h2 :id="`train-h-${t.id}`" class="lb">
+            {{ trains.length > 1 ? `train ${n + 1}` : 'train' }}
+          </h2>
           <div class="field">
-            <label class="lb" for="loco">locomotive</label>
+            <label class="lb" :for="n === 0 ? 'loco' : `loco-${t.id}`">locomotive</label>
             <select
-              id="loco"
-              :value="roster.loco"
+              :id="n === 0 ? 'loco' : `loco-${t.id}`"
+              :value="t.loco"
               :disabled="session.readOnly.value"
-              @change="setLoco(($event.target as HTMLSelectElement).value)"
+              @change="changeTrain(t.id, { loco: ($event.target as HTMLSelectElement).value })"
             >
               <option v-for="l in LOCOS" :key="l.id" :value="l.id">{{ l.name }}</option>
             </select>
           </div>
           <div class="num-field">
-            <label class="lb" for="cars" style="flex: 1 1 120px">cars</label>
+            <label class="lb" :for="n === 0 ? 'cars' : `cars-${t.id}`" style="flex: 1 1 120px">
+              cars
+            </label>
             <input
-              id="cars"
+              :id="n === 0 ? 'cars' : `cars-${t.id}`"
               type="number"
               min="0"
               max="40"
               step="1"
               inputmode="numeric"
-              :value="roster.cars"
+              :value="t.cars"
               :disabled="session.readOnly.value"
-              @change="setCars(($event.target as HTMLInputElement).value)"
+              @change="changeTrain(t.id, { cars: ($event.target as HTMLInputElement).value })"
             />
           </div>
+          <template v-if="dcc">
+            <div
+              v-for="f in [
+                {
+                  key: 'address',
+                  label: 'decoder address',
+                  min: 1,
+                  max: 9999,
+                  step: 1,
+                  fallback: n + 3,
+                },
+                {
+                  key: 'accel',
+                  label: 'seconds to speed up',
+                  min: 0,
+                  max: 30,
+                  step: 0.5,
+                  fallback: 0,
+                },
+                {
+                  key: 'decel',
+                  label: 'seconds to slow down',
+                  min: 0,
+                  max: 30,
+                  step: 0.5,
+                  fallback: 0,
+                },
+              ] as const"
+              :key="f.key"
+              class="num-field"
+            >
+              <label class="lb" :for="`${f.key}-${t.id}`" style="flex: 1 1 120px">
+                {{ f.label }}
+              </label>
+              <input
+                :id="`${f.key}-${t.id}`"
+                type="number"
+                :min="f.min"
+                :max="f.max"
+                :step="f.step"
+                inputmode="decimal"
+                :value="t[f.key] ?? f.fallback"
+                :disabled="session.readOnly.value"
+                @change="changeTrain(t.id, { [f.key]: ($event.target as HTMLInputElement).value })"
+              />
+            </div>
+          </template>
+          <button
+            v-if="trains.length > 1"
+            type="button"
+            class="tx"
+            :disabled="session.readOnly.value"
+            @click="removeTrain(t.id)"
+          >
+            remove train {{ n + 1 }}
+          </button>
+        </section>
+        <section class="section" aria-label="more trains">
+          <button
+            v-if="trains.length < WIRING_LIMITS.trains"
+            type="button"
+            class="tx"
+            :disabled="session.readOnly.value"
+            @click="addTrain"
+          >
+            add a train
+          </button>
           <p class="lb">
             generic models with plausible figures, not measurements of any real locomotive.
+            {{
+              dcc
+                ? 'DCC here is the idea, not a command station: addresses are labels, and there are no functions or sound.'
+                : 'two trains need two packs, a gap between their tracks and a feeder each.'
+            }}
           </p>
         </section>
       </div>

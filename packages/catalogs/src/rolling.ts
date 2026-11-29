@@ -11,6 +11,14 @@ export const PACKS: PackSpec[] = [
   { id: 'generic:dc-12v', name: '12 volt DC power pack', maxVolts: 12, breakerAmps: 1 },
 ]
 
+/** What stands in for a DCC command station and booster: constant track voltage, more current. */
+export const DCC_STATION: PackSpec = {
+  id: 'generic:dcc-station',
+  name: 'DCC command station',
+  maxVolts: 14,
+  breakerAmps: 3,
+}
+
 export const LOCOS: LocoSpec[] = [
   {
     id: 'generic:four-axle-diesel',

@@ -1,5 +1,5 @@
 import { connectionOf, endpointId, itemIdOf, pathLength, type TrackGraph } from '../graph'
-import { routeOf, type TurnoutStates } from './electrical'
+import { poseOnPath, heightOnPath, routeOf, type TurnoutStates } from './electrical'
 
 /** What a locomotive does with the voltage it is given. Figures are for the model, not the prototype. */
 export interface LocoSpec {
@@ -49,7 +49,7 @@ export interface TrackPosition {
   dir: 1 | -1
 }
 
-export type Stop = 'end-of-track' | 'bumper' | 'derailed'
+export type Stop = 'end-of-track' | 'bumper' | 'derailed' | 'collision'
 
 /**
  * Moves a position along the track by a distance, through joints and turnouts. Stops at an
@@ -153,6 +153,8 @@ export function stepTrain(
   loco: LocoSpec,
   cars: number,
   dt: number,
+  /** A decoder's momentum: extra seconds to speed up and to slow down. */
+  momentum: { accel: number; decel: number } = { accel: 0, decel: 0 },
 ): TrainStep {
   if (train.stopped) return { train, amps: 0, volts: 0, event: null }
   const { head } = train
@@ -185,7 +187,8 @@ export function stepTrain(
       : 0
 
   const powered = volts !== 0
-  const tau = powered ? loco.response : loco.coast
+  const gaining = Math.abs(target) > Math.abs(train.speed)
+  const tau = (powered ? loco.response : loco.coast) + (gaining ? momentum.accel : momentum.decel)
   let speed = train.speed + (target - train.speed) * (1 - Math.exp(-dt / tau))
   if (target === 0 && Math.abs(speed) < 0.5) speed = 0
 
@@ -232,4 +235,78 @@ export function trainPositions(
     offset = length / 2 + gap
   }
   return out
+}
+
+/** Half the width of a vehicle, in millimeters. */
+const HALF_WIDTH = 9
+/** Vehicles further apart in height than this are on different levels and cannot touch. */
+const LEVEL = 20
+
+function segmentDistance(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  cx: number,
+  cy: number,
+  dx: number,
+  dy: number,
+): number {
+  const toSegment = (px: number, py: number, x1: number, y1: number, x2: number, y2: number) => {
+    const vx = x2 - x1
+    const vy = y2 - y1
+    const len = vx * vx + vy * vy
+    const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((px - x1) * vx + (py - y1) * vy) / len))
+    return Math.hypot(px - x1 - t * vx, py - y1 - t * vy)
+  }
+  const cross = (x1: number, y1: number, x2: number, y2: number) => x1 * y2 - y1 * x2
+  const d1 = cross(dx - cx, dy - cy, ax - cx, ay - cy)
+  const d2 = cross(dx - cx, dy - cy, bx - cx, by - cy)
+  const d3 = cross(bx - ax, by - ay, cx - ax, cy - ay)
+  const d4 = cross(bx - ax, by - ay, dx - ax, dy - ay)
+  if (d1 * d2 < 0 && d3 * d4 < 0) return 0
+  return Math.min(
+    toSegment(ax, ay, cx, cy, dx, dy),
+    toSegment(bx, by, cx, cy, dx, dy),
+    toSegment(cx, cy, ax, ay, bx, by),
+    toSegment(dx, dy, ax, ay, bx, by),
+  )
+}
+
+/**
+ * Whether two trains are touching. Each vehicle is taken as a bar along the track with
+ * rounded ends, so trains on parallel tracks pass and trains on different levels do not meet.
+ */
+export function trainsTouch(
+  graph: TrackGraph,
+  a: { positions: readonly TrackPosition[]; lengths: readonly number[] },
+  b: { positions: readonly TrackPosition[]; lengths: readonly number[] },
+): boolean {
+  const bars = (t: { positions: readonly TrackPosition[]; lengths: readonly number[] }) =>
+    t.positions.flatMap((p, i) => {
+      const item = graph.items.get(p.item)
+      if (!item?.def?.paths[p.path]) return []
+      const pose = poseOnPath(item, p.path, p.s)
+      const half = Math.max(0, (t.lengths[i] ?? 0) / 2 - HALF_WIDTH)
+      const ux = Math.cos((pose.rot * Math.PI) / 180) * half
+      const uy = Math.sin((pose.rot * Math.PI) / 180) * half
+      return [
+        {
+          x1: pose.x - ux,
+          y1: pose.y - uy,
+          x2: pose.x + ux,
+          y2: pose.y + uy,
+          z: heightOnPath(item, p.path, p.s),
+        },
+      ]
+    })
+  const barsA = bars(a)
+  const barsB = bars(b)
+  return barsA.some((p) =>
+    barsB.some(
+      (q) =>
+        Math.abs(p.z - q.z) < LEVEL &&
+        segmentDistance(p.x1, p.y1, p.x2, p.y2, q.x1, q.y1, q.x2, q.y2) < 2 * HALF_WIDTH,
+    ),
+  )
 }

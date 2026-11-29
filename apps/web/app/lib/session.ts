@@ -63,6 +63,8 @@ export const session = {
   ),
   /** How each turnout is set. Session state: not part of the document, never undone. */
   turnouts: shallowRef<Record<string, string>>({}),
+  /** How each block and reversing switch is set. Session state too. */
+  switches: shallowRef<Record<string, string>>({}),
   /** The track system shown in the part strip. */
   catalogId: ref(catalogIndex[0]!.id),
   /**
@@ -115,14 +117,31 @@ function solve(): void {
     doc.wiring ?? EMPTY_WIRING,
     session.turnouts.value,
     session.index.value,
+    session.switches.value,
   )
+}
+
+/** Moves a block or reversing switch. Kept with the session, like turnout positions. */
+export function setSwitch(id: string, position: string): void {
+  session.switches.value = { ...session.switches.value, [id]: position }
+  solve()
+  saveSession()
+}
+
+function saveSession(): void {
+  void db
+    .putSession(store.doc.id, {
+      turnouts: session.turnouts.value,
+      switches: session.switches.value,
+    })
+    .catch(() => {})
 }
 
 /** Throws a turnout. Kept with the session, not the document. */
 export function setTurnout(id: string, route: string): void {
   session.turnouts.value = { ...session.turnouts.value, [id]: route }
   solve()
-  void db.putSession(store.doc.id, { turnouts: session.turnouts.value }).catch(() => {})
+  saveSession()
 }
 
 /** The line style a piece is drawn in: one per block, so blocks never differ by color alone. */
@@ -297,11 +316,20 @@ async function show(doc: LayoutDocument, record?: db.LayoutRecord): Promise<void
   session.changesSinceExport.value = record?.changesSinceExport ?? 0
   lastVersionAt = Date.now()
   await takeLock(doc.id)
-  const saved = (await db.getSession(doc.id).catch(() => null)) as { turnouts?: unknown } | null
-  session.turnouts.value =
-    saved?.turnouts && typeof saved.turnouts === 'object'
-      ? (saved.turnouts as Record<string, string>)
+  const saved = (await db.getSession(doc.id).catch(() => null)) as {
+    turnouts?: unknown
+    switches?: unknown
+  } | null
+  const positions = (value: unknown): Record<string, string> =>
+    value && typeof value === 'object'
+      ? Object.fromEntries(
+          Object.entries(value).filter(
+            (e): e is [string, string] => typeof e[1] === 'string' && e[1].length < 80,
+          ),
+        )
       : {}
+  session.turnouts.value = positions(saved?.turnouts)
+  session.switches.value = positions(saved?.switches)
   store.replace(doc)
   noteCatalogChanges()
   session.versions.value = await db.listVersions(doc.id)

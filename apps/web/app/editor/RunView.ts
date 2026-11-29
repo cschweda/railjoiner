@@ -118,15 +118,16 @@ export class RunView {
     }
   }
 
-  /** Puts the vehicles where they are now. The first is the locomotive. */
-  place(positions: readonly TrackPosition[], lengths: readonly number[]): void {
+  /** Puts the vehicles where they are now. `locos` marks the locomotives. */
+  place(
+    positions: readonly TrackPosition[],
+    lengths: readonly number[],
+    locos: readonly boolean[] = [true],
+  ): void {
     const scene = this.scene
     if (!scene) return
     while (this.vehicles.length < positions.length) {
-      const first = this.vehicles.length === 0
-      this.vehicles.push(
-        el('rect', { class: first ? 'rn-loco' : 'rn-car', y: -9, height: 18 }, this.train),
-      )
+      this.vehicles.push(el('rect', { y: -9, height: 18 }, this.train))
     }
     this.vehicles.forEach((rect, i) => {
       const position = positions[i]
@@ -138,6 +139,7 @@ export class RunView {
       const pose = poseOnPath(item, position.path, position.s)
       const length = lengths[i] ?? 80
       rect.removeAttribute('visibility')
+      rect.setAttribute('class', locos[i] ? 'rn-loco' : 'rn-car')
       rect.setAttribute('x', String(-length / 2))
       rect.setAttribute('width', String(length))
       const facing = position.dir > 0 ? pose.rot : pose.rot + 180

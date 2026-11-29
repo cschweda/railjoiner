@@ -4,7 +4,7 @@
   "name": "basic oval",
   "scale": "N",
   "catalogs": {
-    "atlas-c80": 2
+    "atlas-c80": 3
   },
   "benchwork": {
     "type": "open-grid",

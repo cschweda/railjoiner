@@ -48,7 +48,7 @@ describe.each(built)('$def.id', ({ def, doc, entry }) => {
 
   it('closes, with no open ends', () => {
     expect(graph.openEnds).toEqual([])
-    if (def.shape !== 'shelf') expect(graph.loops).toBeGreaterThanOrEqual(1)
+    if (def.shape !== 'shelf' && !def.pointToPoint) expect(graph.loops).toBeGreaterThanOrEqual(1)
     expect(graph.unknownPieces).toEqual([])
     expect(graph.slackJoints).toHaveLength(def.slackJoints ?? 0)
   })
@@ -65,7 +65,7 @@ describe.each(built)('$def.id', ({ def, doc, entry }) => {
   it('matches its generated file and has a loader', () => {
     check(`${def.id}.layout.json`, serializeLayout(doc))
     expect(premadeLoaders[def.id], `add ${def.id} to premadeLoaders`).toBeTypeOf('function')
-    expect(entry.pieces).toBe(def.steps.length)
+    expect(entry.pieces).toBe(def.steps.length + (def.flex?.length ?? 0))
   })
 })
 

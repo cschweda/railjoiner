@@ -3,7 +3,7 @@
   "name": "Kato Unitrack",
   "maker": "Kato",
   "line": "Unitrack",
-  "catalogVersion": 1,
+  "catalogVersion": 2,
   "parts": [
     {
       "id": "kato-unitrack:20-000",
@@ -206,6 +206,181 @@
       "verified": false,
       "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog. Entered as power-routing, which also needs checking.",
       "powerRouting": "routing"
+    },
+    {
+      "id": "kato-unitrack:20-030",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-030",
+      "name": "64 mm straight",
+      "nominal": "S64",
+      "kind": "track",
+      "geometry": {
+        "type": "straight",
+        "length": 64
+      },
+      "soldAs": {
+        "packOf": 2
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+    },
+    {
+      "id": "kato-unitrack:20-091",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-091",
+      "name": "45.5 mm straight",
+      "nominal": "S45.5",
+      "kind": "track",
+      "geometry": {
+        "type": "straight",
+        "length": 45.5
+      },
+      "soldAs": {
+        "packOf": 2
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+    },
+    {
+      "id": "kato-unitrack:20-320",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-320",
+      "name": "90° crossing, 124 mm",
+      "nominal": "X90",
+      "kind": "track",
+      "geometry": {
+        "type": "crossing",
+        "angle": 90,
+        "lengthA": 124,
+        "lengthB": 124
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "The 124 mm length and the 90 degree angle are as retailers list the part. Pack size is from memory. Not yet checked against Kato's own catalog."
+    },
+    {
+      "id": "kato-unitrack:20-210",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-210",
+      "name": "double crossover, 310 mm",
+      "nominal": "WX310",
+      "kind": "track",
+      "geometry": {
+        "type": "explicit",
+        "connections": [
+          {
+            "x": 0,
+            "y": 0,
+            "heading": 180
+          },
+          {
+            "x": 310,
+            "y": 0,
+            "heading": 0
+          },
+          {
+            "x": 0,
+            "y": 33,
+            "heading": 180
+          },
+          {
+            "x": 310,
+            "y": 33,
+            "heading": 0
+          }
+        ],
+        "paths": [
+          {
+            "from": 0,
+            "to": 1,
+            "parts": [
+              {
+                "kind": "line",
+                "length": 310
+              }
+            ]
+          },
+          {
+            "from": 2,
+            "to": 3,
+            "parts": [
+              {
+                "kind": "line",
+                "length": 310
+              }
+            ]
+          },
+          {
+            "from": 0,
+            "to": 3,
+            "parts": [
+              {
+                "kind": "line",
+                "length": 29.670057140034928
+              },
+              {
+                "kind": "arc",
+                "radius": 484.23771446309394,
+                "sweep": 15
+              },
+              {
+                "kind": "arc",
+                "radius": 484.23771446309394,
+                "sweep": -15
+              },
+              {
+                "kind": "line",
+                "length": 29.670057140034928
+              }
+            ]
+          },
+          {
+            "from": 2,
+            "to": 1,
+            "parts": [
+              {
+                "kind": "line",
+                "length": 29.670057140034928
+              },
+              {
+                "kind": "arc",
+                "radius": 484.23771446309394,
+                "sweep": -15
+              },
+              {
+                "kind": "arc",
+                "radius": 484.23771446309394,
+                "sweep": 15
+              },
+              {
+                "kind": "line",
+                "length": 29.670057140034928
+              }
+            ]
+          }
+        ],
+        "routes": {
+          "straight": [0, 1],
+          "cross": [2, 3]
+        },
+        "defaultRoute": "straight"
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "The 310 mm length and 33 mm track spacing are from memory of the Kato range. The shape of the two diagonals is a stand-in (15 degree arcs of about 484 mm radius); Kato does not publish it. Entered as isolating: the two tracks are joined electrically only when it is set to cross. All of this needs checking.",
+      "powerRouting": "isolating"
     },
     {
       "id": "kato-unitrack:20-048",

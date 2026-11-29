@@ -3,7 +3,7 @@
   "name": "Atlas Code 80",
   "maker": "Atlas",
   "line": "Code 80",
-  "catalogVersion": 2,
+  "catalogVersion": 3,
   "joiner": {
     "part": "atlas-c80:2535",
     "perJoint": 2
@@ -298,6 +298,42 @@
       "upc": null,
       "verified": false,
       "notes": "Part number and pack size are from memory and need checking."
+    },
+    {
+      "id": "atlas-c80:2541",
+      "maker": "Atlas",
+      "line": "Code 80",
+      "partNumber": "2541",
+      "name": "over and under pier set",
+      "nominal": "piers",
+      "kind": "accessory",
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Retailers describe the set as two each of twelve graded piers, from 9/64 in to 1 11/16 in in steps of 9/64 in. Not yet checked against Atlas's own catalog."
+    },
+    {
+      "id": "atlas-c80:2543",
+      "maker": "Atlas",
+      "line": "Code 80",
+      "partNumber": "2543",
+      "name": "bridge piers, 1 11/16 in",
+      "nominal": "piers",
+      "kind": "accessory",
+      "soldAs": {
+        "packOf": 3
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Retailers list it as three piers of 1 11/16 in. Not yet checked against Atlas's own catalog."
     }
-  ]
+  ],
+  "piers": {
+    "set": "atlas-c80:2541",
+    "perSet": 24,
+    "top": "atlas-c80:2543",
+    "height": 42.8625
+  }
 }

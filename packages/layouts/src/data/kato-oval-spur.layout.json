@@ -4,7 +4,7 @@
   "name": "oval with spur",
   "scale": "N",
   "catalogs": {
-    "kato-unitrack": 1
+    "kato-unitrack": 2
   },
   "benchwork": {
     "type": "open-grid",

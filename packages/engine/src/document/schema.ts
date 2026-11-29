@@ -43,6 +43,8 @@ export const trackSchema = z.strictObject({
   }),
   /** Insulated joints, keyed by endpoint (`piece.index`). */
   gaps: z.record(z.string().regex(/^[A-Za-z0-9_-]+\.\d+$/), gapSchema),
+  /** What holds raised track up: a foam incline (the default) or the maker's piers. */
+  support: z.enum(['foam', 'piers']).optional(),
 })
 
 /** The limits the plan is checked against. See DEFAULT_RULES for the defaults. */
@@ -76,17 +78,31 @@ const benchworkSchema = z.strictObject({
     .optional(),
 })
 
+/** The most packs, block switches, feeders and trains a layout may hold. */
+export const WIRING_LIMITS = { packs: 4, switches: 60, feeders: 400, trains: 4 } as const
+const atMost = (n: number, what: string) =>
+  [
+    (r: Record<string, unknown>) => Object.keys(r).length <= n,
+    { message: `too many ${what}` },
+  ] as const
+
 const wiringSchema = z.strictObject({
-  packs: z.record(idKey, z.strictObject({ part: z.string().min(1).max(80) })),
-  feeders: z.record(
-    idKey,
-    z.strictObject({
-      at: idKey,
-      source: idKey,
-      via: idKey.nullable(),
-      flip: z.boolean(),
-    }),
-  ),
+  /** DC, where a pack's voltage drives whatever is on its track, or DCC. Absent means DC. */
+  mode: z.enum(['dc', 'dcc']).optional(),
+  packs: z
+    .record(idKey, z.strictObject({ part: z.string().min(1).max(80) }))
+    .refine(...atMost(WIRING_LIMITS.packs, 'power packs')),
+  feeders: z
+    .record(
+      idKey,
+      z.strictObject({
+        at: idKey,
+        source: idKey,
+        via: idKey.nullable(),
+        flip: z.boolean(),
+      }),
+    )
+    .refine(...atMost(WIRING_LIMITS.feeders, 'feeders')),
   blocks: z.record(
     idKey,
     z.strictObject({
@@ -95,14 +111,32 @@ const wiringSchema = z.strictObject({
       style: z.enum(['heavy', 'thin', 'dashed']),
     }),
   ),
-  switches: z.record(idKey, z.strictObject({ name: z.string().min(1).max(60) })),
+  /**
+   * Switches between a pack and its feeders. A block switch chooses which pack feeds the
+   * track, or none; a reversing switch swaps the two wires.
+   */
+  switches: z
+    .record(
+      idKey,
+      z.strictObject({ name: z.string().min(1).max(60), kind: z.enum(['block', 'reverse']) }),
+    )
+    .refine(...atMost(WIRING_LIMITS.switches, 'switches')),
 })
 
 /** The trains that run on the layout: a locomotive and a number of cars each. */
-const rosterSchema = z.record(
-  idKey,
-  z.strictObject({ loco: z.string().min(1).max(80), cars: z.number().int().min(0).max(40) }),
-)
+const rosterSchema = z
+  .record(
+    idKey,
+    z.strictObject({
+      loco: z.string().min(1).max(80),
+      cars: z.number().int().min(0).max(40),
+      /** DCC: the decoder's address, and how many seconds it takes to speed up and slow down. */
+      address: z.number().int().min(1).max(9999).optional(),
+      accel: z.number().min(0).max(30).optional(),
+      decel: z.number().min(0).max(30).optional(),
+    }),
+  )
+  .refine(...atMost(WIRING_LIMITS.trains, 'trains'))
 
 /**
  * Terrain outlines are tested against every sample of track, so their size and number are

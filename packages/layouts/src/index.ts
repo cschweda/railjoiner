@@ -26,6 +26,18 @@ export const premadeLoaders: Record<string, () => Promise<{ default: unknown }>>
   'atlas-shelf-runaround': () => import('./data/atlas-shelf-runaround.layout.json'),
   'kato-shelf-runaround': () => import('./data/kato-shelf-runaround.layout.json'),
   'atlas-switching-puzzle': () => import('./data/atlas-switching-puzzle.layout.json'),
+  'atlas-dogbone': () => import('./data/atlas-dogbone.layout.json'),
+  'atlas-oval-reversing-loop': () => import('./data/atlas-oval-reversing-loop.layout.json'),
+  'kato-double-track-crossovers': () => import('./data/kato-double-track-crossovers.layout.json'),
+  'atlas-double-track-elevated': () => import('./data/atlas-double-track-elevated.layout.json'),
+  'atlas-twice-around': () => import('./data/atlas-twice-around.layout.json'),
+  'kato-figure-8-crossing': () => import('./data/kato-figure-8-crossing.layout.json'),
+  'atlas-figure-8-over-under': () => import('./data/atlas-figure-8-over-under.layout.json'),
+  'atlas-l-loop-each-end': () => import('./data/atlas-l-loop-each-end.layout.json'),
+  'atlas-l-two-towns': () => import('./data/atlas-l-two-towns.layout.json'),
+  'atlas-l-loop-yard': () => import('./data/atlas-l-loop-yard.layout.json'),
+  'atlas-u-loop-each-end': () => import('./data/atlas-u-loop-each-end.layout.json'),
+  'atlas-u-point-to-point': () => import('./data/atlas-u-point-to-point.layout.json'),
 }
 
 /** Loads a premade layout as a validated document. Rejects for an unknown id. */

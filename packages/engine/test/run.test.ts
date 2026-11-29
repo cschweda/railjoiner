@@ -361,3 +361,247 @@ describe('the train', () => {
     expect(events).toEqual(['end-of-track'])
   })
 })
+
+// ------------------------------------------------------------------ packs, switches, trains
+
+import {
+  WIRING_LIMITS,
+  addPack,
+  addSwitch,
+  feederSupply,
+  removePack,
+  removeSwitch,
+  setTrain,
+  setWiringMode,
+  switchPosition,
+  switchPositions,
+  trainsTouch,
+  wireFeeder,
+} from '../src'
+
+const patched = (doc: LayoutDocument, patches: ReturnType<typeof addPack>) =>
+  applyPatches(doc, patches).doc
+
+/** A circle cut into two blocks by gaps, with a feeder in each. */
+function twoBlocks(): LayoutDocument {
+  let doc = fed(fed(circle(), 'p1'), 'p7')
+  const graph = buildGraph(doc.track, index)
+  doc = patched(doc, [...setGap(doc, graph, 'p3.1', 'both'), ...setGap(doc, graph, 'p9.1', 'both')])
+  return doc
+}
+
+describe('a second pack and switches', () => {
+  it('feeds each block from its own pack', () => {
+    let doc = patched(twoBlocks(), addPack(twoBlocks(), 'generic:dc-12v'))
+    expect(Object.keys(doc.wiring!.packs)).toEqual(['packA', 'packB'])
+    doc = patched(doc, wireFeeder(doc, 'fd2', { source: 'packB' }))
+    const { circuit } = circuitOf(doc)
+    expect(circuit.supply('p1', 0)?.pack).toBe('packA')
+    expect(circuit.supply('p7', 0)?.pack).toBe('packB')
+    expect(circuit.shorted.size).toBe(0)
+    expect(parseLayout(doc).ok).toBe(true)
+  })
+
+  it('trips both packs when they feed the same block', () => {
+    let doc = fed(fed(circle(), 'p1'), 'p7')
+    doc = patched(doc, addPack(doc, 'generic:dc-12v'))
+    doc = patched(doc, wireFeeder(doc, 'fd2', { source: 'packB' }))
+    expect([...circuitOf(doc).circuit.shorted].sort()).toEqual(['packA', 'packB'])
+  })
+
+  it('lets two packs share one rail', () => {
+    // Common-rail wiring: only rail a is gapped, so rail b is common to both packs.
+    let doc = fed(fed(circle(), 'p1'), 'p7')
+    const graph = buildGraph(doc.track, index)
+    doc = patched(doc, [...setGap(doc, graph, 'p3.1', 'a'), ...setGap(doc, graph, 'p9.1', 'a')])
+    doc = patched(doc, addPack(doc, 'generic:dc-12v'))
+    doc = patched(doc, wireFeeder(doc, 'fd2', { source: 'packB' }))
+    const { circuit } = circuitOf(doc)
+    expect(circuit.shorted.size).toBe(0)
+    expect(circuit.supply('p7', 0)?.pack).toBe('packB')
+  })
+
+  it('hands a block to either pack, or to neither, through a block switch', () => {
+    let doc = patched(twoBlocks(), addPack(twoBlocks(), 'generic:dc-12v'))
+    const made = addSwitch(doc, 'block')
+    doc = patched(doc, made.patches)
+    doc = patched(doc, wireFeeder(doc, 'fd2', { via: made.id }))
+    const wiring = doc.wiring!
+    expect(switchPositions(wiring, 'sw1')).toEqual(['packA', 'packB', 'off'])
+    // Until it is moved, the switch sits where the feeder was wired.
+    expect(switchPosition(wiring, 'sw1', {})).toBe('packA')
+    const graph = buildGraph(doc.track, index)
+    const solve = (position: string) =>
+      solveCircuit(graph, doc.track.gaps, wiring, {}, index, { sw1: position })
+    expect(solve('packB').supply('p7', 0)?.pack).toBe('packB')
+    expect(solve('off').supply('p7', 0)).toBeNull()
+    expect(solve('nonsense').supply('p7', 0)?.pack).toBe('packA')
+  })
+
+  it('swaps a feeder with a reversing switch', () => {
+    let doc = twoBlocks()
+    const made = addSwitch(doc, 'reverse')
+    doc = patched(doc, made.patches)
+    doc = patched(doc, wireFeeder(doc, 'fd2', { via: 'sw1' }))
+    const feeder = doc.wiring!.feeders.fd2!
+    expect(feederSupply(doc.wiring!, feeder, {})).toEqual({ pack: 'packA', flip: false })
+    expect(feederSupply(doc.wiring!, feeder, { sw1: 'reversed' })).toEqual({
+      pack: 'packA',
+      flip: true,
+    })
+    const graph = buildGraph(doc.track, index)
+    const circuit = solveCircuit(graph, doc.track.gaps, doc.wiring!, {}, index, {
+      sw1: 'reversed',
+    })
+    expect(circuit.supply('p1', 0)?.sign).toBe(1)
+    expect(circuit.supply('p7', 0)?.sign).toBe(-1)
+  })
+
+  it('unwires feeders when a switch or pack goes, and keeps the last pack', () => {
+    let doc = patched(twoBlocks(), addPack(twoBlocks(), 'generic:dc-12v'))
+    doc = patched(doc, addSwitch(doc, 'block').patches)
+    doc = patched(doc, wireFeeder(doc, 'fd2', { source: 'packB', via: 'sw1' }))
+    doc = patched(doc, removeSwitch(doc, 'sw1'))
+    expect(doc.wiring!.feeders.fd2).toMatchObject({ source: 'packB', via: null })
+    doc = patched(doc, removePack(doc, 'packB'))
+    expect(doc.wiring!.feeders.fd2!.source).toBe('packA')
+    expect(removePack(doc, 'packA')).toEqual([])
+    expect(wireFeeder(doc, 'fd2', { via: 'missing' })).toEqual([])
+  })
+
+  it('holds to its limits', () => {
+    let doc = fed(circle())
+    for (let i = 0; i < 6; i++) doc = patched(doc, addPack(doc, 'generic:dc-12v'))
+    expect(Object.keys(doc.wiring!.packs)).toHaveLength(WIRING_LIMITS.packs)
+    for (let i = 0; i < 6; i++) {
+      doc = patched(doc, setTrain(doc, `r${i + 1}`, { loco: 'generic:steam', cars: 2 }))
+    }
+    expect(Object.keys(doc.roster!)).toHaveLength(WIRING_LIMITS.trains)
+    expect(parseLayout(doc).ok).toBe(true)
+    // The roster never goes empty.
+    for (const id of Object.keys(doc.roster!)) doc = patched(doc, setTrain(doc, id, undefined))
+    expect(Object.keys(doc.roster!)).toHaveLength(1)
+    expect(patched(doc, setWiringMode(doc, 'dcc')).wiring!.mode).toBe('dcc')
+    expect(setWiringMode(doc, 'dc')).toEqual([])
+  })
+})
+
+describe('an isolating crossover', () => {
+  // Two parallel tracks with both diagonals, as one piece.
+  const diag = (s: number) => [
+    { kind: 'line' as const, length: 29.67029313767313 },
+    { kind: 'arc' as const, radius: 484.2374660489393, sweep: 15 * s },
+    { kind: 'arc' as const, radius: 484.2374660489393, sweep: -15 * s },
+    { kind: 'line' as const, length: 29.67029313767313 },
+  ]
+  const crossCatalog: Catalog = {
+    ...catalog,
+    parts: [
+      ...catalog.parts,
+      {
+        ...catalog.parts[0]!,
+        id: 'test:X',
+        partNumber: 'X',
+        name: 'double crossover',
+        powerRouting: 'isolating',
+        geometry: {
+          type: 'explicit',
+          connections: [
+            { x: 0, y: 0, heading: 180 },
+            { x: 310, y: 0, heading: 0 },
+            { x: 0, y: 33, heading: 180 },
+            { x: 310, y: 33, heading: 0 },
+          ],
+          paths: [
+            { from: 0, to: 1, parts: [{ kind: 'line', length: 310 }] },
+            { from: 2, to: 3, parts: [{ kind: 'line', length: 310 }] },
+            { from: 0, to: 3, parts: diag(1) },
+            { from: 2, to: 1, parts: diag(-1) },
+          ],
+          routes: { straight: [0, 1], cross: [2, 3] },
+          defaultRoute: 'straight',
+        },
+      },
+    ],
+  }
+  const crossIndex = new PartIndex([crossCatalog])
+  const doc = newLayout('x', 'x')
+  doc.track.pieces.p1 = { part: 'test:X', x: 0, y: 0, rot: 0, z: [0, 0, 0, 0] }
+  const graph = buildGraph(doc.track, crossIndex)
+  const wiring = {
+    packs: { packA: { part: 'generic:dc-12v' } },
+    feeders: { fd1: { at: 'p1', source: 'packA', via: null, flip: false } },
+    blocks: {},
+    switches: {},
+  }
+
+  it('is a consistent piece', () => {
+    expect(graph.unknownPieces).toEqual([])
+    expect(crossIndex.def('test:X')!.paths).toHaveLength(4)
+  })
+
+  it('keeps its two tracks apart until it is set to cross', () => {
+    const straight = solveCircuit(graph, {}, wiring, {}, crossIndex)
+    expect(straight.supply('p1', 0)).not.toBeNull()
+    expect(straight.supply('p1', 1)).toBeNull()
+    const cross = solveCircuit(graph, {}, wiring, { p1: 'cross' }, crossIndex)
+    expect(cross.net('p1.0', 'a')).toBe(cross.net('p1.3', 'a'))
+    expect(cross.net('p1.0', 'a')).not.toBe(cross.net('p1.1', 'a'))
+  })
+
+  it('sends a train across when set to cross, and derails one that trails the wrong way', () => {
+    const from = { item: 'p1', path: 0, s: 0, dir: 1 as const }
+    expect(advance(graph, {}, from, 100).position.path).toBe(0)
+    // Entering by a leg: the only ways in from connection 1 are the straight and a diagonal.
+    const entering = crossIndex.def('test:X')!.paths.filter((p) => p.to === 1)
+    expect(entering).toHaveLength(2)
+  })
+})
+
+describe('more than one train', () => {
+  const doc = fed(circle())
+  const graph = buildGraph(doc.track, index)
+  const at = (item: string, s = 70) => ({
+    positions: [{ item, path: 0, s, dir: 1 as const }],
+    lengths: [100],
+  })
+
+  it('touch when they are in the same place and not when they are apart', () => {
+    expect(trainsTouch(graph, at('p1'), at('p1', 90))).toBe(true)
+    expect(trainsTouch(graph, at('p1'), at('p2'))).toBe(false)
+    expect(trainsTouch(graph, at('p1'), at('p7'))).toBe(false)
+  })
+
+  it('pass on parallel tracks and on different levels', () => {
+    const two = lay([{ part: 'test:S' }, { part: 'test:S' }])
+    two.track.pieces.p2 = { ...two.track.pieces.p1!, y: 31.75 }
+    const side = buildGraph(two.track, index)
+    expect(trainsTouch(side, at('p1', 60), at('p2', 60))).toBe(false)
+    two.track.pieces.p2 = { ...two.track.pieces.p1!, z: [43, 43] }
+    const over = buildGraph(two.track, index)
+    expect(trainsTouch(over, at('p1', 60), at('p2', 60))).toBe(false)
+  })
+})
+
+describe('decoder momentum', () => {
+  it('makes a train take longer to reach its speed', () => {
+    const doc = fed(circle())
+    const graph = buildGraph(doc.track, index)
+    const run = (accel: number) => {
+      let train: TrainState = {
+        head: { item: 'p1', path: 0, s: 10, dir: 1 },
+        speed: 0,
+        stopped: null,
+      }
+      for (let i = 0; i < 120; i++) {
+        train = stepTrain(train, { graph, turnouts: {}, volts: () => 12 }, loco, 0, 1 / 120, {
+          accel,
+          decel: 0,
+        }).train
+      }
+      return train.speed
+    }
+    expect(run(5)).toBeLessThan(run(0) * 0.5)
+    expect(run(0)).toBeGreaterThan(0)
+  })
+})

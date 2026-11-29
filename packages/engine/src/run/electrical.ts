@@ -15,18 +15,57 @@ export interface Feeder {
   at: string
   /** The power pack it comes from. */
   source: string
-  /** A block switch between the pack and the track, or null. Not used yet. */
+  /** A block or reversing switch between the pack and the track, or null. */
   via: string | null
   /** Swaps which rail gets which terminal. */
   flip: boolean
 }
 
 export interface Wiring {
+  mode?: 'dc' | 'dcc'
   packs: Record<string, { part: string }>
   feeders: Record<string, Feeder>
   /** Names for blocks. A block is the stretch of track bounded by gaps; this only names it. */
   blocks: Record<string, { name: string; anchor: string; style: 'heavy' | 'thin' | 'dashed' }>
-  switches: Record<string, { name: string }>
+  switches: Record<string, { name: string; kind: 'block' | 'reverse' }>
+}
+
+/**
+ * How each switch is set: for a block switch a pack id or `off`, for a reversing switch
+ * `normal` or `reversed`. Session state, like turnout positions.
+ */
+export type SwitchStates = Readonly<Record<string, string>>
+
+/** The positions a switch has, in the order they are offered. */
+export function switchPositions(wiring: Wiring, id: string): string[] {
+  const def = wiring.switches[id]
+  if (!def) return []
+  return def.kind === 'reverse' ? ['normal', 'reversed'] : [...Object.keys(wiring.packs), 'off']
+}
+
+/** Where a switch is set, falling back to what its feeders are wired for. */
+export function switchPosition(wiring: Wiring, id: string, states: SwitchStates): string {
+  const positions = switchPositions(wiring, id)
+  const chosen = states[id]
+  if (chosen && positions.includes(chosen)) return chosen
+  if (wiring.switches[id]?.kind === 'reverse') return 'normal'
+  const wired = Object.values(wiring.feeders).find((f) => f.via === id)?.source
+  return wired && positions.includes(wired) ? wired : (positions[0] ?? 'off')
+}
+
+/** The pack a feeder is connected to through its switch, and which way round, or null if off. */
+export function feederSupply(
+  wiring: Wiring,
+  feeder: Feeder,
+  states: SwitchStates,
+): { pack: string; flip: boolean } | null {
+  const def = feeder.via ? wiring.switches[feeder.via] : undefined
+  if (!def || !feeder.via) return { pack: feeder.source, flip: feeder.flip }
+  const position = switchPosition(wiring, feeder.via, states)
+  if (def.kind === 'reverse') {
+    return { pack: feeder.source, flip: feeder.flip !== (position === 'reversed') }
+  }
+  return position === 'off' ? null : { pack: position, flip: feeder.flip }
 }
 
 export const EMPTY_WIRING: Wiring = { packs: {}, feeders: {}, blocks: {}, switches: {} }
@@ -99,6 +138,7 @@ export function solveCircuit(
   wiring: Wiring,
   turnouts: TurnoutStates,
   index: PartIndex,
+  switches: SwitchStates = {},
 ): Circuit {
   const ids = new Map<string, number>()
   const parent: number[] = []
@@ -131,11 +171,14 @@ export function solveCircuit(
   for (const item of graph.items.values()) {
     const def = item.def
     if (!def) continue
-    const routing = index.part(item.placement.part)?.powerRouting === 'routing'
+    const mode = index.part(item.placement.part)?.powerRouting
+    const routing = mode === 'routing'
     const frog = routing ? frogRails(def) : new Map<number, Rail>()
     const route = routeOf(item, turnouts)
     const selected = new Set(route ? def.routes?.[route] : [])
     def.paths.forEach((path, i) => {
+      // An isolating piece joins nothing along a path it is not set for.
+      if (mode === 'isolating' && def.routes && !selected.has(i)) return
       for (const rail of ['a', 'b'] as const) {
         if (routing && frog.get(i) === rail && !selected.has(i)) continue
         join(node(endpointId(item.id, path.from), rail), node(endpointId(item.id, path.to), rail))
@@ -186,18 +229,30 @@ export function solveCircuit(
   }
   for (const feeder of Object.values(wiring.feeders)) {
     const item = graph.items.get(feeder.at)
-    if (!item?.def || !wiring.packs[feeder.source]) continue
+    const supply = feederSupply(wiring, feeder, switches)
+    if (!item?.def || !supply || !wiring.packs[supply.pack]) continue
     const k = item.def.paths[0]?.from ?? 0
     const end = endpointId(item.id, k)
-    put(find(node(end, 'a')), feeder.source, feeder.flip ? -1 : 1)
-    put(find(node(end, 'b')), feeder.source, feeder.flip ? 1 : -1)
+    put(find(node(end, 'a')), supply.pack, supply.flip ? -1 : 1)
+    put(find(node(end, 'b')), supply.pack, supply.flip ? 1 : -1)
   }
 
   const shorted = new Set<string>()
-  for (const list of feeds.values()) {
+  // Two packs may share one rail (common-rail wiring). Sharing two is one pack feeding the
+  // other: both trip.
+  const shared = new Map<string, Set<number>>()
+  for (const [net, list] of feeds) {
     for (const f of list) {
       if (list.some((g) => g.pack === f.pack && g.sign !== f.sign)) shorted.add(f.pack)
+      for (const g of list) {
+        if (g.pack <= f.pack) continue
+        const key = `${f.pack}|${g.pack}`
+        shared.set(key, (shared.get(key) ?? new Set()).add(net))
+      }
     }
+  }
+  for (const [key, nets] of shared) {
+    if (nets.size > 1) for (const pack of key.split('|')) shorted.add(pack)
   }
 
   const groups = new Map<string, string[]>()

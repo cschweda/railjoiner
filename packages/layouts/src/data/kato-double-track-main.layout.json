@@ -4,7 +4,7 @@
   "name": "double-track main",
   "scale": "N",
   "catalogs": {
-    "kato-unitrack": 1
+    "kato-unitrack": 2
   },
   "benchwork": {
     "type": "open-grid",
@@ -286,12 +286,21 @@
     "packs": {
       "packA": {
         "part": "generic:dc-12v"
+      },
+      "packB": {
+        "part": "generic:dc-12v"
       }
     },
     "feeders": {
       "fd1": {
         "at": "p1",
         "source": "packA",
+        "via": null,
+        "flip": false
+      },
+      "fd2": {
+        "at": "p13",
+        "source": "packB",
         "via": null,
         "flip": false
       }
@@ -303,6 +312,10 @@
     "r1": {
       "loco": "generic:four-axle-diesel",
       "cars": 4
+    },
+    "r2": {
+      "loco": "generic:four-axle-diesel",
+      "cars": 3
     }
   }
 }

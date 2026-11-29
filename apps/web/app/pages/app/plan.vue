@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   addFeeder,
+  addSwitch,
   buyUrl,
   catalogIdOf,
   chainLength,
@@ -12,6 +13,7 @@ import {
   removeFeeder,
   rulesOf,
   setGap,
+  wireFeeder,
   setHeights,
   setRules,
   type Check,
@@ -206,8 +208,42 @@ function endRamp(endpoint: string) {
 const feederHere = computed(() => {
   const id = selected.value?.id
   const entry = Object.entries(doc.value.wiring?.feeders ?? {}).find(([, f]) => f.at === id)
-  return entry ? { id: entry[0], flip: entry[1].flip } : null
+  return entry ? { id: entry[0], ...entry[1] } : null
 })
+const packNames = computed(() =>
+  Object.keys(doc.value.wiring?.packs ?? {}).map((id, n) => ({
+    id,
+    name: `pack ${id.startsWith('pack') && id.length === 5 ? id.slice(4) : n + 1}`,
+  })),
+)
+const switchNames = computed(() =>
+  Object.entries(doc.value.wiring?.switches ?? {}).map(([id, s]) => ({ id, name: s.name })),
+)
+
+function setFeederPack(source: string) {
+  if (!feederHere.value || session.readOnly.value) return
+  session.store.commit('rewired a feeder', wireFeeder(doc.value, feederHere.value.id, { source }))
+  announce('feeder moved to the other power pack')
+}
+
+/** Puts the feeder through a switch, making a new one when asked. */
+function setFeederSwitch(value: string) {
+  const feeder = feederHere.value
+  if (!feeder || session.readOnly.value) return
+  let via: string | null = value || null
+  if (value === 'new-block' || value === 'new-reverse') {
+    const made = addSwitch(doc.value, value === 'new-block' ? 'block' : 'reverse')
+    if (!made.id) return
+    session.store.commit('added a switch', made.patches)
+    via = made.id
+  }
+  session.store.commit('rewired a feeder', wireFeeder(session.store.doc, feeder.id, { via }))
+  announce(
+    via
+      ? 'the feeder now goes through a switch. set the switch on the run screen.'
+      : 'the feeder is wired straight to its power pack',
+  )
+}
 
 function feed() {
   if (!selected.value || session.readOnly.value) return
@@ -405,6 +441,34 @@ const step = computed(() => (units.value === 'in' ? 0.05 : 1))
                 </button>
               </template>
             </div>
+
+            <template v-if="feederHere">
+              <div v-if="packNames.length > 1" class="field">
+                <label class="lb" for="feeder-pack">fed from</label>
+                <select
+                  id="feeder-pack"
+                  :value="feederHere.source"
+                  :disabled="session.readOnly.value"
+                  @change="setFeederPack(($event.target as HTMLSelectElement).value)"
+                >
+                  <option v-for="p in packNames" :key="p.id" :value="p.id">{{ p.name }}</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="lb" for="feeder-switch">through a switch</label>
+                <select
+                  id="feeder-switch"
+                  :value="feederHere.via ?? ''"
+                  :disabled="session.readOnly.value"
+                  @change="setFeederSwitch(($event.target as HTMLSelectElement).value)"
+                >
+                  <option value="">no switch</option>
+                  <option v-for="s in switchNames" :key="s.id" :value="s.id">{{ s.name }}</option>
+                  <option value="new-block">a new block switch (choose the pack, or off)</option>
+                  <option value="new-reverse">a new reversing switch (swap the wires)</option>
+                </select>
+              </div>
+            </template>
 
             <div class="row">
               <template v-for="end in selected.ends" :key="`gap-${end.endpoint}`">

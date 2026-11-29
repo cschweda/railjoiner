@@ -147,6 +147,7 @@ export class Scene3D {
   private readonly scenery = new Group()
   private readonly resize: ResizeObserver
   private vehicles: Group[] = []
+  private vehiclesMade = ''
   private graph: TrackGraph | null = null
   private mode: CameraMode = 'trackside'
   private center = new Vector3()
@@ -396,10 +397,32 @@ export class Scene3D {
     this.render()
   }
 
-  /** Puts the vehicles where they are now and draws a frame. The first is the locomotive. */
-  place(positions: readonly TrackPosition[], lengths: readonly number[]): void {
+  /**
+   * Puts the vehicles where they are now and draws a frame. `locos` marks the locomotives;
+   * the first vehicle is the locomotive the cab view rides in.
+   */
+  place(
+    positions: readonly TrackPosition[],
+    lengths: readonly number[],
+    locos: readonly boolean[] = [true],
+  ): void {
     const graph = this.graph
     if (!graph) return
+    // The vehicles are built once and moved after that; a different train is built afresh.
+    const made = lengths.map((l, i) => `${l}${locos[i] ? 'L' : ''}`).join(',')
+    if (made !== this.vehiclesMade) {
+      for (const vehicle of this.vehicles) {
+        this.train.remove(vehicle)
+        vehicle.traverse((o) => {
+          if (o instanceof ThreeMesh) {
+            o.geometry.dispose()
+            ;(o.material as MeshStandardMaterial).dispose()
+          }
+        })
+      }
+      this.vehicles = []
+      this.vehiclesMade = made
+    }
     while (this.vehicles.length < positions.length) {
       const i = this.vehicles.length
       const length = lengths[i] ?? 80
@@ -407,13 +430,13 @@ export class Scene3D {
       const body = new ThreeMesh(
         new BoxGeometry(length - 3, BODY.height, BODY.width),
         new MeshStandardMaterial({
-          color: i === 0 ? COLOR.loco : COLOR.cars[(i - 1) % COLOR.cars.length]!,
+          color: locos[i] ? COLOR.loco : COLOR.cars[i % COLOR.cars.length]!,
           roughness: 0.7,
         }),
       )
       body.position.y = BODY.clearance + BODY.height / 2
       vehicle.add(body)
-      if (i === 0) {
+      if (locos[i]) {
         // The locomotive's hood, so the front can be told from the back.
         const hood = new ThreeMesh(
           new BoxGeometry(length * 0.45, 3, BODY.width * 0.7),

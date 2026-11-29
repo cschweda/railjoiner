@@ -37,7 +37,7 @@ export interface PartsLine {
   /** Packs still to buy after subtracting what is owned. */
   packs: number
   buyUrl: string
-  /** True for lines counted from the plan rather than placed: rail joiners. */
+  /** True for lines counted from the plan rather than placed: rail joiners and piers. */
   derived: boolean
   verified: boolean
   /** For flex: the runs cut from the sections, and what is left over, in millimeters. */
@@ -52,6 +52,32 @@ export interface PartsList {
   toBuy: number
   /** Piece ids whose part is not in a loaded catalog, so not counted. */
   unknown: string[]
+}
+
+/** Track lower than this above the base needs nothing under it, in millimeters. */
+const PIER_MIN = 2
+
+/**
+ * Raised joints by catalog: those at the full pier height or above, and those still climbing.
+ * Only catalogs that list piers are counted.
+ */
+export function pierCounts(
+  graph: TrackGraph,
+  index: PartIndex,
+): Map<string, { top: number; graded: number }> {
+  const counts = new Map<string, { top: number; graded: number }>()
+  for (const joint of graph.joints) {
+    const end = graph.endpoints.get(joint.a)
+    const item = graph.items.get(itemIdOf(joint.a))
+    const catalogId = item && catalogIdOf(item.placement.part)
+    const piers = catalogId ? index.catalogs.get(catalogId)?.piers : undefined
+    if (!end || !catalogId || !piers || end.z < PIER_MIN) continue
+    const count = counts.get(catalogId) ?? { top: 0, graded: 0 }
+    if (end.z >= piers.height - 1) count.top++
+    else count.graded++
+    counts.set(catalogId, count)
+  }
+  return counts
 }
 
 /**
@@ -99,6 +125,15 @@ export function partsList(
     if (!part) continue
     const joiner = index.catalogs.get(catalogIdOf(part.id))?.joiner
     if (joiner) usedByPart.set(joiner.part, (usedByPart.get(joiner.part) ?? 0) + joiner.perJoint)
+  }
+
+  // Piers: one under every raised joint, when the layout holds its track up on piers.
+  if (doc.track.support === 'piers') {
+    for (const [catalogId, count] of pierCounts(graph, index)) {
+      const piers = index.catalogs.get(catalogId)!.piers!
+      if (count.top > 0) usedByPart.set(piers.top, count.top)
+      if (count.graded > 0) usedByPart.set(piers.set, Math.ceil(count.graded / piers.perSet))
+    }
   }
 
   const lines: PartsLine[] = []
@@ -152,7 +187,8 @@ export function partsList(
         ownedUnit: 'pieces',
         packOf: part.soldAs.packOf,
         packs: Math.ceil(Math.max(0, used - have) / part.soldAs.packOf),
-        derived: part.id === joinerId,
+        derived:
+          part.id === joinerId || part.id === catalog.piers?.top || part.id === catalog.piers?.set,
         ...(flexCuts.has(part.id)
           ? { flex: { runs: flexRuns.get(part.id)!, offcuts: flexCuts.get(part.id)!.offcuts } }
           : {}),

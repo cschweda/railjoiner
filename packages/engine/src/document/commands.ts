@@ -5,7 +5,7 @@ import type { Rules } from '../graph/checks'
 import { EMPTY_WIRING, type Wiring } from '../run/electrical'
 import { EMPTY_SCENERY, EMPTY_TERRAIN, SCENERY_LIMITS, type Hill, type Scenery } from '../scenery'
 import type { Patch } from './patch'
-import type { LayoutDocument } from './schema'
+import { WIRING_LIMITS, type LayoutDocument } from './schema'
 
 /** The next free id with the given prefix: p1, p2, ... */
 export function nextId(existing: Readonly<Record<string, unknown>>, prefix: string): string {
@@ -174,12 +174,109 @@ export function setGap(
   return patches
 }
 
-/** Patches that set the train that runs on the layout. */
+type Train = NonNullable<LayoutDocument['roster']>[string]
+
+/** Patches that add, change or (with `undefined`) remove a train. The roster keeps at least one. */
+export function setTrain(doc: LayoutDocument, id: string, train: Train | undefined): Patch[] {
+  const roster = doc.roster ?? {}
+  if (train === undefined) {
+    if (!roster[id] || Object.keys(roster).length <= 1) return []
+    return [{ path: ['roster', id], value: undefined }]
+  }
+  if (!roster[id] && Object.keys(roster).length >= WIRING_LIMITS.trains) return []
+  const next = { ...train, cars: Math.max(0, Math.min(40, Math.round(train.cars))) }
+  if (JSON.stringify(roster[id]) === JSON.stringify(next)) return []
+  return doc.roster
+    ? [{ path: ['roster', id], value: next }]
+    : [{ path: ['roster'], value: { [id]: next } }]
+}
+
+/** Patches that change the wiring as a whole, creating it if the layout has none. */
+function setWiring(doc: LayoutDocument, change: (w: Wiring) => Wiring | null): Patch[] {
+  const next = change(doc.wiring ?? EMPTY_WIRING)
+  return next ? [{ path: ['wiring'], value: next }] : []
+}
+
+/** Patches that switch the layout between DC and DCC. */
+export const setWiringMode = (doc: LayoutDocument, mode: 'dc' | 'dcc'): Patch[] =>
+  setWiring(doc, (w) => ((w.mode ?? 'dc') === mode ? null : { ...w, mode }))
+
+/** Patches that add a power pack, up to the limit. */
+export function addPack(doc: LayoutDocument, part: string): Patch[] {
+  return setWiring(doc, (w) => {
+    if (Object.keys(w.packs).length >= WIRING_LIMITS.packs) return null
+    const id = ['packA', 'packB', 'packC', 'packD'].find((k) => !w.packs[k])
+    return id ? { ...w, packs: { ...w.packs, [id]: { part } } } : null
+  })
+}
+
+/** Patches that remove a pack. Its feeders go back to the first pack left; the last pack stays. */
+export function removePack(doc: LayoutDocument, id: string): Patch[] {
+  return setWiring(doc, (w) => {
+    const rest = Object.keys(w.packs).filter((k) => k !== id)
+    if (!w.packs[id] || rest.length === 0) return null
+    const packs = Object.fromEntries(Object.entries(w.packs).filter(([k]) => k !== id))
+    const feeders = Object.fromEntries(
+      Object.entries(w.feeders).map(([k, f]) => [
+        k,
+        f.source === id ? { ...f, source: rest[0]! } : f,
+      ]),
+    )
+    return { ...w, packs, feeders }
+  })
+}
+
+/** Patches that add a block or reversing switch and return its id through `made`. */
+export function addSwitch(
+  doc: LayoutDocument,
+  kind: 'block' | 'reverse',
+  name?: string,
+): { patches: Patch[]; id: string | null } {
+  const w = doc.wiring ?? EMPTY_WIRING
+  if (Object.keys(w.switches).length >= WIRING_LIMITS.switches) return { patches: [], id: null }
+  const id = nextId(w.switches, 'sw')
+  const label = name ?? `${kind === 'block' ? 'block' : 'reversing'} switch ${id.slice(2)}`
+  return {
+    id,
+    patches: setWiring(doc, (now) => ({
+      ...now,
+      switches: { ...now.switches, [id]: { name: label, kind } },
+    })),
+  }
+}
+
+/** Patches that remove a switch and wire its feeders straight to their packs. */
+export function removeSwitch(doc: LayoutDocument, id: string): Patch[] {
+  return setWiring(doc, (w) => {
+    if (!w.switches[id]) return null
+    const switches = Object.fromEntries(Object.entries(w.switches).filter(([k]) => k !== id))
+    const feeders = Object.fromEntries(
+      Object.entries(w.feeders).map(([k, f]) => [k, f.via === id ? { ...f, via: null } : f]),
+    )
+    return { ...w, switches, feeders }
+  })
+}
+
+/** Patches that change which pack a feeder comes from, or the switch it goes through. */
+export function wireFeeder(
+  doc: LayoutDocument,
+  id: string,
+  change: { source?: string; via?: string | null },
+): Patch[] {
+  const w = doc.wiring
+  const feeder = w?.feeders[id]
+  if (!w || !feeder) return []
+  const source =
+    change.source !== undefined && w.packs[change.source] ? change.source : feeder.source
+  const via =
+    change.via === undefined ? feeder.via : change.via && w.switches[change.via] ? change.via : null
+  if (source === feeder.source && via === feeder.via) return []
+  return [{ path: ['wiring', 'feeders', id], value: { ...feeder, source, via } }]
+}
+
+/** Patches that set the first train on the layout. */
 export function setRoster(doc: LayoutDocument, loco: string, cars: number): Patch[] {
-  const next = { r1: { loco, cars: Math.max(0, Math.min(40, Math.round(cars))) } }
-  return JSON.stringify(doc.roster) === JSON.stringify(next)
-    ? []
-    : [{ path: ['roster'], value: next }]
+  return setTrain(doc, 'r1', { ...doc.roster?.r1, loco, cars })
 }
 
 const LIMIT_OF: Record<string, number | undefined> = {

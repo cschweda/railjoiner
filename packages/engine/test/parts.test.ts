@@ -99,3 +99,68 @@ describe('export', () => {
     expect(partsListCsv(hostile)).toContain(`"'=HYPERLINK(""x"")"`)
   })
 })
+
+describe('piers', () => {
+  it('counts a pier under each raised joint when the layout stands on piers', async () => {
+    const {
+      pierCounts,
+      partsList: list,
+      buildGraph: build,
+      PartIndex: Index,
+      newLayout: fresh,
+    } = await import('../src')
+    const { testCatalog: base } = await import('./helpers')
+    const withPiers = {
+      ...base,
+      piers: { set: 'test:PS', perSet: 24, top: 'test:PT', height: 40 },
+      parts: [
+        ...base.parts,
+        {
+          ...base.parts.at(-1)!,
+          id: 'test:PS',
+          partNumber: 'PS',
+          name: 'pier set',
+          soldAs: { packOf: 1 },
+        },
+        {
+          ...base.parts.at(-1)!,
+          id: 'test:PT',
+          partNumber: 'PT',
+          name: 'bridge piers',
+          soldAs: { packOf: 3 },
+        },
+      ],
+    }
+    const idx = new Index([withPiers])
+    const doc = fresh('p', 'p')
+    // Four straights in a row: flat, climbing to 20, climbing to 40, level at 40.
+    const zs = [
+      [0, 0],
+      [0, 20],
+      [20, 40],
+      [40, 40],
+    ]
+    zs.forEach((z, i) => {
+      doc.track.pieces[`p${i + 1}`] = {
+        part: 'test:S',
+        x: -127 * i,
+        y: 0,
+        rot: 0,
+        z: [z[1]!, z[0]!],
+      }
+    })
+    const graph = build(doc.track, idx)
+    expect(graph.joints).toHaveLength(3)
+    expect(pierCounts(graph, idx).get('test')).toEqual({ top: 1, graded: 1 })
+    // Not counted until the layout says its track stands on piers.
+    expect(list(doc, graph, idx).lines.some((l) => l.partNumber === 'PT')).toBe(false)
+    doc.track.support = 'piers'
+    const lines = list(doc, graph, idx).lines
+    expect(lines.find((l) => l.partNumber === 'PT')).toMatchObject({
+      used: 1,
+      packs: 1,
+      derived: true,
+    })
+    expect(lines.find((l) => l.partNumber === 'PS')).toMatchObject({ used: 1, packs: 1 })
+  })
+})

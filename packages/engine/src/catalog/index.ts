@@ -20,8 +20,12 @@ export const catalogPartSchema = z.strictObject({
   geometry: geometrySpecSchema.optional(),
   soldAs: soldAsSchema,
   upc: z.string().nullable(),
-  /** For a turnout: whether it feeds only the route it is set to. Absent means it feeds both. */
-  powerRouting: z.enum(['none', 'routing']).optional(),
+  /**
+   * For a piece with routes: `routing` feeds only the frog rail of the route it is set to;
+   * `isolating` connects nothing along a path that is not part of the route it is set to, as
+   * in a double crossover whose two tracks stay separate. Absent means every path is live.
+   */
+  powerRouting: z.enum(['none', 'routing', 'isolating']).optional(),
   /** False until the part number, pack size and every dimension are checked against the maker. */
   verified: z.boolean(),
   notes: z.string().optional(),
@@ -36,6 +40,18 @@ export const catalogSchema = z.strictObject({
   catalogVersion: z.number().int().positive(),
   /** Set when sections need separate rail joiners. Unitrack does not. */
   joiner: z.strictObject({ part: z.string(), perJoint: z.number().int().positive() }).optional(),
+  /**
+   * The maker's piers for raised track: a set of graded piers for the ramps, and full-height
+   * piers of `height` millimeters for track that has finished climbing.
+   */
+  piers: z
+    .strictObject({
+      set: z.string(),
+      perSet: z.number().int().positive(),
+      top: z.string(),
+      height: z.number().positive().max(500),
+    })
+    .optional(),
   parts: z.array(catalogPartSchema).min(1),
 })
 
