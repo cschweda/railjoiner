@@ -5,6 +5,8 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 ## [Unreleased]
 
 ### Added
+- **Settings and About**, modeled on Drafter's: a Settings dialog for units, theme and shop links; an About menu with the version (0.1.0), the build, the system and browser, and the source on GitHub.
+- **Report a problem and Suggest an idea**, sent from the app by email through a Netlify Function and Resend, or as a GitHub issue where that is not set up. Both include the version, system and browser automatically.
 - **Coffee tables as shadow boxes:** two 24 × 48 in coffee-table layouts, and for a coffee table built from scratch the benchwork view lists the sides, the ledge and the tempered glass top, with 5 to 8 in clear under the glass.
 - **Right-click menus** on the plan, scenery, benchwork and run drawings, in place of the browser's menu, with keyboard access on the plan.
 - **Suggested scenery** for every premade layout, shown in the library preview, with a switch to leave it behind.
@@ -30,7 +32,7 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 - CI: formatting, lint, type checks, unit tests, build, bundle budget, axe-core on every screen in both themes, and a keyboard-only walkthrough.
 - `netlify.toml` for static hosting.
 - Plausible analytics (cookieless, no personal data) on the production site only.
-- Design document (`docs/DESIGN.md`, draft 15): goals, stack, storage, the layout document, catalogs and buying, premade layouts, benchwork, terrain, run mode, accessibility, phases and decisions.
+- Design document (`docs/DESIGN.md`, draft 16): goals, stack, storage, the layout document, catalogs and buying, premade layouts, benchwork, terrain, run mode, accessibility, phases and decisions.
 - Benchwork guide (`docs/BENCHWORK.md`): eight benchwork styles with measurements.
 - UI direction (`docs/UI.md`): the "Line diagram" look, tokens, contrast, focus and the Nuxt UI mapping.
 - Kickoff prompt for Phase 1 (`docs/KICKOFF_PROMPT.md`).

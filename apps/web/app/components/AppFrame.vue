@@ -1,6 +1,10 @@
 <script setup lang="ts">
-import { saveSettings, session, start } from '~/lib/session'
-import { formatFootprint, type Units } from '~/lib/units'
+import { REPO_URL, currentAbout, detailsText } from '~/lib/about'
+import { openMenu } from '~/lib/menu'
+import { aboutOpen, reportOpen, settingsOpen } from '~/lib/report'
+import { announce, session, start } from '~/lib/session'
+import { currentSetup } from '~/lib/setup'
+import { formatFootprint } from '~/lib/units'
 
 const colorMode = useColorMode()
 const route = useRoute()
@@ -25,9 +29,30 @@ const footprint = computed(() =>
   formatFootprint(session.doc.value.benchwork.outline, session.settings.units),
 )
 
-function setUnits(units: Units) {
-  session.settings.units = units
-  saveSettings()
+const aboutButton = ref<HTMLElement | null>(null)
+
+/** The About menu: about railjoiner, the two reports, the technical details, and the source. */
+function aboutMenu() {
+  const box = aboutButton.value?.getBoundingClientRect()
+  openMenu({ x: box?.left ?? 16, y: box?.top ?? 16 }, 'about', [
+    { label: 'about railjoiner', run: () => (aboutOpen.value = true) },
+    { label: 'report a problem…', run: () => (reportOpen.value = 'problem') },
+    { label: 'suggest an idea…', run: () => (reportOpen.value = 'idea') },
+    {
+      label: 'copy technical details',
+      run: () =>
+        void navigator.clipboard
+          .writeText(detailsText(currentAbout(), currentSetup(colorMode.value)))
+          .then(
+            () => announce('copied the technical details.'),
+            () => announce('could not copy. about railjoiner shows the details.'),
+          ),
+    },
+    {
+      label: 'source code on GitHub (opens a new tab)',
+      run: () => window.open(REPO_URL, '_blank', 'noopener'),
+    },
+  ])
 }
 </script>
 
@@ -51,51 +76,27 @@ function setUnits(units: Units) {
         </NuxtLink>
       </nav>
       <div class="index-foot">
-        <div role="group" aria-labelledby="units-label">
-          <span id="units-label" class="lb">units</span>
-          <button
-            type="button"
-            class="nv"
-            :aria-pressed="session.settings.units === 'in'"
-            @click="setUnits('in')"
-          >
-            inches
-          </button>
-          <button
-            type="button"
-            class="nv"
-            :aria-pressed="session.settings.units === 'mm'"
-            @click="setUnits('mm')"
-          >
-            millimeters
-          </button>
-        </div>
-        <div role="group" aria-labelledby="theme-label" style="margin-top: 16px">
-          <span id="theme-label" class="lb">theme</span>
-          <ClientOnly>
-            <button
-              type="button"
-              class="nv"
-              :aria-pressed="colorMode.value === 'dark'"
-              @click="colorMode.preference = 'dark'"
-            >
-              dark
-            </button>
-            <button
-              type="button"
-              class="nv"
-              :aria-pressed="colorMode.value === 'light'"
-              @click="colorMode.preference = 'light'"
-            >
-              light
-            </button>
-          </ClientOnly>
-        </div>
+        <button type="button" class="nv" data-test="open-settings" @click="settingsOpen = true">
+          settings
+        </button>
+        <button
+          ref="aboutButton"
+          type="button"
+          class="nv"
+          aria-haspopup="menu"
+          data-test="open-about"
+          @click="aboutMenu"
+        >
+          about
+        </button>
       </div>
     </header>
     <main id="main" class="content" tabindex="-1">
       <slot />
       <ContextMenu />
+      <AboutDialog />
+      <SettingsDialog />
+      <ReportDialog />
       <p class="status no-print" role="status">{{ session.status.value }}</p>
     </main>
   </div>

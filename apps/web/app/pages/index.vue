@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { buildInfo } from '~/lib/about'
+
 const site = 'https://railjoiner.com'
 const builtAt = useRuntimeConfig().public.builtAt
+const version = buildInfo().version
 const published = '2026-11-29'
 const description =
   'Plan an N-scale layout, build the benchwork, run the trains. Free and open source, in your browser.'
@@ -23,10 +26,11 @@ const structured = {
   inLanguage: 'en',
   datePublished: published,
   dateModified: builtAt,
+  softwareVersion: version,
   author: {
-    '@type': 'Organization',
-    name: 'Railjoiner contributors',
-    url: 'https://github.com/cschweda/railjoiner',
+    '@type': 'Person',
+    name: 'Christopher Schweda',
+    url: 'https://metaincognita.com',
   },
   featureList: [
     'Track planning in Atlas Code 80 and Kato Unitrack, with flex track, grades and layout checks',
@@ -95,7 +99,9 @@ useHead({
     </p>
     <p>
       The site counts page views with Plausible, which uses no cookies and collects no personal
-      data. Nothing about your layouts is sent anywhere.
+      data. Nothing about your layouts is sent anywhere. If you report a problem or suggest an idea
+      from the app, what you type is sent to the maintainer along with your version of railjoiner,
+      your system and your browser, and nothing else.
     </p>
     <p class="lb" style="font-size: 15px">
       free and open source under the MIT license ·

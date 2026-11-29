@@ -117,7 +117,7 @@ Why some are in one system only:
 
 ## How it is checked
 
-386 unit tests and 27 browser tests: axe-core on every screen in both themes, and a walkthrough for each phase. The newest ones run a train through the reversing loop while throwing its switch, run two trains from two packs and then in DCC, put a feeder through a block switch, draw a road and a hill by hand, and render a photo and check it is a real picture. First-load JavaScript and CSS are 294 KB of the 400 KB budget. The 3D view, the photo renderer and the 34 premade layout files are fetched only when asked for and are not counted; the check fails if any page loads one up front. CI runs all of it on every push to `staging`.
+407 unit tests and 32 browser tests: axe-core on every screen in both themes, and a walkthrough for each phase. The newest ones run a train through the reversing loop while throwing its switch, run two trains from two packs and then in DCC, put a feeder through a block switch, draw a road and a hill by hand, and render a photo and check it is a real picture. First-load JavaScript and CSS are 300 KB of the 400 KB budget. The 3D view, the photo renderer and the 34 premade layout files are fetched only when asked for and are not counted; the check fails if any page loads one up front. CI runs all of it on every push to `staging`.
 
 **Deployed:** production is live at railjoiner.netlify.app from `main` as of the first merge (2026-11-29), and `staging` deploys to staging--railjoiner.netlify.app on every push. The landing page scores 100 in all four Lighthouse categories on desktop. The custom domain is not set up yet.
 
@@ -125,7 +125,8 @@ Why some are in one system only:
 
 ## Next
 
-1. You verify the catalog facts listed below. The two new catalogs most of all: their turnout shapes are stand-ins.
+1. Set `RESEND_API_KEY`, `REPORT_TO` and `REPORT_FROM` in Netlify so reports can be emailed, and send one to see it arrive.
+2. You verify the catalog facts listed below. The two new catalogs most of all: their turnout shapes are stand-ins.
 2. Connect the repository to Netlify with `staging` as a branch deploy, and look at the result.
 3. Try the app in Safari and Firefox, on a tablet, and with a screen reader.
 4. Print a cutting template and measure the calibration bar.
@@ -259,6 +260,10 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - **The 2 × 4 ft layouts have 2 in of clear table at the edge**, not 2 1/2 in, because the tightest standard curves leave no more.
 - **The 4 × 8 ft twice-around's yard is short** (three tracks of one to three cars). The level side of the main line is the only place a yard can leave it without switching on a grade, and that leaves little length.
 - **A coffee table is a shadow box built from scratch**: sides round the frame, a ledge, and a glass top, with 5 to 8 in clear under the glass. Its default height puts the glass 18 in from the floor. The sizes are worked out for a rectangular top only. Nobody has built one from this list.
+- **Settings and About follow Drafter's.** Units and theme moved from the index column into Settings. About shows the version, now 0.1.0, with the build's commit.
+- **Reports are the one thing that is not a static file.** A Netlify Function, taken from Drafter's, emails a report through Resend. Without its three environment variables the forms open a GitHub issue instead, so nothing depends on it. **The function has not sent a real email yet**: its logic is tested with a stand-in for Resend, and the forms are tested with a stand-in for the function.
+- **Every report carries the version, system and browser**, shown in the form before it is sent. It cannot be switched off, because a report without them is hard to act on. Layout names and contents are never included.
+- **The maker is named** in About and in the page's author tags, as Drafter names him.
 - **Right-click opens the app's menu, not the browser's**, on the four drawings. Everything in a menu is also in the side panel, so nothing depends on a right mouse button.
 
 ## Known gaps

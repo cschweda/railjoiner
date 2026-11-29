@@ -1,6 +1,6 @@
 # Railjoiner: design document
 
-railjoiner.com. Draft 15, 2026-11-29.
+railjoiner.com. Draft 16, 2026-11-29.
 
 **Precedence:** this document wins over `docs/UI.md`, and `docs/UI.md` wins over the mockups in `ui/`. Color and type tokens live only in `docs/UI.md`.
 
@@ -58,14 +58,15 @@ Each view is an item in the index column. A parts list with maker part numbers a
 
 **The deployment target is Netlify. Railjoiner does not use a DigitalOcean droplet or any other server.**
 
-- The build output is static files only (`nuxt generate`): no serverless or edge functions, no database, no accounts.
+- The build output is static files (`nuxt generate`), plus **one serverless function**, described below. There is no database and there are no accounts.
 - Everything runs in the visitor's browser: the editor, the electrical and physics simulation, the 3D views and the photo render.
 - Layouts live in the browser (IndexedDB) and move between machines as exported files.
 - Catalogs and premade layouts ship as static JSON. Buy links open the shop's own site.
 - A `netlify.toml` in the repository holds the build command, the publish directory, long-lived cache headers for hashed assets, and the cross-origin isolation headers (`Cross-Origin-Opener-Policy`, `Cross-Origin-Embedder-Policy`) if multi-threaded workers are adopted later.
 - **Analytics:** the production site loads Plausible, which counts page views without cookies or personal data. It is the one third-party request the site makes. It is left out of local builds, CI and the staging deploy, and nothing about a layout is ever sent.
+- **Reports:** "report a problem" and "suggest an idea" can be sent straight from the app. The page posts to its own site, where a Netlify Function (`apps/web/netlify/report.mjs`, adapted from Drafter's) passes the report to the maintainer by email through Resend. It is the only server-side code, and the app works fully without it: when the function is missing or not configured, the dialog opens a GitHub issue with the text filled in instead. The function is configured by three environment variables set in Netlify and never in the repository: `RESEND_API_KEY`, `REPORT_TO` and `REPORT_FROM`. Because a public form that sends email invites abuse, the recipient is fixed, a hidden field catches bots, a form filled in under three seconds is refused, every field has a size limit, requests must come from the site's own page as JSON, and each address and the site as a whole are limited per minute.
 - **Deploys:** production deploys come from `main` only and cost build credits. All work is batched on the long-lived `staging` branch, which Netlify builds for free as a branch deploy. `staging` is merged into `main` (a merge commit, never a squash) only when the owner says so.
-- A feature that would need a server (a sharing gallery, cloud sync, live prices, multi-user sessions) is out of scope. If one is ever added it must be optional, and the app must keep working fully without it.
+- Any other feature that would need a server (a sharing gallery, cloud sync, live prices, multi-user sessions) is out of scope. If one is ever added it must be optional, and the app must keep working fully without it.
 
 ### Storage and data safety
 
@@ -367,6 +368,12 @@ The limit on realism is asset quality (models, textures, ballast and foliage det
 - **Flex:** with flex chosen, **F** aims the run at the next open end in reach, then back to a free end; **Alt** with the arrow keys moves a free end and **R** turns it. On a laid run, select its open end and the same keys reshape it.
 - **R** rotates a free piece by 15° (Shift for 1°), **Delete** removes, arrow keys with **Alt** nudge a free piece, **Ctrl/Cmd+Z** and **Shift+Ctrl/Cmd+Z** undo and redo.
 - A pieces table beside the canvas lists every piece with its part number and joins, as a second way to reach and select anything.
+
+### Settings and About
+
+Two buttons at the foot of the index column, modeled on Drafter's. **Settings** is a dialog for what belongs to the browser and not to a layout: units, theme, and where "where to buy" links go. **About** is a menu: about railjoiner, report a problem, suggest an idea, copy technical details, and the source on GitHub. The About dialog shows the version (from `apps/web/package.json`), the build's commit and date, the system, the browser, the license and who made it.
+
+Both report forms carry the **technical details** automatically, and show them before anything is sent: the version and build, the system and browser, the screen size, units and theme, and the size of the open layout as counts (pieces, flex runs, hills, trains, catalog versions). Never the layout's name or its contents. A reply address is optional.
 
 ### Right-click menus
 
