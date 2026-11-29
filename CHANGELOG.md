@@ -7,6 +7,7 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 ### Added
 - **Settings and About**, modeled on Drafter's: a Settings dialog for units, theme and shop links; an About menu with the version (0.1.0), the build, the system and browser, and the source on GitHub.
 - **Report a problem and Suggest an idea**, sent from the app by email through a Netlify Function and Resend, or as a GitHub issue where that is not set up. Both include the version, system and browser automatically.
+- **Kato #4 turnouts and eight yard layouts built on them:** the 20-220 and 20-221 turnouts and the 20-160 curve, which set tracks 33 mm apart, and with them Kato yards for a 2 × 4 ft board, a coffee table, 30 × 60 in, 3 × 6 ft, a door, 4 × 8 ft, 5 × 9 ft and a shelf, for 58 layouts in 66 files. The turnout's 126 mm length is from memory and unverified.
 - **Eleven more layouts**, including more complex ones (a twice-around with yard and passing siding; double-track mains with two yards; Kato double-track plans with crossover and sidings), for 50 layouts in 58 files.
 - **Three more coffee-table layouts** (figure 8, two-train double-track with crossover, oval with yard), for 41 layouts in 47 files. Kato's 216 mm radius curve added.
 - A new project starts on the layouts screen.

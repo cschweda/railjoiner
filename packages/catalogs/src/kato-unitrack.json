@@ -3,7 +3,7 @@
   "name": "Kato Unitrack",
   "maker": "Kato",
   "line": "Unitrack",
-  "catalogVersion": 2,
+  "catalogVersion": 3,
   "parts": [
     {
       "id": "kato-unitrack:20-000",
@@ -182,6 +182,26 @@
       "notes": "Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
     },
     {
+      "id": "kato-unitrack:20-160",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-160",
+      "name": "481 mm radius curve, 15°",
+      "nominal": "R481-15",
+      "kind": "track",
+      "geometry": {
+        "type": "curve",
+        "radius": 481,
+        "angle": 15
+      },
+      "soldAs": {
+        "packOf": 4
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "The curve that brings a #4 turnout's diverging track back alongside. Part number, dimensions and pack size are from memory of the Kato range and need checking against the current catalog."
+    },
+    {
       "id": "kato-unitrack:20-202",
       "maker": "Kato",
       "line": "Unitrack",
@@ -225,6 +245,52 @@
       "upc": null,
       "verified": false,
       "notes": "A retailer lists the left-hand one as a #6 turnout with a 718 mm radius curve. Its 186 mm length and 15 degree angle are from memory, as is its being power-routing. Not yet checked against Kato's own catalog.",
+      "powerRouting": "routing"
+    },
+    {
+      "id": "kato-unitrack:20-220",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-220",
+      "name": "#4 turnout, left",
+      "nominal": "EP481-15L",
+      "kind": "track",
+      "geometry": {
+        "type": "turnout",
+        "hand": "left",
+        "length": 126,
+        "divergeRadius": 481,
+        "divergeAngle": 15
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "A T-TRAK guide lists it as EP481-15, power-routing as it leaves the factory, and made for Kato's 33 mm track spacing. Its 126 mm length is from memory (one retailer gives 124 mm) and needs checking against Kato's own catalog. The 60 mm straight that comes in the box is not in this catalog.",
+      "powerRouting": "routing"
+    },
+    {
+      "id": "kato-unitrack:20-221",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-221",
+      "name": "#4 turnout, right",
+      "nominal": "EP481-15R",
+      "kind": "track",
+      "geometry": {
+        "type": "turnout",
+        "hand": "right",
+        "length": 126,
+        "divergeRadius": 481,
+        "divergeAngle": 15
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "A T-TRAK guide lists it as EP481-15, power-routing as it leaves the factory, and made for Kato's 33 mm track spacing. Its 126 mm length is from memory (one retailer gives 124 mm) and needs checking against Kato's own catalog. The 60 mm straight that comes in the box is not in this catalog.",
       "powerRouting": "routing"
     },
     {
