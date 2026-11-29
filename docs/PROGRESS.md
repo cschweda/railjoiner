@@ -117,7 +117,7 @@ Why some are in one system only:
 
 ## How it is checked
 
-407 unit tests and 32 browser tests: axe-core on every screen in both themes, and a walkthrough for each phase. The newest ones run a train through the reversing loop while throwing its switch, run two trains from two packs and then in DCC, put a feeder through a block switch, draw a road and a hill by hand, and render a photo and check it is a real picture. First-load JavaScript and CSS are 300 KB of the 400 KB budget. The 3D view, the photo renderer and the 34 premade layout files are fetched only when asked for and are not counted; the check fails if any page loads one up front. CI runs all of it on every push to `staging`.
+408 unit tests and 32 browser tests: axe-core on every screen in both themes, and a walkthrough for each phase. The newest ones run a train through the reversing loop while throwing its switch, run two trains from two packs and then in DCC, put a feeder through a block switch, draw a road and a hill by hand, and render a photo and check it is a real picture. First-load JavaScript and CSS are 300 KB of the 400 KB budget. The 3D view, the photo renderer and the 34 premade layout files are fetched only when asked for and are not counted; the check fails if any page loads one up front. CI runs all of it on every push to `staging`.
 
 **Deployed:** production is live at railjoiner.netlify.app from `main` as of the first merge (2026-11-29), and `staging` deploys to staging--railjoiner.netlify.app on every push. The landing page scores 100 in all four Lighthouse categories on desktop. The custom domain is not set up yet.
 

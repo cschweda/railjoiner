@@ -17,9 +17,12 @@
 // (`website`) that people never fill and bots do; a form filled in under three seconds is
 // refused; every field has a size limit; each address may send a few reports a minute, and
 // everyone together a few dozen, per instance. Old minutes' counts are dropped, never the
-// current one's. Nothing about a layout goes in beyond the counts in the technical details.
+// current one's. Those counts live in one instance's memory, so the limit that holds across
+// instances is Netlify's own, set beside the function (functions/report.mjs): it refuses an
+// address that asks too often before this code runs at all. Nothing here caps the total from
+// many addresses over a day; Resend's own sending quota is the last stop for that. Nothing about a layout goes in beyond the counts in the technical details.
 
-/* global Response, process, fetch, URL */
+/* global Response, process, fetch, URL, TextDecoder */
 
 export const LIMITS = {
   title: 256,
@@ -39,6 +42,31 @@ const MAX_ADDRESSES = 1000
 
 /** A plausible single address (Resend checks it properly); nothing that could add headers. */
 const EMAIL = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/
+
+/** The request's text, or null as soon as it passes `max` bytes: the rest is never read. */
+async function readUpTo(req, max) {
+  const reader = req.body?.getReader()
+  if (!reader) return ''
+  const chunks = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > max) {
+      await reader.cancel()
+      return null
+    }
+    chunks.push(value)
+  }
+  const bytes = new Uint8Array(size)
+  let at = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, at)
+    at += chunk.byteLength
+  }
+  return new TextDecoder().decode(bytes)
+}
 
 const json = (status, body) =>
   new Response(JSON.stringify(body), {
@@ -91,8 +119,12 @@ export function createReportHandler({
       return json(403, { error: 'Reports come from Railjoiner’s own page.' })
     }
 
-    const raw = await req.text()
-    if (raw.length > MAX_BODY) return json(413, { error: 'The report is too long.' })
+    // Nothing longer than a report is read: refused by its declared length where it gives
+    // one, and cut off while reading where it does not.
+    const tooLong = () => json(413, { error: 'The report is too long.' })
+    if (Number(req.headers.get('content-length')) > MAX_BODY) return tooLong()
+    const raw = await readUpTo(req, MAX_BODY)
+    if (raw === null) return tooLong()
     let body
     try {
       body = JSON.parse(raw)

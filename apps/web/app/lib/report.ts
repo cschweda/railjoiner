@@ -15,7 +15,7 @@ export const aboutOpen = ref(false)
 export const settingsOpen = ref(false)
 export const reportOpen = ref<ReportKind | null>(null)
 
-export const REPORT_ENDPOINT = '/.netlify/functions/report'
+export const REPORT_ENDPOINT = '/api/report'
 export const NEW_ISSUE_URL = `${REPO_URL}/issues/new`
 /** A new-issue link stays under this, which every browser and GitHub take. */
 export const MAX_ISSUE_URL = 7500
@@ -44,7 +44,10 @@ export function clean(text: string): string {
   return text.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, '')
 }
 
-/** The report as text: each part under its heading, the technical details last. */
+/**
+ * The report as text: each part under its heading, the technical details last. The details
+ * go in a code block, so nothing in them is read as formatting or turned into a link.
+ */
 export function reportBody(draft: ReportDraft, details: string): string {
   const parts: [string, string][] =
     draft.kind === 'problem'
@@ -53,9 +56,13 @@ export function reportBody(draft: ReportDraft, details: string): string {
           ['What you expected', draft.expected],
         ]
       : [["What you'd like", draft.idea]]
-  parts.push(['Technical details', details])
+  const shown = clean(details).trim().replaceAll('`', "'")
+  if (shown) parts.push(['Technical details', '```\n' + shown + '\n```'])
   return parts
-    .map(([heading, value]) => [heading, clean(value).trim()] as const)
+    .map(
+      ([heading, value]) =>
+        [heading, heading === 'Technical details' ? value : clean(value).trim()] as const,
+    )
     .filter(([, value]) => value)
     .map(([heading, value]) => `### ${heading}\n\n${value}`)
     .join('\n\n')

@@ -203,3 +203,41 @@ describe('the report function', () => {
     expect(res.status).toBe(502)
   })
 })
+
+describe('a body that is too long', () => {
+  test('is refused by its declared length, and while reading when it declares none', async () => {
+    const { handler, send } = setup()
+    const big = JSON.stringify({ ...problem, happened: 'x'.repeat(40 * 1024) })
+    const declared = await handler(
+      new Request('https://railjoiner.com/api/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': String(big.length) },
+        body: big,
+      }),
+      { ip: '9.9.9.9' },
+    )
+    expect(declared.status).toBe(413)
+    // A stream with no declared length is cut off once it passes the limit.
+    let pulled = 0
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled++
+        controller.enqueue(new TextEncoder().encode('x'.repeat(8 * 1024)))
+        if (pulled > 100) controller.close()
+      },
+    })
+    const streamed = await handler(
+      new Request('https://railjoiner.com/api/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: stream,
+        // @ts-expect-error: Node needs this to send a stream; the type does not list it.
+        duplex: 'half',
+      }),
+      { ip: '9.9.9.9' },
+    )
+    expect(streamed.status).toBe(413)
+    expect(pulled).toBeLessThan(20)
+    expect(send).not.toHaveBeenCalled()
+  })
+})

@@ -55,7 +55,7 @@ describe('a report', () => {
 
   test('always carries the technical details', () => {
     expect(reportBody(problem, details)).toBe(
-      '### What happened\n\nIt stops short.\n\n### Technical details\n\n' + details,
+      '### What happened\n\nIt stops short.\n\n### Technical details\n\n```\n' + details + '\n```',
     )
     expect(reportPayload(problem, details, ' me@example.com ', '', 5000)).toMatchObject({
       kind: 'problem',

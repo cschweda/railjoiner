@@ -8,7 +8,7 @@
 [build.environment]
   NODE_VERSION = "24"
 
-# The report function (apps/web/netlify/report.mjs), at /.netlify/functions/report. It sends
+# The report function (apps/web/netlify/report.mjs), at /api/report. It sends
 # Report a problem / Suggest an idea by email through Resend, and only once RESEND_API_KEY,
 # REPORT_TO and REPORT_FROM are set in Netlify's site settings. They are never set here.
 [functions]
