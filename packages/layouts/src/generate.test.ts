@@ -11,6 +11,7 @@ import {
   rulesOf,
   sceneryChecks,
   serializeLayout,
+  solveCircuit,
   type Catalog,
 } from '@railjoiner/engine'
 import { buildPremade } from './build'
@@ -85,6 +86,36 @@ describe.each(built)('$def.id', ({ def, doc, entry }) => {
         Object.keys(terrain.water).length +
         Object.keys(scenery.trees).length,
     ).toBeGreaterThan(0)
+  })
+
+  it('is wired so that every piece of track has power and nothing shorts', () => {
+    const wiring = doc.wiring!
+    const circuit = solveCircuit(graph, doc.track.gaps, wiring, {}, index)
+    expect([...circuit.shorted]).toEqual([])
+    // A siding behind a power-routing turnout is dead until the turnout is thrown, as on the
+    // real thing, and a yard track may need one turnout thrown and the next one not. So a
+    // piece only counts as dead if none of these settings feeds it: all thrown, and all
+    // thrown but one.
+    const turnouts = [...graph.items.values()].filter((i) => i.def?.routes).map((i) => i.id)
+    const thrown = Object.fromEntries(turnouts.map((id) => [id, 'diverge']))
+    const settings = [thrown, ...turnouts.map((id) => ({ ...thrown, [id]: 'straight' }))]
+    const others = settings.map((set) => solveCircuit(graph, doc.track.gaps, wiring, set, index))
+    for (const other of others) expect([...other.shorted]).toEqual([])
+    const dead = [...graph.items.values()]
+      .filter((item) => item.def && item.def.paths.length > 0)
+      .filter((item) =>
+        item.def!.paths.every((_, k) =>
+          [circuit, ...others].every((c) => c.supply(item.id, k) === null),
+        ),
+      )
+      .map((item) => item.id)
+    expect(dead).toEqual([])
+    // Each train stands at a feeder of its own, and a second pack feeds track of its own.
+    const feeders = Object.values(wiring.feeders)
+    expect(feeders.length).toBeGreaterThanOrEqual(Object.keys(doc.roster ?? {}).length)
+    for (const feeder of feeders) {
+      expect(circuit.supply(feeder.at, 0)?.pack, `feeder at ${feeder.at}`).toBe(feeder.source)
+    }
   })
 
   it('fits the table it is named for', () => {

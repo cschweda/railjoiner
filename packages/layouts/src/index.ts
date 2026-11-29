@@ -60,6 +60,22 @@ export const premadeLoaders: Record<string, () => Promise<{ default: unknown }>>
   'kato-coffee-table-double-track': () =>
     import('./data/kato-coffee-table-double-track.layout.json'),
   'atlas-coffee-table-oval-yard': () => import('./data/atlas-coffee-table-oval-yard.layout.json'),
+  'atlas-door-double-track-yard': () => import('./data/atlas-door-double-track-yard.layout.json'),
+  'atlas-3x5-double-track-yard': () => import('./data/atlas-3x5-double-track-yard.layout.json'),
+  'atlas-4x4-double-track-yard': () => import('./data/atlas-4x4-double-track-yard.layout.json'),
+  'atlas-3x5-oval-yard': () => import('./data/atlas-3x5-oval-yard.layout.json'),
+  'kato-30x60-double-track-crossover': () =>
+    import('./data/kato-30x60-double-track-crossover.layout.json'),
+  'kato-5x9-double-track-crossover': () =>
+    import('./data/kato-5x9-double-track-crossover.layout.json'),
+  'atlas-4x8-twice-around-yard-siding': () =>
+    import('./data/atlas-4x8-twice-around-yard-siding.layout.json'),
+  'atlas-4x8-double-track-two-yards': () =>
+    import('./data/atlas-4x8-double-track-two-yards.layout.json'),
+  'atlas-5x9-double-track-two-yards': () =>
+    import('./data/atlas-5x9-double-track-two-yards.layout.json'),
+  'kato-4x8-double-track-sidings': () => import('./data/kato-4x8-double-track-sidings.layout.json'),
+  'kato-5x9-double-track-sidings': () => import('./data/kato-5x9-double-track-sidings.layout.json'),
   'atlas-4x8-double-track-yard': () => import('./data/atlas-4x8-double-track-yard.layout.json'),
 }
 
