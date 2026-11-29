@@ -179,6 +179,10 @@ test('a right-click moves nothing: not the page, not the drawing', async ({ page
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(400)
   const before = await state()
+  // The editor hears of a change in its width a moment after the browser lays the page out,
+  // so the comparison waits for the two to agree, as the eye does.
+  const same = () =>
+    expect(async () => expect(await state()).toEqual(before)).toPass({ timeout: 3000 })
 
   for (const modifiers of [[], ['Control']] as const) {
     // A right-click, and a control-click, which is a right-click on a Mac.
@@ -195,12 +199,12 @@ test('a right-click moves nothing: not the page, not the drawing', async ({ page
       await page.mouse.click(at.x, at.y, { button: 'right' })
     }
     await expect(menu(page)).toBeVisible()
-    expect(await state()).toEqual(before)
+    await same()
     // Moving the pointer with the menu open, and after it closes, drags nothing.
     await page.mouse.move(at.x + 80, at.y - 60)
     await page.keyboard.press('Escape')
     await expect(menu(page)).toHaveCount(0)
     await page.mouse.move(at.x + 160, at.y - 120)
-    expect(await state()).toEqual(before)
+    await same()
   }
 })

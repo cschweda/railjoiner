@@ -41,7 +41,7 @@
 | Reach overlay, edges you can stand at, fit check against a space | Done |
 | Checks: track off the table, turnout out of reach, turnout over a cross member | Done |
 | Layout library: tiles by shape, filters, preview with parts, open as a copy | Done |
-| Premade layouts | **All 22, and nineteen more by board size or system**, in 47 files |
+| Premade layouts | **All 22, and 28 more by board size or system**, in 58 files |
 | Suggested scenery that comes along with a premade layout | Done, by rule |
 
 Each layout is generated from a list of steps and tested to close and to pass every check on its own tabletop.
@@ -117,7 +117,7 @@ Why some are in one system only:
 
 ## How it is checked
 
-486 unit tests and 36 browser tests, each run in Chromium, Firefox and WebKit: axe-core on every screen in both themes, and a walkthrough for each phase. The newest ones run a train through the reversing loop while throwing its switch, run two trains from two packs and then in DCC, put a feeder through a block switch, draw a road and a hill by hand, and render a photo and check it is a real picture. First-load JavaScript and CSS are 300 KB of the 400 KB budget. The 3D view, the photo renderer and the 47 premade layout files are fetched only when asked for and are not counted; the check fails if any page loads one up front. CI runs all of it on every push to `staging`.
+610 unit tests and 36 browser tests, each run in Chromium, Firefox and WebKit: axe-core on every screen in both themes, and a walkthrough for each phase. The newest ones run a train through the reversing loop while throwing its switch, run two trains from two packs and then in DCC, put a feeder through a block switch, draw a road and a hill by hand, and render a photo and check it is a real picture. First-load JavaScript and CSS are 300 KB of the 400 KB budget. The 3D view, the photo renderer and the 58 premade layout files are fetched only when asked for and are not counted; the check fails if any page loads one up front. CI runs all of it on every push to `staging`.
 
 **Deployed:** production is live at railjoiner.netlify.app from `main` as of the first merge (2026-11-29), and `staging` deploys to staging--railjoiner.netlify.app on every push. The landing page scores 100 in all four Lighthouse categories on desktop. The custom domain is not set up yet.
 
@@ -276,6 +276,8 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - **A new project starts on the layouts screen.** The landing page, the app's bare address and "new layout" on the plan all lead there. A deep link straight to another screen still opens that screen.
 - **Selecting a piece no longer moves the plan.** The details panel made the row taller and wider, the drawing stretched with it, and the plan re-fitted itself lower down; a right-click showed it because it selects the piece. The drawing now takes its height from the window, and keeps its scale and top left corner when its width changes. Focus moving into and out of a menu no longer scrolls the page, a control-click (a right-click on a Mac) no longer starts a drag, and Escape closes a menu wherever focus is.
 - **Three more coffee-table layouts**: a figure 8 through a crossing and a two-train double-track with crossover in Kato, on 216 mm radius curves (a part added for them), and an Atlas oval with a yard.
+- **Eleven more layouts, some of them more complex.** By board: a hollow-core door, 3 × 5 ft and 4 × 4 ft double-track mains with a yard, a 3 × 5 ft oval with yard, and Kato double-track plans for 30 × 60 in and 5 × 9 ft. More complex: a 4 × 8 ft twice-around with both a yard and a passing siding; double-track mains with a yard at each end for 4 × 8 and 5 × 9 ft; and Kato double-track plans with a crossover and two sidings for 4 × 8 and 5 × 9 ft. They are built from the same checked parts (the ladder, the siding, the crossover), put together in more ways.
+- **Every premade layout is now checked for power**: no shorts, every piece of track reachable by some setting of the turnouts, and each pack feeding its own track. Sidings behind Kato's power-routing turnouts are dead until thrown, which is correct.
 - **Number fields on the run screen keep what is typed.** They were redrawn with their old value whenever the speed readout changed, so typing while a train moved could wipe the digits. A flaky test led to it.
 - **The drawing menus also open from a button** beside each drawing, for the keyboard and for touch.
 - **A photo can be made from the run screen**, with the trains in it; they hold still while it renders.
