@@ -160,6 +160,8 @@ export class EditorView {
   private drag: Drag | null = null
   private flexDrag: FlexDrag | null = null
   private pan: Pan | null = null
+  /** The drawing area's width when the view was last sized, to keep the scale on a resize. */
+  private lastWidth = 0
   private pinch: { distance: number; width: number } | null = null
 
   constructor(
@@ -496,13 +498,17 @@ export class EditorView {
     if (width <= 1 || height <= 1) return
     if (!this.fitted) {
       this.fitted = true
+      this.lastWidth = width
       this.fit()
       return
     }
-    // Keep the scale and the centre; change only how much is shown.
-    const cy = this.view.y + this.view.h / 2
-    this.view.h = (this.view.w / width) * height
-    this.view.y = cy - this.view.h / 2
+    // Keep the scale and the top left corner, so nothing on the table moves on screen: a
+    // drawing area that gets wider or taller shows more to the right and below, and one that
+    // shrinks shows less. (The panel beside it changing width is the usual cause.)
+    const scale = this.lastWidth > 1 ? this.view.w / this.lastWidth : this.view.w / width
+    this.view.w = scale * width
+    this.view.h = scale * height
+    this.lastWidth = width
     this.applyView()
   }
 
@@ -1009,6 +1015,12 @@ export class EditorView {
   private onContextMenu(e: MouseEvent): void {
     if (!this.host.contextMenu) return
     e.preventDefault()
+    // Whatever the pointer was doing stops here: a menu is opening, and nothing on the table
+    // moves because of it.
+    this.cancelDrag()
+    this.pan = null
+    this.pinch = null
+    this.pointers.clear()
     const target = e.target as Element
     const pointed =
       target.closest<SVGGElement>('[data-piece]')?.dataset.piece ??
@@ -1219,6 +1231,9 @@ export class EditorView {
 
   private onPointerDown(e: PointerEvent): void {
     if (e.button !== 0 && e.pointerType === 'mouse') return
+    // Control-click is a right-click on a Mac: it opens the menu and must not start a drag,
+    // because the button's release goes to the menu and the drag would never end.
+    if (e.ctrlKey && e.pointerType === 'mouse') return
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
     this.svg.setPointerCapture(e.pointerId)
 

@@ -4,18 +4,18 @@ import { tabTo } from './helpers'
 /** Phase 3: choose a premade layout, open it as a plan, and read its benchwork cut list. */
 test('open a premade layout and get a cut list for its benchwork', async ({ page }) => {
   await page.goto('/app/layouts')
-  await expect(page.locator('[data-test="count"]')).toHaveText('44 of 44 layouts')
+  await expect(page.locator('[data-test="count"]')).toHaveText('47 of 47 layouts')
 
   // Filters narrow the library.
   await page.locator('#f-system').selectOption('kato-unitrack')
-  await expect(page.locator('[data-test="count"]')).toHaveText('14 of 44 layouts')
+  await expect(page.locator('[data-test="count"]')).toHaveText('16 of 47 layouts')
   await page.locator('#f-space').selectOption('coffee')
-  await expect(page.locator('[data-test="count"]')).toHaveText('2 of 44 layouts')
+  await expect(page.locator('[data-test="count"]')).toHaveText('4 of 47 layouts')
   await page.locator('#f-space').selectOption('any')
   await page.locator('#f-shape').selectOption('L')
-  await expect(page.locator('[data-test="count"]')).toHaveText('2 of 44 layouts')
+  await expect(page.locator('[data-test="count"]')).toHaveText('2 of 47 layouts')
   await page.locator('#f-system').selectOption('any')
-  await expect(page.locator('[data-test="count"]')).toHaveText('7 of 44 layouts')
+  await expect(page.locator('[data-test="count"]')).toHaveText('7 of 47 layouts')
   await page.locator('#f-shape').selectOption('any')
 
   // Choose the Kato passing siding from the keyboard and open it.
@@ -83,4 +83,20 @@ test('a coffee table layout comes with its case and glass top', async ({ page })
   await expect(page.locator('#clear-h')).toHaveValue('8')
   await expect(page.locator('[data-test="box-how"]')).toContainText('20 in from the floor')
   await expect(page.locator('[data-test="too-tall"]')).toHaveCount(0)
+})
+
+test('a new project starts on the layouts screen', async ({ page }) => {
+  // From the landing page.
+  await page.goto('/')
+  await page.getByRole('link', { name: 'choose a layout to start' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'layouts' })).toBeVisible()
+  // From the bare address of the app.
+  await page.goto('/app')
+  await expect(page.getByRole('heading', { level: 1, name: 'layouts' })).toBeVisible()
+  // And "new layout" on the plan leads there too, where a layout or a blank table is chosen.
+  await page.goto('/app/plan')
+  await page.getByRole('link', { name: 'new layout' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'layouts' })).toBeVisible()
+  await page.getByRole('button', { name: 'start blank' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'plan' })).toBeVisible()
 })

@@ -25,7 +25,8 @@ watch(
       place.left = Math.max(8, Math.min(menu.x, window.innerWidth - box.width - 8))
       place.top = Math.max(8, Math.min(menu.y, window.innerHeight - box.height - 8))
     }
-    buttons()[0]?.focus()
+    // Focus moves into the menu without the page scrolling to follow it.
+    buttons()[0]?.focus({ preventScroll: true })
   },
 )
 
@@ -34,7 +35,7 @@ function onKey(e: KeyboardEvent) {
   const at = all.indexOf(document.activeElement as HTMLButtonElement)
   const go = (i: number) => {
     e.preventDefault()
-    all[(i + all.length) % all.length]?.focus()
+    all[(i + all.length) % all.length]?.focus({ preventScroll: true })
   }
   if (e.key === 'ArrowDown') go(at + 1)
   else if (e.key === 'ArrowUp') go(at - 1)
@@ -58,17 +59,24 @@ function choose(run: () => void) {
 function away(e: Event) {
   if (menu.open && !list.value?.contains(e.target as Node)) closeMenu(false)
 }
+// Escape closes the menu wherever the keyboard's focus happens to be.
+function escape(e: KeyboardEvent) {
+  if (!menu.open || e.key !== 'Escape') return
+  e.preventDefault()
+  e.stopPropagation()
+  closeMenu()
+}
 onMounted(() => {
   window.addEventListener('pointerdown', away, true)
+  window.addEventListener('keydown', escape, true)
   window.addEventListener('wheel', away, true)
   window.addEventListener('resize', away)
-  window.addEventListener('blur', away)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', away, true)
+  window.removeEventListener('keydown', escape, true)
   window.removeEventListener('wheel', away, true)
   window.removeEventListener('resize', away)
-  window.removeEventListener('blur', away)
   closeMenu(false)
 })
 </script>

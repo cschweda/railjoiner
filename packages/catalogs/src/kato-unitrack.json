@@ -82,6 +82,26 @@
       "notes": "Retailers list it as 62 mm, four to a pack. Not yet checked against Kato's own catalog."
     },
     {
+      "id": "kato-unitrack:20-170",
+      "maker": "Kato",
+      "line": "Unitrack",
+      "partNumber": "20-170",
+      "name": "216 mm radius curve, 45°",
+      "nominal": "R216-45",
+      "kind": "track",
+      "geometry": {
+        "type": "curve",
+        "radius": 216,
+        "angle": 45
+      },
+      "soldAs": {
+        "packOf": 4
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Retailers list it as R216-45, a 216 mm (8 1/2 in) radius, 45 degree curve, four to a pack. Not yet checked against Kato's own catalog. Tighter than most long locomotives and cars like."
+    },
+    {
       "id": "kato-unitrack:20-100",
       "maker": "Kato",
       "line": "Unitrack",

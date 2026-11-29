@@ -26,7 +26,6 @@ import {
   announce,
   buyTemplate,
   catalogChoices,
-  createLayout,
   exportLayout,
   importLayout,
   openLayout,
@@ -688,7 +687,7 @@ const step = computed(() => (units.value === 'in' ? 0.05 : 1))
           <div class="row">
             <button type="button" class="tx" @click="exportLayout()">export a copy</button>
             <button type="button" class="tx" @click="fileInput?.click()">import</button>
-            <button type="button" class="tx" @click="createLayout()">new layout</button>
+            <NuxtLink class="tx" to="/app/layouts">new layout</NuxtLink>
           </div>
           <input
             ref="fileInput"

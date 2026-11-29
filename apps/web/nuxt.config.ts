@@ -74,6 +74,7 @@ export default defineNuxtConfig({
     prerender: {
       routes: [
         '/',
+        '/app',
         '/app/layouts',
         '/app/plan',
         '/app/benchwork',

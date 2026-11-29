@@ -39,7 +39,8 @@ export function openMenu(at: { x: number; y: number }, title: string, items: Men
 export function closeMenu(refocus = true): void {
   if (!menu.open) return
   menu.open = false
-  if (refocus) menu.returnTo?.focus?.()
+  // Focus goes back where it was, and the page stays where it is.
+  if (refocus) menu.returnTo?.focus?.({ preventScroll: true })
   menu.returnTo = null
 }
 

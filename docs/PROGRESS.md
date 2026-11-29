@@ -41,7 +41,7 @@
 | Reach overlay, edges you can stand at, fit check against a space | Done |
 | Checks: track off the table, turnout out of reach, turnout over a cross member | Done |
 | Layout library: tiles by shape, filters, preview with parts, open as a copy | Done |
-| Premade layouts | **All 22, and sixteen more by board size or system**, in 44 files |
+| Premade layouts | **All 22, and nineteen more by board size or system**, in 47 files |
 | Suggested scenery that comes along with a premade layout | Done, by rule |
 
 Each layout is generated from a list of steps and tested to close and to pass every check on its own tabletop.
@@ -117,7 +117,7 @@ Why some are in one system only:
 
 ## How it is checked
 
-468 unit tests and 34 browser tests, each run in Chromium, Firefox and WebKit: axe-core on every screen in both themes, and a walkthrough for each phase. The newest ones run a train through the reversing loop while throwing its switch, run two trains from two packs and then in DCC, put a feeder through a block switch, draw a road and a hill by hand, and render a photo and check it is a real picture. First-load JavaScript and CSS are 300 KB of the 400 KB budget. The 3D view, the photo renderer and the 44 premade layout files are fetched only when asked for and are not counted; the check fails if any page loads one up front. CI runs all of it on every push to `staging`.
+486 unit tests and 36 browser tests, each run in Chromium, Firefox and WebKit: axe-core on every screen in both themes, and a walkthrough for each phase. The newest ones run a train through the reversing loop while throwing its switch, run two trains from two packs and then in DCC, put a feeder through a block switch, draw a road and a hill by hand, and render a photo and check it is a real picture. First-load JavaScript and CSS are 300 KB of the 400 KB budget. The 3D view, the photo renderer and the 47 premade layout files are fetched only when asked for and are not counted; the check fails if any page loads one up front. CI runs all of it on every push to `staging`.
 
 **Deployed:** production is live at railjoiner.netlify.app from `main` as of the first merge (2026-11-29), and `staging` deploys to staging--railjoiner.netlify.app on every push. The landing page scores 100 in all four Lighthouse categories on desktop. The custom domain is not set up yet.
 
@@ -273,6 +273,9 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - **Every report carries the version, system and browser**, shown in the form before it is sent. It cannot be switched off, because a report without them is hard to act on. Layout names and contents are never included.
 - **The maker is named** in About and in the page's author tags, as Drafter names him.
 - **A change made just before leaving the page is kept.** Autosave waits 0.3 s, and the save started as a page closes does not always finish. So on the way out the unsaved layout is also written to the browser's simpler store, which cannot be cut short, and used the next time that layout opens if it is newer. A test of mine that happened to leave a page quickly found this.
+- **A new project starts on the layouts screen.** The landing page, the app's bare address and "new layout" on the plan all lead there. A deep link straight to another screen still opens that screen.
+- **Selecting a piece no longer moves the plan.** The details panel made the row taller and wider, the drawing stretched with it, and the plan re-fitted itself lower down; a right-click showed it because it selects the piece. The drawing now takes its height from the window, and keeps its scale and top left corner when its width changes. Focus moving into and out of a menu no longer scrolls the page, a control-click (a right-click on a Mac) no longer starts a drag, and Escape closes a menu wherever focus is.
+- **Three more coffee-table layouts**: a figure 8 through a crossing and a two-train double-track with crossover in Kato, on 216 mm radius curves (a part added for them), and an Atlas oval with a yard.
 - **Number fields on the run screen keep what is typed.** They were redrawn with their old value whenever the speed readout changed, so typing while a train moved could wipe the digits. A flaky test led to it.
 - **The drawing menus also open from a button** beside each drawing, for the keyboard and for touch.
 - **A photo can be made from the run screen**, with the trains in it; they hold still while it renders.

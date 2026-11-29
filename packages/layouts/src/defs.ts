@@ -156,6 +156,7 @@ const K = {
   s62: { part: 'kato-unitrack:20-040' },
   s186: { part: 'kato-unitrack:20-010' },
   c249: { part: 'kato-unitrack:20-100' },
+  c216: { part: 'kato-unitrack:20-170' },
   s64: { part: 'kato-unitrack:20-030' },
   s45: { part: 'kato-unitrack:20-091' },
   c315: { part: 'kato-unitrack:20-120' },
@@ -670,16 +671,16 @@ const innerFeed = (across: number, up: number): string => `p${2 * across + 2 * u
  * An oval on 11 in radius curves with a two-track yard inside one straight and a spur inside
  * the other. `across` is the number of 5 in sections in each straight.
  */
-function atlasOvalYard(across: number, yard: number): PlanStep[] {
+function atlasOvalYard(across: number, yard: number, curve: PlanStep = A.curve): PlanStep[] {
   const top = across + 6 + 1
   const laid = 2 * across + 12
   return [
     A.right, // p1: the yard throat
     ...repeat(across - 1, A.s),
-    ...repeat(6, A.curve),
+    ...repeat(6, curve),
     A.right, // the spur
     ...repeat(across - 1, A.s),
-    ...repeat(6, A.curve),
+    ...repeat(6, curve),
     { ...A.right, from: 'p1.2' },
     A.back,
     ...repeat(yard, A.s),
@@ -823,6 +824,47 @@ function katoL(first: PlanStep[]): PlanStep[] {
     K.s248,
     K.s248,
     ...katoTurn(),
+  ]
+}
+
+/**
+ * A coffee table in Unitrack: a figure 8 through the 90 degree crossing, on 216 mm radius
+ * curves so that it fits 24 x 48 in.
+ */
+function katoCoffeeFigure8(): PlanStep[] {
+  const lobeOf = (turn: (s: PlanStep) => PlanStep): PlanStep[] => [
+    ...repeat(3, turn(K.c216)),
+    K.s45,
+    ...repeat(3, turn(K.c216)),
+  ]
+  return [
+    { ...K.s186, at: { x: 0, y: 0, heading: 315 } },
+    K.x90, // p2
+    K.s186,
+    ...lobeOf((s) => s),
+    K.s186, // arrives at the crossing's other track
+    { ...K.s186, from: 'p2.2' },
+    ...lobeOf(left),
+  ]
+}
+
+/**
+ * A coffee table in Unitrack: two ovals side by side, 249 and 216 mm radius, joined by a
+ * double crossover. Two trains under the glass.
+ */
+function katoCoffeeDoubleTrack(): PlanStep[] {
+  return [
+    K.crossover, // p1
+    K.s186,
+    ...repeat(4, K.c249),
+    K.s248,
+    K.s248,
+    ...repeat(4, K.c249),
+    { ...K.s186, from: 'p1.3' }, // p13
+    ...repeat(4, K.c216),
+    K.s248,
+    K.s248,
+    ...repeat(4, K.c216),
   ]
 }
 
@@ -1402,5 +1444,49 @@ export const PREMADE: PremadeDef[] = [
     description: 'The L-shaped loop with a spur off its long straight.',
     steps: [...katoL([K.right, K.s186]), { ...K.back, from: 'p1.2' }, K.s248, K.bumper],
     outline: (graph, _margin, table) => lOutline(graph, table.width, table.depth, 'se'),
+  },
+  {
+    id: 'kato-coffee-table-figure-8',
+    name: 'coffee table, figure 8',
+    shape: 'table',
+    catalog: 'kato-unitrack',
+    difficulty: 'first layout',
+    trains: 1,
+    description:
+      'A 24 × 48 in shadow-box coffee table with a figure 8 through a 90 degree crossing. The curves are 216 mm radius, the tightest here, so run short locomotives and cars.',
+    steps: katoCoffeeFigure8(),
+    slackJoints: 2,
+    rules: { minRadius: 216 },
+    table: COFFEE,
+    margin: 2 * IN,
+  },
+  {
+    id: 'kato-coffee-table-double-track',
+    name: 'coffee table, double-track with crossover',
+    shape: 'table',
+    catalog: 'kato-unitrack',
+    difficulty: 'some experience',
+    trains: 2,
+    description:
+      'A 24 × 48 in shadow-box coffee table with two trains: two ovals side by side, joined by a double crossover. The inner curves are 216 mm radius, so run short locomotives and cars there.',
+    steps: katoCoffeeDoubleTrack(),
+    feeders: [{ at: 'p13', source: 'packB' }],
+    roster: 2,
+    rules: { minRadius: 216 },
+    table: COFFEE,
+    margin: 2 * IN,
+  },
+  {
+    id: 'atlas-coffee-table-oval-yard',
+    name: 'coffee table, oval with yard',
+    shape: 'table',
+    catalog: 'atlas-c80',
+    difficulty: 'first layout',
+    trains: 1,
+    description:
+      'A 24 × 48 in shadow-box coffee table with something to do: an oval on 9 3/4 in radius curves, a two-track yard inside one straight and a spur inside the other.',
+    steps: atlasOvalYard(4, 1, A.c975),
+    table: COFFEE,
+    margin: 2 * IN,
   },
 ]

@@ -70,7 +70,7 @@ useHead({
       Railjoiner is a free, open source planner for N-scale model railroad layouts. It runs in your
       browser: there is no account, nothing to install, and your layouts stay on your own computer.
     </p>
-    <NuxtLink class="primary" to="/app/plan">open the planner</NuxtLink>
+    <NuxtLink class="primary" to="/app/layouts">choose a layout to start</NuxtLink>
 
     <h2>what works today</h2>
     <p>
@@ -78,7 +78,7 @@ useHead({
       with the mouse or entirely from the keyboard. Pieces join where their ends meet. Flex track
       bends to fit, with easements, and track can climb and cross over itself with the grade and
       clearance checked. The parts list counts what the plan uses, turns it into packs to buy with
-      the makers' part numbers, and subtracts what you already own. Start from one of 38 premade
+      the makers' part numbers, and subtracts what you already own. Start from one of 41 premade
       layouts, and get a frame drawing and a cut list for the table underneath. Then wire it and run
       trains on it: one power pack or several with block switches, or DCC. Gaps, dead track,
       reversing loops and short circuits behave as they would on the real thing. Watch from above,

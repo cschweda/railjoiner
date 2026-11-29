@@ -56,6 +56,10 @@ export const premadeLoaders: Record<string, () => Promise<{ default: unknown }>>
   'atlas-4x8-folded-dogbone': () => import('./data/atlas-4x8-folded-dogbone.layout.json'),
   'kato-l-continuous-loop': () => import('./data/kato-l-continuous-loop.layout.json'),
   'kato-l-loop-spur': () => import('./data/kato-l-loop-spur.layout.json'),
+  'kato-coffee-table-figure-8': () => import('./data/kato-coffee-table-figure-8.layout.json'),
+  'kato-coffee-table-double-track': () =>
+    import('./data/kato-coffee-table-double-track.layout.json'),
+  'atlas-coffee-table-oval-yard': () => import('./data/atlas-coffee-table-oval-yard.layout.json'),
   'atlas-4x8-double-track-yard': () => import('./data/atlas-4x8-double-track-yard.layout.json'),
 }
 

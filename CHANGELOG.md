@@ -7,6 +7,8 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 ### Added
 - **Settings and About**, modeled on Drafter's: a Settings dialog for units, theme and shop links; an About menu with the version (0.1.0), the build, the system and browser, and the source on GitHub.
 - **Report a problem and Suggest an idea**, sent from the app by email through a Netlify Function and Resend, or as a GitHub issue where that is not set up. Both include the version, system and browser automatically.
+- **Three more coffee-table layouts** (figure 8, two-train double-track with crossover, oval with yard), for 41 layouts in 47 files. Kato's 216 mm radius curve added.
+- A new project starts on the layouts screen.
 - **Three more designs:** a folded dogbone for 4 × 8 ft, and the L continuous loop and L loop with spur in Kato Unitrack, for 38 layouts in 44 files.
 - A photo can be rendered from the run screen, with the trains in it. The drawing menus open from a button as well as by right-click.
 - The browser tests run in Firefox and WebKit as well as Chromium.
@@ -47,6 +49,7 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 ### Changed
 
 - Atlas Code 80 catalog version 4: Super-Flex is 29 1/2 in and the bumper 2 3/8 in, as retailers list them.
+- Fixed: selecting a piece, as a right-click does, shifted the plan down. The drawing no longer changes size with the panel beside it, and opening or closing a menu no longer scrolls the page.
 - Fixed: on the run screen, typing in a number field while a train was moving could lose what was typed.
 - Fixed: a change made less than 0.3 s before reloading or closing the page could be lost.
 - Fixed: in Firefox, the first save waited for the persistent-storage permission question, so opening a premade layout hung.

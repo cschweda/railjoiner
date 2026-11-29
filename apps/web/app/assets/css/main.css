@@ -607,8 +607,10 @@ a {
 
 .ed {
   position: relative;
-  flex: 1;
-  min-height: 380px;
+  /* Its height comes from the window, never from the panel beside it: a piece being selected
+     makes that panel taller, and the plan must not move when it does. */
+  flex: none;
+  height: clamp(380px, 68vh, 1100px);
   touch-action: none;
   overflow: hidden;
 }
