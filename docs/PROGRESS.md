@@ -41,7 +41,7 @@
 | Reach overlay, edges you can stand at, fit check against a space | Done |
 | Checks: track off the table, turnout out of reach, turnout over a cross member | Done |
 | Layout library: tiles by shape, filters, preview with parts, open as a copy | Done |
-| Premade layouts | **All 22, and six more by board size**, in 34 files |
+| Premade layouts | **All 22, and thirteen more by board size**, in 41 files |
 | Suggested scenery that comes along with a premade layout | Done, by rule |
 
 Each layout is generated from a list of steps and tested to close and to pass every check on its own tabletop.
@@ -50,7 +50,7 @@ Each layout is generated from a list of steps and tested to close and to pass ev
 - **Atlas Code 80 only (14):** door layout with yard, oval with reversing loop, double-track elevated loop, twice around, figure 8 over and under, dogbone, all five L plans, switching puzzle, both U plans.
 - **Kato Unitrack only (2):** double-track with crossovers, figure 8 with crossing.
 
-- **By board size (6, new):** coffee table, oval with spur (Atlas) and coffee table, oval (Kato), both 24 × 48 in; 4 × 8 ft twice around with yard and 4 × 8 ft double-track main with yard (Atlas); 2 × 4 ft oval with two spurs (Atlas) and 2 × 4 ft oval with spur (Kato).
+- **By board size (13):** 30 × 60 in and 3 × 6 ft oval with yard, and 3 × 6, 4 × 6 and 5 × 9 ft double-track main with yard (Atlas); 3 × 6 and 4 × 8 ft double-track with crossover (Kato); coffee table, oval with spur (Atlas) and coffee table, oval (Kato), both 24 × 48 in; 4 × 8 ft twice around with yard and 4 × 8 ft double-track main with yard (Atlas); 2 × 4 ft oval with two spurs (Atlas) and 2 × 4 ft oval with spur (Kato).
 
 Why some are in one system only:
 
@@ -117,7 +117,7 @@ Why some are in one system only:
 
 ## How it is checked
 
-408 unit tests and 32 browser tests: axe-core on every screen in both themes, and a walkthrough for each phase. The newest ones run a train through the reversing loop while throwing its switch, run two trains from two packs and then in DCC, put a feeder through a block switch, draw a road and a hill by hand, and render a photo and check it is a real picture. First-load JavaScript and CSS are 300 KB of the 400 KB budget. The 3D view, the photo renderer and the 34 premade layout files are fetched only when asked for and are not counted; the check fails if any page loads one up front. CI runs all of it on every push to `staging`.
+450 unit tests and 32 browser tests: axe-core on every screen in both themes, and a walkthrough for each phase. The newest ones run a train through the reversing loop while throwing its switch, run two trains from two packs and then in DCC, put a feeder through a block switch, draw a road and a hill by hand, and render a photo and check it is a real picture. First-load JavaScript and CSS are 300 KB of the 400 KB budget. The 3D view, the photo renderer and the 41 premade layout files are fetched only when asked for and are not counted; the check fails if any page loads one up front. CI runs all of it on every push to `staging`.
 
 **Deployed:** production is live at railjoiner.netlify.app from `main` as of the first merge (2026-11-29), and `staging` deploys to staging--railjoiner.netlify.app on every push. The landing page scores 100 in all four Lighthouse categories on desktop. The custom domain is not set up yet.
 

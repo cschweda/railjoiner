@@ -7,6 +7,7 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 ### Added
 - **Settings and About**, modeled on Drafter's: a Settings dialog for units, theme and shop links; an About menu with the version (0.1.0), the build, the system and browser, and the source on GitHub.
 - **Report a problem and Suggest an idea**, sent from the app by email through a Netlify Function and Resend, or as a GitHub issue where that is not set up. Both include the version, system and browser automatically.
+- **Seven more layouts by board size:** 30 × 60 in, 3 × 6 ft, 4 × 6 ft and 5 × 9 ft in Atlas, and 3 × 6 and 4 × 8 ft double-track plans in Kato, for 35 layouts in 41 files.
 - **Coffee tables as shadow boxes:** two 24 × 48 in coffee-table layouts, and for a coffee table built from scratch the benchwork view lists the sides, the ledge and the tempered glass top, with 5 to 8 in clear under the glass.
 - **Right-click menus** on the plan, scenery, benchwork and run drawings, in place of the browser's menu, with keyboard access on the plan.
 - **Suggested scenery** for every premade layout, shown in the library preview, with a switch to leave it behind.

@@ -9,7 +9,7 @@ What it does:
 - Lays sectional and flex track from maker catalogs (Atlas Code 80 and Kato Unitrack; Atlas Code 55 and Peco Code 55 as short lists), with heights, grades and a list of layout checks.
 - Produces a parts list with the makers' part numbers and packs to buy.
 - Draws a benchwork frame with a cut list, including a shadow-box coffee table with a glass top.
-- Offers premade layouts from 2 x 4 ft to 4 x 8 ft, and L and U shapes, each with suggested scenery.
+- Offers premade layouts from 2 x 4 ft to 5 x 9 ft, and L and U shapes, each with suggested scenery.
 - Wires the plan and runs trains on it, in DC with power packs and block switches or in DCC, seen from above, from trackside in 3D, or from the cab.
 - Adds foam hills, lakes, roads, buildings and trees; works out tunnels, bridges and grade crossings; prints full-size foam cutting templates; and renders a photo of the scene.
 

@@ -36,7 +36,7 @@ const structured = {
     'Track planning in Atlas Code 80 and Kato Unitrack, with flex track, grades and layout checks',
     'Parts list with part numbers and packs to buy',
     'Benchwork frame drawing and cut list',
-    'Premade layouts from 2 x 4 ft to 4 x 8 ft, and L and U shapes',
+    'Premade layouts from 2 x 4 ft to 5 x 9 ft, and L and U shapes',
     'Wiring and running trains in DC or DCC, in 2D, 3D and from the cab',
     'Foam terrain, scenery, printable cutting templates and a rendered photo',
   ],
@@ -78,7 +78,7 @@ useHead({
       with the mouse or entirely from the keyboard. Pieces join where their ends meet. Flex track
       bends to fit, with easements, and track can climb and cross over itself with the grade and
       clearance checked. The parts list counts what the plan uses, turns it into packs to buy with
-      the makers' part numbers, and subtracts what you already own. Start from one of 28 premade
+      the makers' part numbers, and subtracts what you already own. Start from one of 35 premade
       layouts, and get a frame drawing and a cut list for the table underneath. Then wire it and run
       trains on it: one power pack or several with block switches, or DCC. Gaps, dead track,
       reversing loops and short circuits behave as they would on the real thing. Watch from above,
