@@ -231,6 +231,8 @@ async function writeLayout(): Promise<void> {
     await db.addVersion({ layoutId: doc.id, savedAt: now, reason: 'autosave', doc })
     session.versions.value = await db.listVersions(doc.id)
   }
+  // What was stashed on the way out of an earlier page is now older than the database.
+  clearPending(doc.id)
   session.layouts.value = await db.listLayouts()
   channel?.postMessage({ type: 'saved', id: doc.id })
 }
@@ -241,6 +243,52 @@ function scheduleSave(): void {
     saveTimer = null
     void saveNow()
   }, SAVE_DELAY)
+}
+
+/**
+ * A change made just before the page goes away. The browser's database writes in the
+ * background and a page that is closing may not live to see the write finish, so on the way
+ * out the unsaved layout is also put where a write cannot be cut short. The next time that
+ * layout is opened, the copy is used if it is newer than what the database has.
+ */
+const PENDING_KEY = 'railjoiner-pending'
+
+function stashPending(): void {
+  if (!saveTimer || session.readOnly.value) return
+  const doc = store.doc
+  if (!validateLayout(doc).ok) return
+  try {
+    localStorage.setItem(PENDING_KEY, JSON.stringify({ id: doc.id, at: Date.now(), doc }))
+  } catch {
+    // Too big for this store, or storage is blocked: the background write is the only chance.
+  }
+}
+
+/** The stashed copy of a layout, if there is one and it is newer than `savedAt`. Used once. */
+function takePending(id: string, savedAt: number): LayoutDocument | null {
+  try {
+    const raw = localStorage.getItem(PENDING_KEY)
+    if (!raw) return null
+    const pending = JSON.parse(raw) as { id?: unknown; at?: unknown; doc?: unknown }
+    if (pending.id !== id) return null
+    localStorage.removeItem(PENDING_KEY)
+    if (typeof pending.at !== 'number' || pending.at <= savedAt) return null
+    const parsed = parseLayout(pending.doc)
+    return parsed.ok && parsed.migratedFrom === null && parsed.doc.id === id ? parsed.doc : null
+  } catch {
+    return null
+  }
+}
+
+function clearPending(id: string): void {
+  try {
+    const raw = localStorage.getItem(PENDING_KEY)
+    if (raw && (JSON.parse(raw) as { id?: unknown }).id === id) {
+      localStorage.removeItem(PENDING_KEY)
+    }
+  } catch {
+    // Nothing to clear.
+  }
 }
 
 /** Writes any pending change at once, for example before the page goes away. */
@@ -407,8 +455,10 @@ export async function openLayout(id: string): Promise<boolean> {
       doc: record.doc,
     })
   }
-  await show(parsed.doc, record)
-  if (parsed.migratedFrom !== null) scheduleSave()
+  // A change made as the page was last closing may not have reached the database.
+  const pending = parsed.migratedFrom === null ? takePending(id, record.updatedAt) : null
+  await show(pending ?? parsed.doc, record)
+  if (parsed.migratedFrom !== null || pending) scheduleSave()
   announce(`opened ${parsed.doc.name}`)
   return true
 }
@@ -547,7 +597,10 @@ export function start(): Promise<void> {
           }
         }
       }
-      addEventListener('pagehide', () => void flushSave())
+      addEventListener('pagehide', () => {
+        stashPending()
+        void flushSave()
+      })
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') void flushSave()
       })

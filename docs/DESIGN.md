@@ -71,6 +71,7 @@ Each view is an item in the index column. A parts list with maker part numbers a
 ### Storage and data safety
 
 There are no accounts, so the browser's copy is the only copy until the user exports. Browsers can evict it (Safari removes script-written storage after seven days without a visit).
+- **Leaving the page:** autosave waits 0.3 s after a change. A page that is closing or reloading starts the save at once, but the database writes in the background and the page may be gone before it finishes. So the unsaved layout is also written, in the same moment, to `localStorage`, which writes before it returns. The next time that layout is opened the copy is used if it is newer than the database's, checked against the same rules as any file, and then cleared.
 
 - Ask for persistent storage (`navigator.storage.persist()`) the first time a layout is saved.
 - Autosave every committed change. Keep the last few autosaved versions of each layout so a bad edit or a failed migration can be rolled back.
