@@ -94,12 +94,21 @@ test('two packs run two trains, and DCC gives each train its own throttle', asyn
   expect(Number(await page.locator('[data-test="dcc-amps"]').textContent())).toBeGreaterThan(0.05)
 
   // A slow decoder takes longer to get going.
+  // Typed while the other train is moving and the readouts are redrawing: what is typed must
+  // stay in the field until it is left.
   await page.locator('#accel-r1').fill('20')
-  // The field takes its value when it is left. Leaving it is said outright, because the test
-  // harness's WebKit on Linux does not always report it when Tab is pressed.
-  await page.locator('#accel-r1').dispatchEvent('change')
-  // The running trains pick the new setting up on the next redraw; give it that.
-  await page.waitForTimeout(250)
+  await advance(page, 0.5)
+  await expect(page.locator('#accel-r1')).toHaveValue('20')
+  await page.locator('#accel-r1').press('Enter')
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const input = document.querySelector<HTMLInputElement>('#accel-r1')!
+        input.blur()
+        return input.value
+      }),
+    )
+    .toBe('20')
   await page.getByLabel(/throttle, train 1/).fill('100')
   await advance(page, 2)
   const slow = (await where(page, 0))?.speed ?? 0

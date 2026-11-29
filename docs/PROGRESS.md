@@ -273,6 +273,7 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - **Every report carries the version, system and browser**, shown in the form before it is sent. It cannot be switched off, because a report without them is hard to act on. Layout names and contents are never included.
 - **The maker is named** in About and in the page's author tags, as Drafter names him.
 - **A change made just before leaving the page is kept.** Autosave waits 0.3 s, and the save started as a page closes does not always finish. So on the way out the unsaved layout is also written to the browser's simpler store, which cannot be cut short, and used the next time that layout opens if it is newer. A test of mine that happened to leave a page quickly found this.
+- **Number fields on the run screen keep what is typed.** They were redrawn with their old value whenever the speed readout changed, so typing while a train moved could wipe the digits. A flaky test led to it.
 - **The drawing menus also open from a button** beside each drawing, for the keyboard and for touch.
 - **A photo can be made from the run screen**, with the trains in it; they hold still while it renders.
 - **Three more designs:** a folded dogbone for 4 × 8 ft, and the L continuous loop and L loop with spur in Kato, which close exactly once three 64 mm straights make up twice the curve radius.

@@ -778,16 +778,15 @@ const sceneLabel = computed(
             <label class="lb" :for="n === 0 ? 'cars' : `cars-${t.id}`" style="flex: 1 1 120px">
               cars
             </label>
-            <input
+            <NumField
               :id="n === 0 ? 'cars' : `cars-${t.id}`"
-              type="number"
-              min="0"
-              max="40"
-              step="1"
-              inputmode="numeric"
               :value="t.cars"
+              :min="0"
+              :max="40"
+              :step="1"
+              inputmode="numeric"
               :disabled="session.readOnly.value"
-              @change="changeTrain(t.id, { cars: ($event.target as HTMLInputElement).value })"
+              @commit="changeTrain(t.id, { cars: $event })"
             />
           </div>
           <template v-if="dcc">
@@ -824,16 +823,14 @@ const sceneLabel = computed(
               <label class="lb" :for="`${f.key}-${t.id}`" style="flex: 1 1 120px">
                 {{ f.label }}
               </label>
-              <input
+              <NumField
                 :id="`${f.key}-${t.id}`"
-                type="number"
+                :value="t[f.key] ?? f.fallback"
                 :min="f.min"
                 :max="f.max"
                 :step="f.step"
-                inputmode="decimal"
-                :value="t[f.key] ?? f.fallback"
                 :disabled="session.readOnly.value"
-                @change="changeTrain(t.id, { [f.key]: ($event.target as HTMLInputElement).value })"
+                @commit="changeTrain(t.id, { [f.key]: $event })"
               />
             </div>
           </template>

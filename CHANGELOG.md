@@ -47,6 +47,7 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 ### Changed
 
 - Atlas Code 80 catalog version 4: Super-Flex is 29 1/2 in and the bumper 2 3/8 in, as retailers list them.
+- Fixed: on the run screen, typing in a number field while a train was moving could lose what was typed.
 - Fixed: a change made less than 0.3 s before reloading or closing the page could be lost.
 - Fixed: in Firefox, the first save waited for the persistent-storage permission question, so opening a premade layout hung.
 - Draft 14 of the design: all 22 layouts and how they are made, roads and drawn hills, packs, switches and DCC, and the photo render as built.
