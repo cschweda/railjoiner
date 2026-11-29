@@ -435,3 +435,40 @@ describe('the grade crossing search', () => {
     expect(gradeCrossingsReport(graph, { rd1: roads.rd0! }).crossings).toHaveLength(39)
   })
 })
+
+describe('the grade crossing search, with track stacked on one spot', () => {
+  it('lists the crossing once and still stops inside its budget', async () => {
+    const { gradeCrossingsReport } = await import('../src')
+    // Many short pieces of track lying on top of each other, all crossed by every road.
+    const doc = newLayout('stack', 'stack')
+    for (let i = 0; i < 4000; i++) {
+      doc.track.pieces[`p${i}`] = { part: 'test:S', x: 0, y: 0, rot: 0, z: [0, 0] }
+    }
+    const graph = buildGraph(doc.track, index)
+    const road = {
+      points: [
+        [60, -50],
+        [60, 50],
+      ] as Point[],
+      width: 20,
+    }
+    const one = gradeCrossingsReport(graph, { rd1: road })
+    expect(one.crossings).toHaveLength(1)
+    const roads = Object.fromEntries(
+      Array.from({ length: SCENERY_LIMITS.roads }, (_, i) => [
+        `rd${i}`,
+        {
+          points: Array.from({ length: SCENERY_LIMITS.roadPoints }, (_, k): Point => [
+            10 + k * 2.5,
+            k % 2 ? 50 : -50,
+          ]),
+          width: 20,
+        },
+      ]),
+    )
+    const started = Date.now()
+    const many = gradeCrossingsReport(graph, roads)
+    expect(Date.now() - started).toBeLessThan(3000)
+    expect(many.complete).toBe(false)
+  })
+})

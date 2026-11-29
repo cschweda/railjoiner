@@ -672,7 +672,9 @@ export function gradeCrossingsReport(
       const [ax, ay] = road.points[i]!
       const [bx, by] = road.points[i + 1]!
       for (const { run, minX, minY, maxX, maxY } of runs) {
+        // Every run looked at is charged, whether or not the road comes near it.
         work++
+        if (work > MAX_SCENERY_WORK) return { crossings: found, complete: false }
         if (
           Math.max(ax, bx) < minX ||
           Math.min(ax, bx) > maxX ||
@@ -699,11 +701,13 @@ export function gradeCrossingsReport(
           let known = false
           for (let dx = -1; dx <= 1 && !known; dx++) {
             for (let dy = -1; dy <= 1 && !known; dy++) {
-              known = (seen.get(`${id}:${cx + dx},${cy + dy}`) ?? []).some(
-                (f) => Math.hypot(f.x - x, f.y - y) < 20,
-              )
+              const bucket = seen.get(`${id}:${cx + dx},${cy + dy}`) ?? []
+              // Looking for a duplicate is work too, and is charged like the rest.
+              work += 1 + bucket.length
+              known = bucket.some((f) => Math.hypot(f.x - x, f.y - y) < 20)
             }
           }
+          if (work > MAX_SCENERY_WORK) return { crossings: found, complete: false }
           if (known) continue
           const key = `${id}:${cx},${cy}`
           seen.set(key, [...(seen.get(key) ?? []), { x, y }])
