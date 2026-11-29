@@ -5,6 +5,10 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 ## [Unreleased]
 
 ### Added
+- **Phase 7: photo render, DCC, more packs, two more catalogs.** "Render a photo" path-traces the 3D view and saves a PNG. Up to four power packs with block switches and reversing switches; a DCC mode with a throttle and momentum per train; up to four trains, which stop if they meet. Atlas Code 55 and Peco Code 55 catalogs, both unverified.
+- **The remaining twelve premade layouts**, for all 22: dogbone, oval with reversing loop, double-track with crossovers, double-track elevated loop, twice around, figure 8 with crossing, figure 8 over and under, three more L plans and two U plans.
+- **Roads, hills drawn by hand, and something under raised track.** A sketch of marked points becomes a road or a hill; grade crossings are worked out; raised track stands on a foam incline or on piers, drawn in 3D and (for piers) counted in the parts list.
+- Kato 90 degree crossing, double crossover and two short straights; Atlas pier sets.
 
 - **Phase 1: the 2D track editor.** Lay sectional track piece by piece with a ghost preview, by mouse, touch or keyboard alone; drag with snapping; rotate, nudge and delete; pan and zoom; undo and redo.
 - **Phase 6: foam terrain and scenery.** Hills as stacked foam layers with a layer table, sheets to buy and full-size printable cutting templates; tunnels, cuts and bridges worked out from where the track runs; lakes, six generic structures and trees; all of it in 3D as bare foam or finished.
@@ -22,7 +26,7 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 - CI: formatting, lint, type checks, unit tests, build, bundle budget, axe-core on every screen in both themes, and a keyboard-only walkthrough.
 - `netlify.toml` for static hosting.
 - Plausible analytics (cookieless, no personal data) on the production site only.
-- Design document (`docs/DESIGN.md`, draft 13): goals, stack, storage, the layout document, catalogs and buying, premade layouts, benchwork, terrain, run mode, accessibility, phases and decisions.
+- Design document (`docs/DESIGN.md`, draft 14): goals, stack, storage, the layout document, catalogs and buying, premade layouts, benchwork, terrain, run mode, accessibility, phases and decisions.
 - Benchwork guide (`docs/BENCHWORK.md`): eight benchwork styles with measurements.
 - UI direction (`docs/UI.md`): the "Line diagram" look, tokens, contrast, focus and the Nuxt UI mapping.
 - Kickoff prompt for Phase 1 (`docs/KICKOFF_PROMPT.md`).
@@ -32,6 +36,8 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 
 ### Changed
 
+- Draft 14 of the design: all 22 layouts and how they are made, roads and drawn hills, packs, switches and DCC, and the photo render as built.
+- A layout is stored as a plain copy, and a save the browser refuses is now shown. Before this, a save could fail without a word.
 - Nuxt's prefetch hints are off, so on-demand code and data are fetched only when asked for.
 - Draft 11 of the design: the electrical model and run mode as built.
 - Draft 9 of the design: how the frame and cut list are worked out, and how premade layouts are generated and checked.

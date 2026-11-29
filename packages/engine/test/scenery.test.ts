@@ -409,3 +409,29 @@ describe('raised track', () => {
     expect(parseLayout(next).ok).toBe(true)
   })
 })
+
+describe('the grade crossing search', () => {
+  it('gives up, and says so, instead of working through an enormous file', async () => {
+    const { gradeCrossingsReport, MAX_GRADE_CROSSINGS } = await import('../src')
+    const graph = buildGraph(line().track, index)
+    // One road that zigzags across the track at every point it has, forty times over.
+    const zigzag = Array.from({ length: SCENERY_LIMITS.roadPoints }, (_, i): Point => [
+      20 + i * 30,
+      i % 2 ? 60 : -60,
+    ])
+    const roads = Object.fromEntries(
+      Array.from({ length: SCENERY_LIMITS.roads }, (_, i) => [
+        `rd${i}`,
+        { points: zigzag.map(([x, y]): Point => [x + i * 0.5, y]), width: 20 },
+      ]),
+    )
+    const started = Date.now()
+    const report = gradeCrossingsReport(graph, roads)
+    expect(Date.now() - started).toBeLessThan(2000)
+    expect(report.crossings.length).toBeLessThanOrEqual(MAX_GRADE_CROSSINGS)
+    expect(report.complete).toBe(false)
+    // A sensible layout is searched to the end.
+    expect(gradeCrossingsReport(graph, { rd1: roads.rd0! }).complete).toBe(true)
+    expect(gradeCrossingsReport(graph, { rd1: roads.rd0! }).crossings).toHaveLength(39)
+  })
+})

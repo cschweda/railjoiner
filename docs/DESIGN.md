@@ -1,6 +1,6 @@
 # Railjoiner: design document
 
-railjoiner.com. Draft 13, 2026-11-28.
+railjoiner.com. Draft 14, 2026-11-29.
 
 **Precedence:** this document wins over `docs/UI.md`, and `docs/UI.md` wins over the mockups in `ui/`. Color and type tokens live only in `docs/UI.md`.
 
@@ -131,27 +131,30 @@ Collections are maps keyed by id, never arrays, so a patch names the thing it ch
     "flex":   { "f1": { "part": "atlas-c80:2500", "x": 0, "y": 0, "rot": 0,
                         "segments": [ /* line, arc and clothoid segments, see Flex track */ ],
                         "z": [0, 0] } },
-    "gaps":   { "p1.1": { "rails": "both" } }   // insulated joints; "both", "a" or "b"
+    "gaps":   { "p1.1": { "rails": "both" } },  // insulated joints; "both", "a" or "b"
+    "support": "foam"                           // optional: what holds raised track up, "foam" or "piers"
   },
   "rules": { "minRadius": 247.65, "maxGrade": 4, "clearance": 50.8 },   // optional
-  "wiring": {                                // provisional until the run-mode phase
+  "wiring": {
+    "mode": "dc",                            // optional: "dc" or "dcc"
     "blocks":   { "b1": { "name": "main", "anchor": "p1", "style": "heavy" } },
-    "feeders":  { "fd1": { "at": "p7", "source": "packA", "via": null, "flip": false } },
-    "switches": { },
+    "feeders":  { "fd1": { "at": "p7", "source": "packA", "via": "sw1", "flip": false } },
+    "switches": { "sw1": { "name": "block switch 1", "kind": "block" } },   // "block" or "reverse"
     "packs":    { "packA": { "part": "generic:dc-12v" } }
   },
-  "terrain": { "method": "foam", "sheet": 25.4, "base": 50.8,     // provisional
-               "layers": { "l1": { "level": 1, "outline": [ /* polygon */ ] } },
-               "water": {}, "roads": {} },
+  "terrain": { "method": "foam", "sheet": 25.4, "base": 50.8,
+               "hills": { "h1": { "layers": [ /* one polygon per foam layer, bottom first */ ] } },
+               "water": { "w1": { "outline": [ /* polygon */ ] } } },
   "scenery": { "structures": { "s1": { "part": "generic:depot-small", "x": 1193.8, "y": 254, "rot": 0 } },
-               "trees": { "t1": { "x": 381, "y": 431.8, "size": 1 } } },
-  "roster": { "r1": { "loco": "generic:gp38-2", "cars": 6 } }
+               "trees": { "t1": { "x": 381, "y": 431.8, "size": 1 } },
+               "roads": { "rd1": { "points": [[100, 50], [100, 800]], "width": 45.7 } } },
+  "roster": { "r1": { "loco": "generic:four-axle-diesel", "cars": 4, "address": 3 } }   // address, accel, decel: DCC
 }
 ```
 
 - A piece's `x`, `y` and `rot` give the pose of its connection point 0. `z` has one height per connection point, so a piece on a grade has different heights at its ends.
 - An endpoint is written `pieceId.connectionIndex`, for example `p1.1`.
-- **Not in the document:** joints (derived, below), turnout positions (session store, saved per layout but never undone), the throttle and where the train is (not saved at all), the track the user owns (inventory store), and the display unit (settings).
+- **Not in the document:** joints (derived, below), turnout and switch positions (session store, saved per layout but never undone), the throttle and where the train is (not saved at all), the track the user owns (inventory store), and the display unit (settings).
 
 ### Versions and migration
 
@@ -233,10 +236,11 @@ Every placeable thing is a catalog entry with a stable id of the form `maker-lin
   "soldAs": { "packOf": 6 }, "upc": null, "verified": false }
 ```
 
-- **Launch libraries:** Kato Unitrack and Atlas Code 80. Atlas Code 55 and Peco Code 55 next.
+- **Libraries:** Kato Unitrack and Atlas Code 80 are the two the premade layouts are built in. Atlas Code 55 and Peco Code 55 are also offered, as short lists (straights, a curve, flex and turnouts for Atlas; flex and turnouts for Peco) whose turnout geometry is a stand-in until someone measures the parts: every entry in them is marked unverified.
 - **Identification:** the part number is shown in the palette, on the selected piece, and in the parts list.
 - **Packs:** for each part, the list shows pieces used and packs to buy, rounding up (12 curves sold in packs of 6 is 2 packs).
 - **Derived lines:** rail joiners are counted from the joints, for track systems that need them (a catalog flag; Unitrack does not). Terminal joiners are counted from feeders once wiring exists.
+- **Piers:** a catalog can name its pier parts (Atlas Code 80: the 2541 over-and-under set and the 2543 bridge piers). When a layout says its raised track stands on piers, the list counts one pier under every raised joint: full-height piers where the track has finished climbing, graded sets for the ramps.
 - **Sets:** a set (for example Kato 20-872, the V13 double-track elevated loop) is a catalog entry that contains other entries. Version 1 keeps this simple: a set is suggested only when the plan needs everything in it, and the list then shows the set plus the remainder.
 - **Assortments:** a piece that is sold only inside an assortment pack (the short Atlas fitter straights in 2509) is its own catalog entry, with the id suffixed (`atlas-c80:2509-2.5`) and `soldAs` naming the assortment and how many come in a pack. The parts list shows one line for the assortment, with enough packs to cover the piece it runs out of first. An assortment is never chosen to cover a piece that is also sold on its own.
 - **Owned inventory:** the user ticks what they own; the list subtracts it. Inventory belongs to the user, not to one layout.
@@ -257,9 +261,9 @@ Part numbers and dimensions must be loaded from the makers' current catalogs and
 - **Track systems:** each layout is authored by hand, in the app, as a separate document per track system. The release target is all 22 in Atlas Code 80, and in Kato Unitrack those whose geometry closes with Unitrack pieces. The tile says which systems a layout comes in. Layouts that need flex or elevation ship after those features do.
 - Filter by shape, by track system and by the space available.
 - A premade layout opens as a normal editable plan with its parts list ready. Opening one makes a copy with a new id; the premade file is never changed.
-- **How they are made:** each layout is written as the list of steps that lays it (`packages/layouts/src/defs.ts`). A test builds every one, checks that it closes and passes every layout check on its own tabletop, and compares it with the generated file in `data/`. The library loads a small index with a line-drawing thumbnail; each layout is its own file, fetched when chosen.
-- **Built so far, 10 of the 22, in 16 files across the two systems:** basic oval, oval with passing siding, oval with spur, double-track main, door layout with yard, L continuous loop, L loop with spur, shelf with one spur, shelf with runaround, and switching puzzle. The other twelve wait on crossing pieces in the catalogs, on piers for the elevated and over-and-under plans, and on sectional geometry that closes for the reversing loop, the dogbone and the U shapes.
-- **Suggested scenery and elevations:** each premade layout carries an optional starting scene stored in the same document: foam hill layers, a tunnel, a lake or river, a town and depot footprints, and track elevations and grades. The library preview shows it as an overlay with elevation labels. Two switches, "suggested scenery" and "suggested elevations", decide what comes along when the layout is opened. Everything suggested is ordinary scenery afterwards and can be moved or deleted. A layout can ship more than one suggestion (for example "lake and tunnel" or "flat prairie town").
+- **How they are made:** each layout is written as the list of steps that lays it (`packages/layouts/src/defs.ts`), with optional flex runs between named open ends, even grades between named endpoints, gaps, extra feeders, switches and limits. L and U tabletops are cut to fit: the largest corner or slot that keeps 2 1/2 in clear of the track is taken out of the rectangle. A test builds every one, checks that it closes and passes every layout check on its own tabletop, and compares it with the generated file in `data/`. The library loads a small index with a line-drawing thumbnail; each layout is its own file, fetched when chosen.
+- **All 22 are built, in 28 files across the two systems.** Fourteen layouts are in Atlas Code 80 only, two in Kato Unitrack only (figure 8 with crossing, double-track with crossovers) and six in both. A layout is offered in a system only when that system's pieces close it and the part dimensions can be stood behind: Atlas does not publish the size of its Code 80 crossings, so the level figure 8 is Kato only. The elevated plans (double-track elevated loop, twice around, figure 8 over and under) stand on Atlas piers and carry their own clearance limit of 1 11/16 in, the height of a pier. The oval with reversing loop is the one plan that uses flex, for the track cut across the oval.
+- **Suggested scenery and elevations:** *not built.* The idea: each premade layout carries an optional starting scene stored in the same document (hills, a tunnel, a lake, a town), shown as an overlay in the library preview, with switches for what comes along when the layout is opened. Elevations already come with the layouts that need them.
 - **Rights:** bundled layouts are original designs, or reproduce a maker's own set as sold. Published track plans from books and magazines are not copied.
 
 ## 6. Benchwork
@@ -281,19 +285,19 @@ Part numbers and dimensions must be loaded from the makers' current catalogs and
 **Foam is the default terrain method.** Hills and mountains are stacks of foam board layers.
 
 - A hill is stored as one outline polygon per layer, bottom first, at the chosen sheet thickness (1 in default, 2 in optional). Every layer has the same number of points in the same order, so the layers can be skinned into a smooth surface.
-- **Built so far:** a hill is made from a few numbers (where, how long, how wide, how many layers, turned how far) as an irregular rounded shape, and those numbers are kept with it so it can be reshaped. Drawing a hill freehand, or brushing one, is still to do; the stored layers already allow it.
+- A hill is made one of two ways. From a few numbers (where, how long, how wide, how many layers, turned how far) it is an irregular rounded shape, and the numbers are kept with it so it can be reshaped. Or it is drawn: a sketch of three or more marked points is the bottom layer, and each layer above is the same outline drawn in toward the middle of its area. A deeply notched outline can leave a layer overhanging the one below; brushing a hill is not built.
 - Each layer prints as a full-size cutting template, tiled across pages with registration marks. Every page carries a 100 mm and 4 in calibration bar, because browsers and printers scale pages; the print dialog tells the user to print at 100% and measure the bar.
 - The foam sheets needed are counted by laying each layer's bounding rectangle in rows across 4 × 8 ft sheets, largest first: simple, and never an undercount. The count is shown on the scenery view.
 - The 3D view shows either bare stepped foam or the finished carved surface (layers smoothed).
 - **Tunnels are derived, never stored.** Where a hill puts foam over the track, it is a tunnel if somewhere along the way there is room for a train and one layer of roof (the clearance limit plus a sheet); otherwise it is an open cut and the checks say how much more foam a tunnel needs. Portals are placed where the track meets the foot of the hill. Track that climbs over the hill is neither.
 - **Bridges are derived the same way**, wherever the track runs over water.
-- Track on a grade gets a foam incline; grade percent is shown and limited by a setting. *The incline is still to do: raised track floats in the 3D view.*
+- Raised track stands on a foam incline (the default) or on the maker's piers, chosen per layout (`track.support`). The 3D view draws the incline as a splayed wall under the track, or a pier at each raised joint. The scenery view says how much track is off the table and how high it gets. The incline is not yet in the foam count or the cutting templates.
 - Elevated track on a maker's piers and viaduct pieces (for example the Kato elevated loop) uses catalog pier parts at the heights stored on the track.
 - Plaster shell is an alternative method stored as a heightmap. Later.
 
-Scenery objects: water, bridges (derived), structures with a footprint and a clearance check against the track, and trees added in clumps that keep clear of the track and the water. Structures are six generic shapes for now; glTF models come with assets. Roads are still to do.
+Scenery objects: water, bridges (derived), roads, structures with a footprint and a clearance check against the track, and trees added in clumps that keep clear of the track, the roads and the water. Structures are six generic shapes for now; glTF models come with assets. A road is a line of points with a width, made from a sketch of marked points; it lies flat on the table and does not climb hills. Where a road meets track on the table is a grade crossing, worked out like tunnels and bridges and never stored; a road under raised track is not one.
 
-Because the tunnel search tests track against terrain outlines, a layout may hold at most 30 hills, 30 lakes, 300 structures and 2,000 trees, with outlines of at most 80 points.
+Because the tunnel and grade-crossing searches test track against outlines and roads, a layout may hold at most 30 hills, 30 lakes, 40 roads of 40 points, 300 structures and 2,000 trees, with outlines of at most 80 points. Both searches have a work budget and say when they could not finish.
 
 ## 8. Run mode
 
@@ -305,19 +309,19 @@ Realism comes from simulating the electricity as well as the motion. Fixed times
 - **Per rail.** The model follows each rail separately. A feeder connects its pack's two terminals to rails `a` and `b` of a piece (`flip` swaps them). Gaps can be in one rail or both, so common-rail wiring works.
 - **Blocks are derived:** a block is the stretch of track bounded by gaps. The document stores only a name and a line style for it, attached to an anchor piece inside it.
 - **Solving:** walk the track graph from every feeder, stopping at gaps and at turnouts whose `powerRouting` cuts the route not selected, to find which pack terminal feeds each rail. Solve again only when something changes: a turnout is thrown, a block switch moves, a direction switch flips, or a metal wheelset crosses a gap. Not every tick.
-- **Faults are modeled:** an ungapped reverse loop or a feeder put on backwards shorts and trips the pack's breaker. Dead track stops the train. A metal wheelset bridging a gap between two packs comes with the second pack.
+- **Faults are modeled:** an ungapped reverse loop or a feeder put on backwards shorts and trips the pack's breaker. Two packs feeding the same block trip each other; two packs sharing one rail (common-rail wiring) do not. Dead track stops the train. A metal wheelset bridging a gap between two packs is not modeled.
 - **Rails across a joint:** rail `a` is on the left travelling a path from its start. Where a start meets an end, like rails join; where two starts or two ends meet, they cross over. That is what makes a reverse loop short without any special case.
 - **Power-routing turnouts** (a catalog flag) feed the frog rail of the route they are set to and leave the other route's dead. Ordinary turnouts feed both.
-- **Built so far:** one pack, feeders, gaps in one or both rails, derived blocks drawn by line style, shorts, the breaker. Block switches and the second pack are in phase 7.
-- **Two trains** need two blocks and two packs, as in real DC cab control. Block switches (`wiring.switches`, named by a feeder's `via`) assign blocks to packs.
-- **DCC** is a second mode: constant track voltage, decoder addresses, momentum settings. After DC works.
+- **Built:** up to four packs, feeders, gaps in one or both rails, derived blocks drawn by line style, shorts, the breaker, block switches and reversing switches.
+- **Two trains** need two blocks and two packs, as in real DC cab control. A switch sits between a pack and the feeders that name it (`via`). A **block switch** connects its feeders to any one pack, or to none; a **reversing switch** swaps their two wires, which is how a reversing loop is run: while the train is on the loop, the main line's direction and the loop's switch are thrown together. Switch positions are session state, like turnout positions.
+- **DCC** is a second mode, chosen per layout (`wiring.mode`): the track is at a constant voltage, each train has its own throttle and direction and runs the way its locomotive faces whichever way round the rails are, and each has momentum settings (seconds to speed up and to slow down). The packs stand in for one command station with a 3 A limit. It is the idea of DCC, not an emulation of a command station: addresses are labels, and there are no functions, sound or programming. A reversing loop still shorts unless it is gapped and its switch thrown.
 
 ### Locomotives and trains
 
 - Locomotive entries carry starting voltage, speed at 12 V, current draw, weight, pulling power, flywheel coast and wheelbase.
 - Speed follows from voltage at the wheels minus load from grade, curve and train weight. A heavy train stalls on a steep grade.
 - Each truck follows the graph by distance along the track. The car body spans its two trucks, which gives correct overhang on curves.
-- A train stops for good, until it is put back, when it runs a turnout set against it (a derailment), reaches a bumper, or runs off an open end. Exceeding a car's minimum radius and collisions come with more than one train.
+- A train stops for good, until it is put back, when it runs a turnout set against it (a derailment), reaches a bumper, runs off an open end, or meets another train. Up to four trains run at once, each placed at its own feeder. Trains on parallel tracks and on different levels pass each other. Exceeding a car's minimum radius is not modeled.
 - **Direction** follows the rails, as on a real DC layout: a train moves so that the positive rail is on its right, whichever way the locomotive faces.
 - The cars are placed by walking back along the track from the locomotive. They do not yet have trucks of their own; that comes with the 3D view.
 
@@ -338,7 +342,7 @@ No game engine is required. All three tiers build from the same layout document.
 
 1. **Editor:** fast Three.js rasterization, simple materials. Runs on a laptop with integrated graphics. *Built:* the table as a slab of foam, roadbed, rails and ties built as meshes from the same paths the 2D views draw, and box vehicles. Always lit as daytime.
 2. **Run mode:** physically based materials, an HDR environment for lighting, shadows, ambient occlusion. Real time.
-3. **Photo:** a "Render a photo" action path-traces the current camera in the browser, refining over seconds to minutes, then saves a PNG. Candidate library to evaluate: three-gpu-pathtracer. Stills only.
+3. **Photo:** *Built.* "Render a photo" on the scenery view path-traces the 3D view as it is aimed, with three-gpu-pathtracer, refining pass by pass (24, 96 or 400 passes), then offers a PNG. The path tracer is a separate download fetched the first time a photo is asked for. It is given a plain copy of the scene, because it does not draw instanced meshes or meshes with several materials. Light is the scene's sun and a gradient sky. Stills only; the picture is the size of the view on screen.
 
 Fallback for maximum quality: export glTF and render in Blender.
 
@@ -383,11 +387,11 @@ Two rules that touch the design as a whole:
 
 1. **Track editor, 2D, sectional track.** *Built.* Engine geometry and track graph, Atlas Code 80 and Kato Unitrack catalogs, snap and join, undo, save and load, parts list with part numbers, packs and buy links. No flex, no elevation editing, no blocks.
 2. **Flex track and elevations.** *Built.* Flex chains with easements, heights on connection points, grades, over-and-under crossings, the layout checks list.
-3. **Premade layouts and benchwork.** *Benchwork built; 10 of 22 layouts built.* Layout library, benchwork view, cut list, print.
+3. **Premade layouts and benchwork.** *Built, except suggested scenery.* Layout library with all 22 layouts, benchwork view, cut list, print.
 4. **Run mode, 2D top-down.** *Built.* Strict wiring schema, gaps, blocks, feeders, one DC pack, one locomotive, turnout control, shorts. Proves the electrical and physics core before any 3D.
 5. **3D and cab view.** *Built at the first rendering tier.* Scene builder, three cameras, extruded track and roadbed.
-6. **Foam terrain and scenery.** *Built, except roads, foam inclines and freehand hills.* Layer editor, templates, tunnels, bridges, structures, trees.
-7. **Photo render, DCC, second pack, Atlas Code 55, Peco.** Signals and sound after that.
+6. **Foam terrain and scenery.** *Built.* Layer editor, templates, tunnels, bridges, roads, structures, trees, hills made from numbers or drawn by hand, inclines and piers under raised track.
+7. **Photo render, DCC, second pack, Atlas Code 55, Peco.** *Built, with the two new catalogs unverified.* Signals and sound after that.
 
 ## 13. Decisions
 

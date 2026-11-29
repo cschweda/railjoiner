@@ -23,6 +23,16 @@ export const catalogIndex: readonly CatalogEntry[] = [
     name: 'Kato Unitrack',
     load: () => import('./kato-unitrack.json').then(parse),
   },
+  {
+    id: 'atlas-c55',
+    name: 'Atlas Code 55',
+    load: () => import('./atlas-c55.json').then(parse),
+  },
+  {
+    id: 'peco-c55',
+    name: 'Peco Code 55',
+    load: () => import('./peco-c55.json').then(parse),
+  },
 ]
 
 /** Loads a catalog by id, or rejects if the id is not one that ships with the app. */

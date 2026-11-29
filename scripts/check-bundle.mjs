@@ -1,6 +1,7 @@
 // Checks built JavaScript and CSS against the initial-load budget in docs/DESIGN.md.
 //
-// This counts every script and stylesheet the build emits except the 3D view: the shell, every
+// This counts every script and stylesheet the build emits except the 3D view and the photo
+// renderer: the shell, every
 // app screen, the catalogs and the premade layouts. That is more than any one page load
 // fetches, so passing here means every first load is inside the budget.
 import { readdirSync, readFileSync } from 'node:fs'
@@ -18,12 +19,17 @@ try {
   process.exit(1)
 }
 
-// The 3D view is fetched on demand the first time it is opened, so it is not part of any
-// first load. Its chunks are told apart by what they contain, and it is an error for any
-// page's HTML to ask for one up front.
+// The 3D view is fetched on demand the first time it is opened, and the photo renderer (a
+// path tracer) the first time a photo is asked for, so neither is part of any first load.
+// Their chunks are told apart by what they contain, and it is an error for any page's HTML
+// to ask for one up front.
 const sizes = files.map((file) => {
   const bytes = readFileSync(join(dir, file))
-  return { file, size: gzipSync(bytes).length, lazy: bytes.includes('WebGLRenderer') }
+  return {
+    file,
+    size: gzipSync(bytes).length,
+    lazy: bytes.includes('WebGLRenderer') || bytes.includes('MeshBVH'),
+  }
 })
 const lazy = sizes.filter((f) => f.lazy)
 const html = readdirSync('apps/web/.output/public', { recursive: true })
@@ -31,12 +37,14 @@ const html = readdirSync('apps/web/.output/public', { recursive: true })
   .map((f) => readFileSync(join('apps/web/.output/public', String(f)), 'utf8'))
 for (const { file } of lazy) {
   if (html.some((page) => page.includes(file))) {
-    console.error(`${file} holds the 3D code but a page loads it up front.`)
+    console.error(`${file} holds 3D or photo code but a page loads it up front.`)
     process.exit(1)
   }
 }
 const lazyTotal = lazy.reduce((sum, f) => sum + f.size, 0) / 1024
-console.log(`${lazyTotal.toFixed(1).padStart(7)} KB  3D view, loaded on demand (not counted)`)
+console.log(
+  `${lazyTotal.toFixed(1).padStart(7)} KB  3D view and photo renderer, loaded on demand (not counted)`,
+)
 
 const rows = sizes
   .filter((f) => !f.lazy)

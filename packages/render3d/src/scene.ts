@@ -162,6 +162,7 @@ export class Scene3D {
   private head: { position: Vector3; direction: Vector3 } | null = null
   private triangles = 0
   private complete = true
+  private tracing = false
 
   constructor(private readonly container: HTMLElement) {
     this.renderer = new WebGLRenderer({ antialias: true })
@@ -570,8 +571,29 @@ export class Scene3D {
   }
 
   render(): void {
+    // While a photo is being made the canvas belongs to the path tracer.
+    if (this.tracing) return
     this.aim()
     this.renderer.render(this.scene, this.camera)
+  }
+
+  /**
+   * Hands the renderer, the scene and the camera as it is now aimed to the photo renderer,
+   * and holds ordinary drawing off until `end` is called.
+   */
+  beginPhoto(): { renderer: WebGLRenderer; scene: Scene; camera: PerspectiveCamera; end(): void } {
+    this.aim()
+    this.camera.updateMatrixWorld()
+    this.tracing = true
+    return {
+      renderer: this.renderer,
+      scene: this.scene,
+      camera: this.camera,
+      end: () => {
+        this.tracing = false
+        this.render()
+      },
+    }
   }
 
   /** Facts about the scene, for tests and for the description read by screen readers. */

@@ -632,23 +632,57 @@ export const roadLength = (road: Road): number =>
 /** Track lower than this is on the table and a road can cross it on the level. */
 const AT_GRADE = 5
 
+/** The most grade crossings reported. A real layout has a handful. */
+export const MAX_GRADE_CROSSINGS = 500
+
 /**
  * Where roads cross the track on the level: grade crossings. Like tunnels and bridges they
  * are worked out, never stored. Each place is given once, however many rails cross there.
+ *
+ * The search has the same work budget as the tunnel search, because the roads and the track
+ * both come from a file anyone can hand you. `complete` is false when it ran out.
  */
-export function gradeCrossings(
+export function gradeCrossingsReport(
   graph: TrackGraph,
   roads: Readonly<Record<string, Road>>,
-): { x: number; y: number; road: string }[] {
+): { crossings: { x: number; y: number; road: string }[]; complete: boolean } {
   const found: { x: number; y: number; road: string }[] = []
   const list = Object.entries(roads)
-  if (list.length === 0) return found
-  const runs = sampleTrack(graph)
+  if (list.length === 0) return { crossings: found, complete: true }
+  // Each run of track with the box it lies in, so a road is only tested against track near it.
+  const runs = sampleTrack(graph).map((run) => {
+    let minX = Infinity
+    let minY = Infinity
+    let maxX = -Infinity
+    let maxY = -Infinity
+    for (const p of run) {
+      minX = Math.min(minX, p.x)
+      minY = Math.min(minY, p.y)
+      maxX = Math.max(maxX, p.x)
+      maxY = Math.max(maxY, p.y)
+    }
+    return { run, minX, minY, maxX, maxY }
+  })
+  // Places already found, bucketed on a 20 mm grid, so the same crossing is not listed
+  // twice and each new one is compared only with those beside it.
+  const seen = new Map<string, { x: number; y: number }[]>()
+  let work = 0
   for (const [id, road] of list) {
     for (let i = 0; i + 1 < road.points.length; i++) {
       const [ax, ay] = road.points[i]!
       const [bx, by] = road.points[i + 1]!
-      for (const run of runs) {
+      for (const { run, minX, minY, maxX, maxY } of runs) {
+        work++
+        if (
+          Math.max(ax, bx) < minX ||
+          Math.min(ax, bx) > maxX ||
+          Math.max(ay, by) < minY ||
+          Math.min(ay, by) > maxY
+        ) {
+          continue
+        }
+        work += run.length
+        if (work > MAX_SCENERY_WORK) return { crossings: found, complete: false }
         for (let k = 0; k + 1 < run.length; k++) {
           const p = run[k]!
           const q = run[k + 1]!
@@ -660,15 +694,33 @@ export function gradeCrossings(
           if (t < 0 || t > 1 || u < 0 || u >= 1) continue
           const x = ax + (bx - ax) * t
           const y = ay + (by - ay) * t
-          if (!found.some((f) => f.road === id && Math.hypot(f.x - x, f.y - y) < 20)) {
-            found.push({ x, y, road: id })
+          const cx = Math.round(x / 20)
+          const cy = Math.round(y / 20)
+          let known = false
+          for (let dx = -1; dx <= 1 && !known; dx++) {
+            for (let dy = -1; dy <= 1 && !known; dy++) {
+              known = (seen.get(`${id}:${cx + dx},${cy + dy}`) ?? []).some(
+                (f) => Math.hypot(f.x - x, f.y - y) < 20,
+              )
+            }
           }
+          if (known) continue
+          const key = `${id}:${cx},${cy}`
+          seen.set(key, [...(seen.get(key) ?? []), { x, y }])
+          found.push({ x, y, road: id })
+          if (found.length >= MAX_GRADE_CROSSINGS) return { crossings: found, complete: false }
         }
       }
     }
   }
-  return found
+  return { crossings: found, complete: true }
 }
+
+/** The grade crossings found. See `gradeCrossingsReport` for whether the search finished. */
+export const gradeCrossings = (
+  graph: TrackGraph,
+  roads: Readonly<Record<string, Road>>,
+): { x: number; y: number; road: string }[] => gradeCrossingsReport(graph, roads).crossings
 
 /**
  * How much of the track is raised off the table, and how high it gets: the length of foam

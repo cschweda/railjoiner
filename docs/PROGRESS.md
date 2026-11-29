@@ -30,7 +30,7 @@
 | Layout checks list from the engine | Done |
 | Catalog update notice when a layout opens against a newer catalog | Done |
 
-## Partly done: Phase 3, premade layouts and benchwork
+## Done: Phase 3, premade layouts and benchwork (suggested scenery left out)
 
 | Part | State |
 |---|---|
@@ -41,16 +41,21 @@
 | Reach overlay, edges you can stand at, fit check against a space | Done |
 | Checks: track off the table, turnout out of reach, turnout over a cross member | Done |
 | Layout library: tiles by shape, filters, preview with parts, open as a copy | Done |
-| Premade layouts | **10 of 22**, in 16 files |
+| Premade layouts | **All 22**, in 28 files |
+| Suggested scenery that comes along with a premade layout | Not done |
 
-The ten: basic oval, oval with passing siding, oval with spur, double-track main (each in Atlas and Kato), door layout with yard, L continuous loop, L loop with spur, switching puzzle (Atlas), and shelf with one spur and shelf with runaround (both systems). Each is generated from a list of steps and tested to close and to pass every check on its own tabletop.
+Each layout is generated from a list of steps and tested to close and to pass every check on its own tabletop.
 
-**The twelve still to do**, and what each waits on:
+- **In both systems (6):** basic oval, oval with passing siding, oval with spur, double-track main, shelf with one spur, shelf with runaround.
+- **Atlas Code 80 only (14):** door layout with yard, oval with reversing loop, double-track elevated loop, twice around, figure 8 over and under, dogbone, all five L plans, switching puzzle, both U plans.
+- **Kato Unitrack only (2):** double-track with crossovers, figure 8 with crossing.
 
-- **Figure 8 with crossing, double-track with crossovers:** crossing pieces and the Kato double crossover in the catalogs, with dimensions I can stand behind.
-- **Figure 8 over and under, double-track elevated loop, twice around:** piers and viaduct pieces, or foam inclines from the scenery phase.
-- **Oval with reversing loop, dogbone, the three remaining L plans, the two U plans:** sectional geometry that closes. A Kato L loop misses by 2 to 6 mm with the catalog pieces; these need the short fitters worked through, or flex.
-- Suggested scenery waits for the scenery phase.
+Why some are in one system only:
+
+- **Figure 8 with crossing** is Kato only because Atlas does not publish the size of its Code 80 crossings and I would not guess it.
+- **Double-track with crossovers** is Kato only: Kato sells a double crossover that drops into the double-track main. With Atlas turnouts a crossover puts the two tracks 1.295 in apart where the curves need 1.25 in, and no fitter makes up the difference.
+- **The elevated and over-and-under plans** are Atlas only, on Atlas piers whose heights retailers list. Kato's viaduct and pier parts are not in the catalog.
+- **The dogbone, the L and U plans and the reversing loop** have not been worked through in Unitrack.
 
 ## Done: Phase 4, run mode in 2D
 
@@ -78,7 +83,7 @@ The ten: basic oval, oval with passing siding, oval with spur, double-track main
 | Loaded on demand; left out of the first-load budget; no prefetch | Done |
 | Fallback to the plan view if 3D cannot start | Done |
 
-## Done: Phase 6, foam terrain and scenery (with three things left)
+## Done: Phase 6, foam terrain and scenery
 
 | Part | State |
 |---|---|
@@ -90,23 +95,37 @@ The ten: basic oval, oval with passing siding, oval with spur, double-track main
 | Six generic structures with a clearance check against the track | Done |
 | Trees in clumps, clear of the track and the water | Done |
 | Scenery in 3D: bare stepped foam or a smooth finished surface, water, buildings, trees, tunnel mouths | Done |
-| Roads | Not done |
-| Foam inclines under track on a grade | Not done |
-| Drawing or brushing a hill freehand | Not done |
+| Roads, made from a sketch of marked points; grade crossings worked out | Done |
+| A hill drawn by hand from a sketch of its outline | Done |
+| Raised track on a foam incline or on piers, drawn in 3D | Done |
+| Brushing a hill; roads that climb; the incline in the foam count and templates | Not done |
+
+## Done: Phase 7, photo render, DCC, more packs, two more catalogs
+
+| Part | State |
+|---|---|
+| Up to four power packs; a feeder chooses its pack | Done |
+| Block switches (a pack, or off) and reversing switches, set on the run screen | Done |
+| Two packs feeding one block trip each other; common-rail wiring does not | Done |
+| DCC mode: constant track power, a throttle, direction and momentum per train | Done, as the idea of DCC and not an emulation |
+| Up to four trains, each at its own feeder; trains that meet stop | Done |
+| "Render a photo": a path-traced PNG of the 3D view | Done |
+| Atlas Code 55 and Peco Code 55 catalogs | Done as short lists, **every entry unverified** |
+| Signals, sound | Not in version 1 |
 
 ## How it is checked
 
-206 unit tests and 18 browser tests: axe-core on every screen in both themes, and a walkthrough for each phase, the newest shaping a hill into a tunnel, adding a lake, a building and trees, and opening the cutting templates. First-load JavaScript and CSS are inside the 400 KB budget; the 3D view is fetched only when chosen. CI runs all of it on every push to `staging`.
+291 unit tests and 23 browser tests: axe-core on every screen in both themes, and a walkthrough for each phase. The newest ones run a train through the reversing loop while throwing its switch, run two trains from two packs and then in DCC, put a feeder through a block switch, draw a road and a hill by hand, and render a photo and check it is a real picture. First-load JavaScript and CSS are 314 KB of the 400 KB budget; the 3D view and the photo renderer (200 KB together) are fetched only when asked for. CI runs all of it on every push to `staging`.
 
-**Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only, and the 3D view only in headless Chromium's software renderer. **The cutting templates have not been printed**: the pages are sized in millimeters and carry calibration bars, but whether a real printer reproduces them at full size is exactly what the bars are for, and nobody has measured one. Nobody has built a frame from the cut list. The locomotive figures are invented. The browser tests step the simulation directly instead of waiting on the clock.
+**Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only, and the 3D view and the photo only in headless Chromium's software renderer: I have looked at one photo, of the figure 8 at 12 passes, and it is correct but grainy. How long a photo takes on a real graphics card, and how it looks at 400 passes, I have not seen. **The cutting templates have not been printed.** Nobody has built a frame from the cut list, or a layout from one of the twelve new plans. The locomotive figures are invented. The browser tests step the simulation directly instead of waiting on the clock.
 
 ## Next
 
-1. You verify the remaining catalog facts listed below.
+1. You verify the catalog facts listed below. The two new catalogs most of all: their turnout shapes are stand-ins.
 2. Connect the repository to Netlify with `staging` as a branch deploy, and look at the result.
-3. Try the editor in Safari and Firefox, on a tablet, and with a screen reader.
-4. Finish Phase 3: crossings and piers in the catalogs, then the remaining twelve layouts.
-5. Phase 7: photo render, DCC, a second pack, Atlas Code 55 and Peco. Each is a separate piece of work; say which matters most.
+3. Try the app in Safari and Firefox, on a tablet, and with a screen reader.
+4. Print a cutting template and measure the calibration bar.
+5. What is left of the design: suggested scenery for the premade layouts, Kato versions of the Atlas-only plans, and a design pass on the screens that were built without a mockup.
 
 ## Catalog facts to verify
 
@@ -121,7 +140,13 @@ Still to verify:
 - 2535 rail joiners: part number and pack size (entered as 48) are from memory.
 - 2500 Super-Flex: the part number is in Atlas's catalog; the 30 in section length and whether it is sold singly are not checked.
 
-**Kato Unitrack.** Everything is from memory of the Kato range and needs checking against the current catalog: 20-000 (248 mm), 20-010 (186), 20-020 (124), 20-040 (62), 20-100 (R249-45), 20-110 (R282-45), 20-120 (R315-45), 20-150 (R718-15), 20-202 and 20-203 (#6 turnouts, 186 mm straight, 718 mm radius 15° diverging), all straights and curves in packs of 4, and the 20-048 bumper (50 mm, pack of 2).
+- 2541 over-and-under pier set and 2543 bridge piers: the part numbers and the pier heights (9/64 in steps up to 1 11/16 in) are as retailers list them, not checked against Atlas. The elevated layouts depend on the 1 11/16 in figure.
+
+**Atlas Code 55 (new, all unverified).** 2000 flex, 2002 6 in straight, 2010 10 in radius curve, 2050 and 2052 turnouts: the part numbers are as retailers list them. 2051, 2053 and the 2090 joiners are from memory. **The #5 and #7 turnouts' shapes are worked out from the frog number, and their lengths (5 in and 6 in) are from memory.** A plan that depends on where a turnout's diverging leg ends should not be trusted until these are measured.
+
+**Peco Code 55 (new, all unverified).** The medium radius Unifrog turnouts (SL-U395F, SL-U396F) are entered as retailers list them: 137 mm, 10 degrees, 457 mm radius. The small and large turnouts (124 mm and 305 mm radius; 162 mm and 914 mm radius), the SL-300F flex (914 mm) and the SL-310 joiners are from memory. Where the curve starts and ends inside each turnout is a stand-in.
+
+**Kato Unitrack.** New this round: the 20-320 crossing (124 mm and 90 degrees are as retailers list it), the 20-210 double crossover (310 mm long, 33 mm between tracks, from memory; the shape of its diagonals is a stand-in), and the 20-030 (64 mm) and 20-091 (45.5 mm) straights, from memory. Everything else is from memory of the Kato range and needs checking against the current catalog: 20-000 (248 mm), 20-010 (186), 20-020 (124), 20-040 (62), 20-100 (R249-45), 20-110 (R282-45), 20-120 (R315-45), 20-150 (R718-15), 20-202 and 20-203 (#6 turnouts, 186 mm straight, 718 mm radius 15° diverging), all straights and curves in packs of 4, and the 20-048 bumper (50 mm, pack of 2).
 
 ## Decisions the design did not cover
 
@@ -204,6 +229,24 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - **Draft 5 terrain and scenery are dropped by the migration.**
 - **The 3D hill does not have a hole through it.** The track runs inside the solid hill and a dark frame marks each mouth; from the cab, inside a tunnel, you see the inside of the hill.
 
+## Decisions made in finishing phases 3 and 6, and in phase 7
+
+- **A premade layout is only offered in a track system I can stand behind.** That is why two are Kato only and fourteen are Atlas only. See the list under Phase 3.
+- **The elevated plans carry their own clearance limit**, 1 11/16 in instead of the default 2 in, because that is what an Atlas pier gives.
+- **Over-and-under tracks cross in the middle of a section, never at a joint**, and the upper track is level there.
+- **L and U tabletops are cut by rule**: the largest corner or slot that keeps 2 1/2 in clear of the track.
+- **Double-track layouts come with two packs and two trains.** The Kato double crossover is entered as isolating, so the two tracks stay on their own packs until it is set to cross.
+- **Switch positions are kept like turnout positions**: with the layout in the browser, not in the layout file, and not undone.
+- **A block switch sits where its feeder was wired until it is moved.**
+- **Each train stands at its own feeder**, in the order the feeders were added. A train with nowhere clear to stand is left off, with a message.
+- **DCC is the idea, not the protocol.** Addresses are labels. There is no programming track, no functions and no sound.
+- **Collisions are by shape**: each vehicle is a bar along the track, so trains pass on parallel tracks and on different levels.
+- **Roads lie flat on the table.** A road under raised track is not a grade crossing.
+- **A drawn hill's upper layers are its outline drawn in toward the middle.** A deeply notched outline can overhang.
+- **The photo is the size of the view on screen**, lit by the scene's sun and a plain sky. The path tracer gets a plain copy of the scene because it cannot draw instanced meshes or several materials on one mesh; I found that by looking at the first photo, which had a red hill and no trees.
+- **A layout is stored as a plain copy, and a failed save is shown.** A reactive array left inside a layout made the browser's database refuse the whole thing, silently. My own test found it.
+- **The grade-crossing search has a work budget**, after a security review pointed out that a file with many long roads could stall the page.
+
 ## Known gaps
 
 - No way to delete a saved layout from the browser.
@@ -214,8 +257,11 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - Kato Unitrack has no flex part in the catalog.
 - Foam for the hills is counted on the scenery view, not in the parts list.
 - Scenery is not shown on the plan or the 2D run view.
-- One train, one pack, no block switches, no DCC, no sound, no signals.
-- A wheelset bridging a gap is not modeled, and neither is a stall drawing extra current.
+- No sound, no signals. A wheelset bridging a gap between two packs is not modeled.
+- Roads do not appear in the cutting templates or the parts list, and cannot be reshaped after they are made, only moved, widened or removed.
+- The photo can only be made from the scenery screen, not from the run screen, so it has no train in it.
+- Kato Unitrack, Atlas Code 55 and Peco Code 55 have no pier parts, so their raised track is not counted in the parts list.
+- A stall drawing extra current is not modeled.
 - The 2D run view cannot pan or zoom. The cab camera looks straight ahead and does not lean into curves or grades.
 - Turnout points are not shown moving in 3D, and dead track looks the same as live track there.
 - A custom tabletop outline (not a rectangle, L or U) cannot be resized in the benchwork view.

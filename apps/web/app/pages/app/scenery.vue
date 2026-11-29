@@ -8,7 +8,7 @@ import {
   boundsOf,
   clearTrees,
   foamSheets,
-  gradeCrossings,
+  gradeCrossingsReport,
   hillFromOutline,
   makeHill,
   moveHill,
@@ -34,7 +34,7 @@ import {
 } from '@railjoiner/engine'
 import { STRUCTURES, structureSpec } from '@railjoiner/catalogs'
 import { showLayout, tunnelMouths } from '~/lib/scene3d'
-import { announce, session } from '~/lib/session'
+import { announce, session, slug } from '~/lib/session'
 import { formatLength, fromDisplay, toDisplay } from '~/lib/units'
 
 useHead({ title: 'scenery · railjoiner' })
@@ -70,7 +70,8 @@ const trees = computed(() => Object.values(scenery.value.trees))
 const roads = computed(() =>
   Object.entries(scenery.value.roads ?? {}).map(([id, road]) => ({ id, ...road })),
 )
-const roadCrossings = computed(() => gradeCrossings(graph.value, scenery.value.roads ?? {}))
+const roadReport = computed(() => gradeCrossingsReport(graph.value, scenery.value.roads ?? {}))
+const roadCrossings = computed(() => roadReport.value.crossings)
 const raised = computed(() => raisedTrack(graph.value))
 const support = computed(() => doc.value.track.support ?? 'foam')
 
@@ -94,6 +95,9 @@ const problems = computed(() => {
     out.push(
       'this layout has too much track and scenery to check all of it for tunnels and bridges.',
     )
+  }
+  if (!roadReport.value.complete) {
+    out.push('this layout has too many roads and too much track to find every grade crossing.')
   }
   const foul = checks.value.filter((c) => c.kind === 'structure-foul')
   if (foul.length) out.push('a structure stands too close to the track for a train to pass.')
@@ -427,7 +431,8 @@ const stage = ref<HTMLElement | null>(null)
 let scene3d: import('@railjoiner/render3d').Scene3D | null = null
 
 function draw3d() {
-  if (!scene3d) return
+  // A photo in progress owns the scene; the layout is drawn again when it ends.
+  if (!scene3d || photoBusy.value) return
   try {
     showLayout(scene3d, doc.value, graph.value, finished.value)
   } catch (error) {
@@ -439,7 +444,60 @@ function draw3d() {
   }
 }
 
+// ------------------------------------------------------------------ render a photo
+
+const photoPasses = ref(24)
+const photoBusy = ref(false)
+const photoStatus = ref('')
+const photo = ref<{ url: string; size: string } | null>(null)
+let photoJob: import('@railjoiner/render3d').PhotoJob | null = null
+
+function dropPhoto() {
+  if (photo.value) URL.revokeObjectURL(photo.value.url)
+  photo.value = null
+}
+
+/** Path-traces the 3D view as it is now and offers the picture as a PNG. */
+async function takePhoto(passes = photoPasses.value) {
+  if (!scene3d || photoBusy.value) return
+  photoBusy.value = true
+  photoStatus.value = 'loading the photo renderer…'
+  dropPhoto()
+  try {
+    const { renderPhoto } = await import('@railjoiner/render3d')
+    let told = -1
+    photoJob = renderPhoto(scene3d, {
+      passes,
+      // Said in tenths, so a screen reader is not told about every pass.
+      onProgress: (done, total) => {
+        const tenth = Math.floor((done / total) * 10)
+        if (tenth === told) return
+        told = tenth
+        photoStatus.value = `rendering: pass ${done} of ${total}`
+      },
+    })
+    const blob = await photoJob.done
+    if (blob) {
+      photo.value = {
+        url: URL.createObjectURL(blob),
+        size: `${Math.max(1, Math.round(blob.size / 1024))} KB`,
+      }
+      photoStatus.value = 'the photo is ready.'
+    } else {
+      photoStatus.value = 'stopped.'
+    }
+  } catch (error) {
+    photoStatus.value =
+      'The photo could not be rendered in this browser. ' +
+      (error instanceof Error ? error.message : '')
+  }
+  photoJob = null
+  photoBusy.value = false
+  draw3d()
+}
+
 async function setView(next: 'drawing' | '3d') {
+  photoJob?.cancel()
   problem3d.value = null
   if (next === 'drawing') {
     scene3d?.destroy()
@@ -483,12 +541,15 @@ function onWheel(e: WheelEvent) {
 }
 watch([doc, graph, finished], () => draw3d(), { flush: 'post' })
 onBeforeUnmount(() => {
+  photoJob?.cancel()
+  dropPhoto()
   scene3d?.destroy()
   scene3d = null
 })
 onMounted(() => {
   ;(window as unknown as { __railjoinerScenery?: unknown }).__railjoinerScenery = {
     scene: () => scene3d?.stats() ?? null,
+    photo: (passes: number) => takePhoto(passes),
   }
 })
 
@@ -652,6 +713,43 @@ function setSheet(value: string) {
             <button type="button" class="tx" @click="orbit({ zoom: 0.8 })">closer</button>
             <button type="button" class="tx" @click="orbit({ zoom: 1.25 })">further</button>
           </div>
+          <div class="row no-print" role="group" aria-label="photo">
+            <label class="lb" for="photo-q" style="align-self: center">photo quality</label>
+            <select id="photo-q" v-model.number="photoPasses" :disabled="photoBusy">
+              <option :value="24">quick: 24 passes</option>
+              <option :value="96">good: 96 passes</option>
+              <option :value="400">fine: 400 passes</option>
+            </select>
+            <button type="button" class="tx" :disabled="photoBusy" @click="takePhoto()">
+              render a photo
+            </button>
+            <button v-if="photoBusy" type="button" class="tx" @click="photoJob?.cancel()">
+              stop
+            </button>
+          </div>
+          <p v-if="photoStatus" class="lb" role="status" data-test="photo-status">
+            {{ photoStatus }}
+          </p>
+          <template v-if="photo">
+            <a
+              class="tx no-print"
+              :href="photo.url"
+              :download="`${slug(doc.name)}-photo.png`"
+              data-test="photo-link"
+            >
+              save the photo (PNG, {{ photo.size }})
+            </a>
+            <img
+              :src="photo.url"
+              alt="the rendered photo of the layout, from where the 3D view was looking"
+              style="display: block; max-width: 100%; margin-top: 8px"
+              data-test="photo"
+            />
+          </template>
+          <p class="lb no-print">
+            a photo traces the light in the scene from where you are looking. it takes from a few
+            seconds to a few minutes, and the view cannot be moved while it runs.
+          </p>
           <div role="group" aria-labelledby="sc-hills" class="row no-print">
             <span id="sc-hills" class="lb" style="align-self: center">show hills as</span>
             <button type="button" class="nv" :aria-pressed="!finished" @click="finished = false">

@@ -26,20 +26,25 @@ useHead({ title: 'railjoiner: plan an N-scale layout in your browser' })
       with the mouse or entirely from the keyboard. Pieces join where their ends meet. Flex track
       bends to fit, with easements, and track can climb and cross over itself with the grade and
       clearance checked. The parts list counts what the plan uses, turns it into packs to buy with
-      the makers' part numbers, and subtracts what you already own. Start from one of a handful of
-      premade layouts, and get a frame drawing and a cut list for the table underneath. Then wire it
-      and run a train on it with a modeled power pack: gaps, dead track and short circuits behave as
-      they would on the real thing. Watch it from above, from trackside in 3D, or from the cab. Add
-      foam hills, lakes, buildings and trees; tunnels and bridges are worked out for you, and each
-      foam layer prints as a full-size cutting template.
+      the makers' part numbers, and subtracts what you already own. Start from one of 22 premade
+      layouts, and get a frame drawing and a cut list for the table underneath. Then wire it and run
+      trains on it: one power pack or several with block switches, or DCC. Gaps, dead track,
+      reversing loops and short circuits behave as they would on the real thing. Watch from above,
+      from trackside in 3D, or from the cab. Add foam hills, lakes, roads, buildings and trees;
+      tunnels, bridges and grade crossings are worked out for you, each foam layer prints as a
+      full-size cutting template, and the finished scene can be rendered as a photo.
     </p>
     <h2>what is planned</h2>
-    <p>More premade layouts, roads, better-looking trains and buildings, and photo renders.</p>
+    <p>
+      Better-looking trains and buildings, suggested scenery for the premade layouts, signals and
+      sound.
+    </p>
     <h2>good to know</h2>
     <p>
       Layouts are saved in this browser only. Export a copy from the planner to keep one safe or to
       move it to another computer. Part numbers and dimensions are still being checked against the
-      makers' catalogs; the parts list marks the ones not yet verified.
+      makers' catalogs; the parts list marks the ones not yet verified. Atlas Code 55 and Peco Code
+      55 are short lists and wholly unverified.
     </p>
     <p>
       The site counts page views with Plausible, which uses no cookies and collects no personal

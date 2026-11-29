@@ -1,0 +1,178 @@
+{
+  "id": "atlas-c55",
+  "name": "Atlas Code 55",
+  "maker": "Atlas",
+  "line": "Code 55",
+  "catalogVersion": 1,
+  "joiner": {
+    "part": "atlas-c55:2090",
+    "perJoint": 2
+  },
+  "parts": [
+    {
+      "id": "atlas-c55:2002",
+      "maker": "Atlas",
+      "line": "Code 55",
+      "partNumber": "2002",
+      "name": "6 in straight",
+      "nominal": "6 in",
+      "kind": "track",
+      "geometry": {
+        "type": "straight",
+        "length": 152.39999999999998
+      },
+      "soldAs": {
+        "packOf": 6
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "The part number is as retailers list it. Pack size is as listed; the length is the part's name."
+    },
+    {
+      "id": "atlas-c55:2010",
+      "maker": "Atlas",
+      "line": "Code 55",
+      "partNumber": "2010",
+      "name": "10 in radius curve",
+      "nominal": "10 in radius",
+      "kind": "track",
+      "geometry": {
+        "type": "curve",
+        "radius": 254.0,
+        "angle": 30
+      },
+      "soldAs": {
+        "packOf": 6
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "The part number is as retailers list it. The arc angle (entered as 30 degrees) is not printed and needs checking."
+    },
+    {
+      "id": "atlas-c55:2000",
+      "maker": "Atlas",
+      "line": "Code 55",
+      "partNumber": "2000",
+      "name": "flex track, 30 in",
+      "nominal": "30 in flex",
+      "kind": "flex",
+      "geometry": {
+        "type": "flex",
+        "length": 762.0
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "The part number is as retailers list it. The 30 in length is as listed; whether it is sold singly needs checking."
+    },
+    {
+      "id": "atlas-c55:2050",
+      "maker": "Atlas",
+      "line": "Code 55",
+      "partNumber": "2050",
+      "name": "#5 turnout, left",
+      "nominal": "#5, left",
+      "kind": "track",
+      "geometry": {
+        "type": "turnout",
+        "hand": "left",
+        "length": 127.0,
+        "divergeRadius": 388.5452869357702,
+        "divergeAngle": 11.309932474020215,
+        "divergeTail": 51.806038258102696
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "The part number is as retailers list it. The diverging route is a stand-in worked out from the frog number: Atlas does not publish it, and the length is from memory. Check against the part before relying on a plan that uses it."
+    },
+    {
+      "id": "atlas-c55:2051",
+      "maker": "Atlas",
+      "line": "Code 55",
+      "partNumber": "2051",
+      "name": "#5 turnout, right",
+      "nominal": "#5, right",
+      "kind": "track",
+      "geometry": {
+        "type": "turnout",
+        "hand": "right",
+        "length": 127.0,
+        "divergeRadius": 388.5452869357702,
+        "divergeAngle": 11.309932474020215,
+        "divergeTail": 51.806038258102696
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "The part number is from memory, as the right-hand partner of 2050. The diverging route is a stand-in worked out from the frog number: Atlas does not publish it, and the length is from memory. Check against the part before relying on a plan that uses it."
+    },
+    {
+      "id": "atlas-c55:2052",
+      "maker": "Atlas",
+      "line": "Code 55",
+      "partNumber": "2052",
+      "name": "#7 turnout, left",
+      "nominal": "#7, left",
+      "kind": "track",
+      "geometry": {
+        "type": "turnout",
+        "hand": "left",
+        "length": 152.39999999999998,
+        "divergeRadius": 646.578440716979,
+        "divergeAngle": 8.130102354155978,
+        "divergeTail": 61.57889911590274
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "The part number is as retailers list it. The diverging route is a stand-in worked out from the frog number: Atlas does not publish it, and the length is from memory. Check against the part before relying on a plan that uses it."
+    },
+    {
+      "id": "atlas-c55:2053",
+      "maker": "Atlas",
+      "line": "Code 55",
+      "partNumber": "2053",
+      "name": "#7 turnout, right",
+      "nominal": "#7, right",
+      "kind": "track",
+      "geometry": {
+        "type": "turnout",
+        "hand": "right",
+        "length": 152.39999999999998,
+        "divergeRadius": 646.578440716979,
+        "divergeAngle": 8.130102354155978,
+        "divergeTail": 61.57889911590274
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "The part number is from memory, as the right-hand partner of 2052. The diverging route is a stand-in worked out from the frog number: Atlas does not publish it, and the length is from memory. Check against the part before relying on a plan that uses it."
+    },
+    {
+      "id": "atlas-c55:2090",
+      "maker": "Atlas",
+      "line": "Code 55",
+      "partNumber": "2090",
+      "name": "rail joiners",
+      "nominal": "joiners",
+      "kind": "accessory",
+      "soldAs": {
+        "packOf": 48
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number and pack size are from memory and need checking."
+    }
+  ]
+}
