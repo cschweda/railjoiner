@@ -4,7 +4,7 @@
   "name": "door layout with yard",
   "scale": "N",
   "catalogs": {
-    "atlas-c80": 3
+    "atlas-c80": 4
   },
   "benchwork": {
     "type": "door",

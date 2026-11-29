@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { needs3d } from './helpers'
 
 const count = (page: Page, name: string) =>
   page.locator('[data-test="counts"] .pc').filter({ hasText: name }).locator('dd')
@@ -65,6 +66,7 @@ test('shape foam terrain over a premade oval and print its templates', async ({ 
   await expect(count(page, 'structures')).toHaveText('0')
 
   // In 3D, on demand.
+  await needs3d(page)
   await page.getByRole('button', { name: '3D', exact: true }).click()
   await expect(page.locator('.rn canvas')).toBeVisible()
   const stats = await page.evaluate(() =>
@@ -90,6 +92,20 @@ test('shape foam terrain over a premade oval and print its templates', async ({ 
     .locator('svg')
     .evaluate((el) => (el as SVGSVGElement).style.width)
   expect(width).toBe('180mm')
+  // In the print layout the calibration bars are the lengths they claim, at the browser's own
+  // 96 units to the inch: 100 mm and 4 in. What a printer then does to the page is the one
+  // thing this cannot check; that is what the bars are for.
+  await page.emulateMedia({ media: 'print' })
+  const bars = await sheets
+    .first()
+    .locator('.tp-bar')
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width))
+  await page.emulateMedia({ media: 'screen' })
+  const MM = 96 / 25.4
+  expect(bars[0]! / MM).toBeGreaterThan(99.5)
+  expect(bars[0]! / MM).toBeLessThan(101.5)
+  expect(bars[1]! / MM).toBeGreaterThan(101.1)
+  expect(bars[1]! / MM).toBeLessThan(103.1)
 
   // The scenery is saved with the layout.
   await page.waitForTimeout(700)
@@ -172,6 +188,7 @@ test('draw a road across the track and a hill by hand, and see raised track held
   await expect(page.locator('.sc-hill polygon')).toHaveCount(5)
 
   // In 3D the raised track has piers under it, and a foam incline when that is chosen.
+  await needs3d(page)
   await page.getByRole('button', { name: '3D', exact: true }).click()
   await expect(page.locator('.rn canvas')).toBeVisible()
   await page.getByRole('button', { name: 'drawing', exact: true }).click()

@@ -33,9 +33,9 @@ import {
   type Point,
 } from '@railjoiner/engine'
 import { STRUCTURES, structureSpec } from '@railjoiner/catalogs'
-import { menuPoint, openMenu, type MenuItem } from '~/lib/menu'
+import { menuPoint, openMenu, underButton, type MenuItem } from '~/lib/menu'
 import { showLayout, tunnelMouths } from '~/lib/scene3d'
-import { announce, session, slug } from '~/lib/session'
+import { announce, session } from '~/lib/session'
 import { formatLength, fromDisplay, toDisplay } from '~/lib/units'
 
 useHead({ title: 'scenery · railjoiner' })
@@ -146,9 +146,41 @@ function onDrawingClick(e: MouseEvent) {
 function onDrawingMenu(e: MouseEvent) {
   const at = menuPoint(e)
   const svg = e.currentTarget as SVGSVGElement
-  const point = at.byKeyboard
-    ? { x: mark.x, y: mark.y }
-    : new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse())
+  sceneryMenu(
+    at,
+    at.byKeyboard
+      ? { x: mark.x, y: mark.y }
+      : new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse()),
+  )
+}
+
+/**
+ * The same menu from a button, for the keyboard and for touch: about whatever is selected in
+ * the list, or about the marked point when nothing is.
+ */
+function onMenuButton(e: Event) {
+  const s = selected.value
+  const middle = (outline: readonly Point[]) => {
+    const b = boundsOf(outline)
+    return { x: b.minX + b.width / 2, y: b.minY + b.depth / 2 }
+  }
+  const hill = s?.kind === 'hill' ? terrain.value.hills[s.id] : undefined
+  const lake = s?.kind === 'lake' ? terrain.value.water[s.id] : undefined
+  const road = s?.kind === 'road' ? scenery.value.roads?.[s.id] : undefined
+  const structure = s?.kind === 'structure' ? scenery.value.structures[s.id] : undefined
+  const point = hill
+    ? middle(hill.layers.at(-1)!)
+    : lake
+      ? middle(lake.outline)
+      : road
+        ? { x: road.points[0]![0], y: road.points[0]![1] }
+        : structure
+          ? { x: structure.x, y: structure.y }
+          : { x: mark.x, y: mark.y }
+  sceneryMenu(underButton(e), point)
+}
+
+function sceneryMenu(at: { x: number; y: number }, point: { x: number; y: number }) {
   const { x, y } = point
   const locked = session.readOnly.value
   const structure = structures.value.find((s) => {
@@ -533,58 +565,15 @@ function draw3d() {
 
 // ------------------------------------------------------------------ render a photo
 
-const photoPasses = ref(24)
+const photoPanel = ref<{
+  take(passes?: number): Promise<void>
+  cancel(): void
+  busy: boolean
+} | null>(null)
 const photoBusy = ref(false)
-const photoStatus = ref('')
-const photo = ref<{ url: string; size: string } | null>(null)
-let photoJob: import('@railjoiner/render3d').PhotoJob | null = null
-
-function dropPhoto() {
-  if (photo.value) URL.revokeObjectURL(photo.value.url)
-  photo.value = null
-}
-
-/** Path-traces the 3D view as it is now and offers the picture as a PNG. */
-async function takePhoto(passes = photoPasses.value) {
-  if (!scene3d || photoBusy.value) return
-  photoBusy.value = true
-  photoStatus.value = 'loading the photo renderer…'
-  dropPhoto()
-  try {
-    const { renderPhoto } = await import('@railjoiner/render3d')
-    let told = -1
-    photoJob = renderPhoto(scene3d, {
-      passes,
-      // Said in tenths, so a screen reader is not told about every pass.
-      onProgress: (done, total) => {
-        const tenth = Math.floor((done / total) * 10)
-        if (tenth === told) return
-        told = tenth
-        photoStatus.value = `rendering: pass ${done} of ${total}`
-      },
-    })
-    const blob = await photoJob.done
-    if (blob) {
-      photo.value = {
-        url: URL.createObjectURL(blob),
-        size: `${Math.max(1, Math.round(blob.size / 1024))} KB`,
-      }
-      photoStatus.value = 'the photo is ready.'
-    } else {
-      photoStatus.value = 'stopped.'
-    }
-  } catch (error) {
-    photoStatus.value =
-      'The photo could not be rendered in this browser. ' +
-      (error instanceof Error ? error.message : '')
-  }
-  photoJob = null
-  photoBusy.value = false
-  draw3d()
-}
 
 async function setView(next: 'drawing' | '3d') {
-  photoJob?.cancel()
+  photoPanel.value?.cancel()
   problem3d.value = null
   if (next === 'drawing') {
     scene3d?.destroy()
@@ -628,15 +617,13 @@ function onWheel(e: WheelEvent) {
 }
 watch([doc, graph, finished], () => draw3d(), { flush: 'post' })
 onBeforeUnmount(() => {
-  photoJob?.cancel()
-  dropPhoto()
   scene3d?.destroy()
   scene3d = null
 })
 onMounted(() => {
   ;(window as unknown as { __railjoinerScenery?: unknown }).__railjoinerScenery = {
     scene: () => scene3d?.stats() ?? null,
-    photo: (passes: number) => takePhoto(passes),
+    photo: (passes: number) => photoPanel.value?.take(passes),
   }
 })
 
@@ -779,6 +766,15 @@ function setSheet(value: string) {
             grade crossing. the cross is the marked point, where new things go. click the drawing to
             move it, or type its position. right-click anything for what can be done with it.
           </p>
+          <button
+            type="button"
+            class="tx no-print"
+            aria-haspopup="menu"
+            data-test="drawing-menu"
+            @click="onMenuButton"
+          >
+            {{ selected ? 'menu for what is selected' : 'menu for the marked point' }}
+          </button>
         </template>
         <template v-else>
           <p v-if="loading3d" class="lb" role="status">loading the 3D view…</p>
@@ -801,43 +797,13 @@ function setSheet(value: string) {
             <button type="button" class="tx" @click="orbit({ zoom: 0.8 })">closer</button>
             <button type="button" class="tx" @click="orbit({ zoom: 1.25 })">further</button>
           </div>
-          <div class="row no-print" role="group" aria-label="photo">
-            <label class="lb" for="photo-q" style="align-self: center">photo quality</label>
-            <select id="photo-q" v-model.number="photoPasses" :disabled="photoBusy">
-              <option :value="24">quick: 24 passes</option>
-              <option :value="96">good: 96 passes</option>
-              <option :value="400">fine: 400 passes</option>
-            </select>
-            <button type="button" class="tx" :disabled="photoBusy" @click="takePhoto()">
-              render a photo
-            </button>
-            <button v-if="photoBusy" type="button" class="tx" @click="photoJob?.cancel()">
-              stop
-            </button>
-          </div>
-          <p v-if="photoStatus" class="lb" role="status" data-test="photo-status">
-            {{ photoStatus }}
-          </p>
-          <template v-if="photo">
-            <a
-              class="tx no-print"
-              :href="photo.url"
-              :download="`${slug(doc.name)}-photo.png`"
-              data-test="photo-link"
-            >
-              save the photo (PNG, {{ photo.size }})
-            </a>
-            <img
-              :src="photo.url"
-              alt="the rendered photo of the layout, from where the 3D view was looking"
-              style="display: block; max-width: 100%; margin-top: 8px"
-              data-test="photo"
-            />
-          </template>
-          <p class="lb no-print">
-            a photo traces the light in the scene from where you are looking. it takes from a few
-            seconds to a few minutes, and the view cannot be moved while it runs.
-          </p>
+          <PhotoPanel
+            ref="photoPanel"
+            :scene="() => scene3d"
+            :name="doc.name"
+            @start="photoBusy = true"
+            @end="((photoBusy = false), draw3d())"
+          />
           <div role="group" aria-labelledby="sc-hills" class="row no-print">
             <span id="sc-hills" class="lb" style="align-self: center">show hills as</span>
             <button type="button" class="nv" :aria-pressed="!finished" @click="finished = false">

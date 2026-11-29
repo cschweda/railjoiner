@@ -14,7 +14,7 @@ import {
 } from '@railjoiner/engine'
 import { DCC_STATION, LOCOS, PACKS, locoSpec } from '@railjoiner/catalogs'
 import { RunView } from '~/editor/RunView'
-import { menuPoint, openMenu, type MenuItem } from '~/lib/menu'
+import { menuPoint, openMenu, underButton, type MenuItem } from '~/lib/menu'
 import { Runner, controls, stopText } from '~/lib/run'
 import { showLayout } from '~/lib/scene3d'
 import { announce, session, setSwitch, setTurnout } from '~/lib/session'
@@ -124,6 +124,8 @@ function build3d(): boolean {
 }
 
 function redraw() {
+  // A photo in progress owns the 3D scene.
+  if (photoRunning) return
   if (!build3d() && container.value && runner) {
     view = new RunView(container.value, throwTurnout)
     mode.value = 'plan'
@@ -139,6 +141,7 @@ function redraw() {
 
 /** Switches between the 2D plan and the three 3D cameras. */
 async function setMode(next: Mode) {
+  photoPanel.value?.cancel()
   if (!container.value || !runner || loading3d.value) return
   problem3d.value = null
   if (next === 'plan') {
@@ -185,8 +188,14 @@ async function setMode(next: Mode) {
 
 /** The right-click menu on the run view: the turnout pointed at, the trains and the views. */
 function onRunMenu(e: MouseEvent) {
-  const at = menuPoint(e)
-  const id = (e.target as Element).closest<SVGElement>('[data-turnout]')?.dataset.turnout
+  runMenu(
+    menuPoint(e),
+    (e.target as Element).closest<SVGElement>('[data-turnout]')?.dataset.turnout ?? null,
+  )
+}
+
+/** The same menu, about a turnout or, from the button, about the layout and all its turnouts. */
+function runMenu(at: { x: number; y: number }, id: string | null) {
   const turnout = turnouts.value.find((t) => t.id === id)
   const items: MenuItem[] = []
   if (turnout) items.push({ label: `throw ${turnout.name}`, run: () => throwTurnout(turnout.id) })
@@ -203,6 +212,18 @@ function onRunMenu(e: MouseEvent) {
     if (m.id !== mode.value) items.push({ label: `${m.name} view`, run: () => void setMode(m.id) })
   }
   openMenu(at, turnout ? turnout.name : 'the layout', items)
+}
+
+const photoPanel = ref<{ take(passes?: number): Promise<void>; cancel(): void } | null>(null)
+let photoRunning = false
+/** The trains hold still while a photo of them is made, and carry on afterwards. */
+function pauseForPhoto(on: boolean) {
+  photoRunning = on
+  if (on) runner?.stop()
+  else {
+    runner?.start()
+    redraw()
+  }
 }
 
 function orbit(change: { azimuth?: number; elevation?: number; zoom?: number }) {
@@ -339,6 +360,7 @@ onMounted(() => {
     },
     where: (n = 0) => runner?.where(n) ?? null,
     scene: () => scene3d?.stats() ?? null,
+    photo: (passes: number) => photoPanel.value?.take(passes),
   }
 })
 
@@ -472,6 +494,15 @@ const sceneLabel = computed(
             {{ m.name }}
           </button>
         </div>
+        <button
+          type="button"
+          class="tx no-print"
+          aria-haspopup="menu"
+          data-test="drawing-menu"
+          @click="runMenu(underButton($event), null)"
+        >
+          view menu
+        </button>
         <p v-if="loading3d" class="lb" role="status">loading the 3D view…</p>
         <p v-if="problem3d" class="notice" role="alert">{{ problem3d }}</p>
         <p v-if="partial3d && mode !== 'plan'" class="notice">
@@ -500,6 +531,14 @@ const sceneLabel = computed(
           <button type="button" class="tx" @click="orbit({ zoom: 0.8 })">closer</button>
           <button type="button" class="tx" @click="orbit({ zoom: 1.25 })">further</button>
         </div>
+        <PhotoPanel
+          v-if="mode !== 'plan'"
+          ref="photoPanel"
+          :scene="() => scene3d"
+          :name="doc.name"
+          @start="pauseForPhoto(true)"
+          @end="pauseForPhoto(false)"
+        />
         <p v-if="mode === 'plan'" class="lb">
           solid track has power; thin broken track has none. the filled block is the locomotive.
           select a turnout's ring, or use the list, to throw it.
@@ -739,16 +778,15 @@ const sceneLabel = computed(
             <label class="lb" :for="n === 0 ? 'cars' : `cars-${t.id}`" style="flex: 1 1 120px">
               cars
             </label>
-            <input
+            <NumField
               :id="n === 0 ? 'cars' : `cars-${t.id}`"
-              type="number"
-              min="0"
-              max="40"
-              step="1"
-              inputmode="numeric"
               :value="t.cars"
+              :min="0"
+              :max="40"
+              :step="1"
+              inputmode="numeric"
               :disabled="session.readOnly.value"
-              @change="changeTrain(t.id, { cars: ($event.target as HTMLInputElement).value })"
+              @commit="changeTrain(t.id, { cars: $event })"
             />
           </div>
           <template v-if="dcc">
@@ -785,16 +823,14 @@ const sceneLabel = computed(
               <label class="lb" :for="`${f.key}-${t.id}`" style="flex: 1 1 120px">
                 {{ f.label }}
               </label>
-              <input
+              <NumField
                 :id="`${f.key}-${t.id}`"
-                type="number"
+                :value="t[f.key] ?? f.fallback"
                 :min="f.min"
                 :max="f.max"
                 :step="f.step"
-                inputmode="decimal"
-                :value="t[f.key] ?? f.fallback"
                 :disabled="session.readOnly.value"
-                @change="changeTrain(t.id, { [f.key]: ($event.target as HTMLInputElement).value })"
+                @commit="changeTrain(t.id, { [f.key]: $event })"
               />
             </div>
           </template>

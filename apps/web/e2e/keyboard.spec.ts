@@ -49,7 +49,7 @@ test('build, save and export an oval with a passing siding using only the keyboa
   const layout = JSON.parse(await readFile(await layoutFile.path(), 'utf8'))
   expect(layout.version).toBe(1)
   expect(Object.keys(layout.track.pieces)).toHaveLength(37)
-  expect(layout.catalogs).toEqual({ 'atlas-c80': 3 })
+  expect(layout.catalogs).toEqual({ 'atlas-c80': 4 })
   expect(layout).not.toHaveProperty('track.joints')
 
   // The parts list: a real table with part numbers, packs and buy links.
@@ -86,4 +86,21 @@ test('build, save and export an oval with a passing siding using only the keyboa
     'maker,line,part number,name,used,owned,pack size,packs to buy,buy link',
   )
   expect(csv).toMatch(/Atlas,Code 80,2520,11 in radius curve,12,6,6,1,https:\/\//)
+})
+
+test('a change made just before leaving the page is not lost', async ({ page }) => {
+  await page.goto('/app/scenery')
+  await expect(page.locator('#mark-x')).toBeEnabled()
+  await page.getByRole('button', { name: 'add a hill' }).click()
+  await expect(page.locator('[data-test="layer-table"]')).toBeVisible()
+  // Leave at once, before the autosave has had its 300 ms.
+  await page.goto('/app/templates')
+  await expect(page.locator('.sheet').first()).toBeVisible()
+
+  // And again by reloading: the hill is still there, and so is a second one added just before.
+  await page.goto('/app/scenery')
+  await page.getByRole('button', { name: 'add a hill' }).click()
+  await expect(page.getByText('hill 2, 3 layers')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('hill 2, 3 layers')).toBeVisible()
 })

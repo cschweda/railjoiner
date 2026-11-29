@@ -41,7 +41,7 @@
 | Reach overlay, edges you can stand at, fit check against a space | Done |
 | Checks: track off the table, turnout out of reach, turnout over a cross member | Done |
 | Layout library: tiles by shape, filters, preview with parts, open as a copy | Done |
-| Premade layouts | **All 22, and six more by board size**, in 34 files |
+| Premade layouts | **All 22, and nineteen more by board size or system**, in 47 files |
 | Suggested scenery that comes along with a premade layout | Done, by rule |
 
 Each layout is generated from a list of steps and tested to close and to pass every check on its own tabletop.
@@ -50,7 +50,7 @@ Each layout is generated from a list of steps and tested to close and to pass ev
 - **Atlas Code 80 only (14):** door layout with yard, oval with reversing loop, double-track elevated loop, twice around, figure 8 over and under, dogbone, all five L plans, switching puzzle, both U plans.
 - **Kato Unitrack only (2):** double-track with crossovers, figure 8 with crossing.
 
-- **By board size (6, new):** coffee table, oval with spur (Atlas) and coffee table, oval (Kato), both 24 × 48 in; 4 × 8 ft twice around with yard and 4 × 8 ft double-track main with yard (Atlas); 2 × 4 ft oval with two spurs (Atlas) and 2 × 4 ft oval with spur (Kato).
+- **By board size (13):** 30 × 60 in and 3 × 6 ft oval with yard, and 3 × 6, 4 × 6 and 5 × 9 ft double-track main with yard (Atlas); 3 × 6 and 4 × 8 ft double-track with crossover (Kato); coffee table, oval with spur (Atlas) and coffee table, oval (Kato), both 24 × 48 in; 4 × 8 ft twice around with yard and 4 × 8 ft double-track main with yard (Atlas); 2 × 4 ft oval with two spurs (Atlas) and 2 × 4 ft oval with spur (Kato).
 
 Why some are in one system only:
 
@@ -117,18 +117,20 @@ Why some are in one system only:
 
 ## How it is checked
 
-408 unit tests and 32 browser tests: axe-core on every screen in both themes, and a walkthrough for each phase. The newest ones run a train through the reversing loop while throwing its switch, run two trains from two packs and then in DCC, put a feeder through a block switch, draw a road and a hill by hand, and render a photo and check it is a real picture. First-load JavaScript and CSS are 300 KB of the 400 KB budget. The 3D view, the photo renderer and the 34 premade layout files are fetched only when asked for and are not counted; the check fails if any page loads one up front. CI runs all of it on every push to `staging`.
+486 unit tests and 36 browser tests, each run in Chromium, Firefox and WebKit: axe-core on every screen in both themes, and a walkthrough for each phase. The newest ones run a train through the reversing loop while throwing its switch, run two trains from two packs and then in DCC, put a feeder through a block switch, draw a road and a hill by hand, and render a photo and check it is a real picture. First-load JavaScript and CSS are 300 KB of the 400 KB budget. The 3D view, the photo renderer and the 47 premade layout files are fetched only when asked for and are not counted; the check fails if any page loads one up front. CI runs all of it on every push to `staging`.
 
 **Deployed:** production is live at railjoiner.netlify.app from `main` as of the first merge (2026-11-29), and `staging` deploys to staging--railjoiner.netlify.app on every push. The landing page scores 100 in all four Lighthouse categories on desktop. The custom domain is not set up yet.
 
-**Not yet checked:** Tested in Chromium only, and the 3D view and the photo only in headless Chromium's software renderer: I have looked at one photo, of the figure 8 at 12 passes, and it is correct but grainy. How long a photo takes on a real graphics card, and how it looks at 400 passes, I have not seen. **The cutting templates have not been printed.** Nobody has built a frame from the cut list, or a layout from one of the twelve new plans. The locomotive figures are invented. The browser tests step the simulation directly instead of waiting on the clock.
+**Other browsers:** every browser test now also runs in Firefox and in WebKit, the engine Safari uses, on each push. That found one real fault, fixed: in Firefox the first save waited for the "allow persistent storage" question, so opening a premade layout hung until it was answered. Two things are still open there. In the test build of Firefox the accessibility scanner itself crashes the page now and then (steadily on the benchwork screen with reach shading on and on the report dialog, occasionally elsewhere). The screens work in ordinary use in the same browser. I did not find the cause, so the scans run in Chromium and WebKit only; the rules they check are about the page's markup, which is the same in every browser. On the CI machine Firefox has no WebGL, so the 3D tests are skipped there and the app's 2D fallback is what it shows. And WebKit in a test harness is not Safari on a real Mac or iPhone, which nobody has tried.
+
+**Not yet checked:** The 3D view and the photo have been seen only in a headless software renderer: I have looked at one photo, of the figure 8 at 12 passes, and it is correct but grainy. How long a photo takes on a real graphics card, and how it looks at 400 passes, I have not seen. **The cutting templates have not been printed.** Nobody has built a frame from the cut list, or a layout from one of the twelve new plans. The locomotive figures are invented. The browser tests step the simulation directly instead of waiting on the clock.
 
 ## Next
 
 1. Set `RESEND_API_KEY`, `REPORT_TO` and `REPORT_FROM` in Netlify so reports can be emailed, and send one to see it arrive.
 2. You verify the catalog facts listed below. The two new catalogs most of all: their turnout shapes are stand-ins.
 2. Connect the repository to Netlify with `staging` as a branch deploy, and look at the result.
-3. Try the app in Safari and Firefox, on a tablet, and with a screen reader.
+3. Try the app in real Safari, on a tablet, and with a screen reader. (Firefox and WebKit now run in the tests.)
 4. Print a cutting template and measure the calibration bar.
 5. Set up DNS for railjoiner.com.
 6. What is left of the design: Kato versions of the Atlas-only plans, more layouts by board size, and a design pass on the screens that were built without a mockup.
@@ -151,6 +153,12 @@ Still to verify:
 **Atlas Code 55 (new, all unverified).** 2000 flex, 2002 6 in straight, 2010 10 in radius curve, 2050 and 2052 turnouts: the part numbers are as retailers list them. 2051, 2053 and the 2090 joiners are from memory. **The #5 and #7 turnouts' shapes are worked out from the frog number, and their lengths (5 in and 6 in) are from memory.** A plan that depends on where a turnout's diverging leg ends should not be trusted until these are measured.
 
 **Peco Code 55 (new, all unverified).** The medium radius Unifrog turnouts (SL-U395F, SL-U396F) are entered as retailers list them: 137 mm, 10 degrees, 457 mm radius. The small and large turnouts (124 mm and 305 mm radius; 162 mm and 914 mm radius), the SL-300F flex (914 mm) and the SL-310 joiners are from memory. Where the curve starts and ends inside each turnout is a stand-in.
+
+**Looked up on 2026-11-29, against retailer listings (not the makers' own catalogs, so still marked unverified):**
+
+- **Corrected:** Atlas 2500 Super-Flex is 29 1/2 in, not 30 in. Atlas 2536 bumper is 2 3/8 in, not 1 3/4 in. The Atlas catalog is now version 4, and every layout with a bumper or flex was regenerated and still fits its board.
+- **Confirmed as entered:** Atlas 2535 joiners (48); Kato 20-000 (248 mm, 4), 20-010 (186 mm), 20-020 (124 mm), 20-040 (62 mm, 4), 20-110 (R282-45, 4), 20-030 (64 mm), the 718 mm radius of the #6 turnout, and the 310 mm length of the 20-210 double crossover.
+- **Still from memory:** the #6 turnout's 186 mm length and 15 degree angle; the double crossover's 33 mm spacing; the 20-091 (45.5 mm) straight; the Kato bumper's length; whether the double crossover isolates its two tracks (one seller says it needs no special wiring, which fits, but is not proof).
 
 **Kato Unitrack.** New this round: the 20-320 crossing (124 mm and 90 degrees are as retailers list it), the 20-210 double crossover (310 mm long, 33 mm between tracks, from memory; the shape of its diagonals is a stand-in), and the 20-030 (64 mm) and 20-091 (45.5 mm) straights, from memory. Everything else is from memory of the Kato range and needs checking against the current catalog: 20-000 (248 mm), 20-010 (186), 20-020 (124), 20-040 (62), 20-100 (R249-45), 20-110 (R282-45), 20-120 (R315-45), 20-150 (R718-15), 20-202 and 20-203 (#6 turnouts, 186 mm straight, 718 mm radius 15° diverging), all straights and curves in packs of 4, and the 20-048 bumper (50 mm, pack of 2).
 
@@ -264,6 +272,14 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - **Reports are the one thing that is not a static file.** A Netlify Function, taken from Drafter's, emails a report through Resend. Without its three environment variables the forms open a GitHub issue instead, so nothing depends on it. **The function has not sent a real email yet**: its logic is tested with a stand-in for Resend, and the forms are tested with a stand-in for the function.
 - **Every report carries the version, system and browser**, shown in the form before it is sent. It cannot be switched off, because a report without them is hard to act on. Layout names and contents are never included.
 - **The maker is named** in About and in the page's author tags, as Drafter names him.
+- **A change made just before leaving the page is kept.** Autosave waits 0.3 s, and the save started as a page closes does not always finish. So on the way out the unsaved layout is also written to the browser's simpler store, which cannot be cut short, and used the next time that layout opens if it is newer. A test of mine that happened to leave a page quickly found this.
+- **A new project starts on the layouts screen.** The landing page, the app's bare address and "new layout" on the plan all lead there. A deep link straight to another screen still opens that screen.
+- **Selecting a piece no longer moves the plan.** The details panel made the row taller and wider, the drawing stretched with it, and the plan re-fitted itself lower down; a right-click showed it because it selects the piece. The drawing now takes its height from the window, and keeps its scale and top left corner when its width changes. Focus moving into and out of a menu no longer scrolls the page, a control-click (a right-click on a Mac) no longer starts a drag, and Escape closes a menu wherever focus is.
+- **Three more coffee-table layouts**: a figure 8 through a crossing and a two-train double-track with crossover in Kato, on 216 mm radius curves (a part added for them), and an Atlas oval with a yard.
+- **Number fields on the run screen keep what is typed.** They were redrawn with their old value whenever the speed readout changed, so typing while a train moved could wipe the digits. A flaky test led to it.
+- **The drawing menus also open from a button** beside each drawing, for the keyboard and for touch.
+- **A photo can be made from the run screen**, with the trains in it; they hold still while it renders.
+- **Three more designs:** a folded dogbone for 4 × 8 ft, and the L continuous loop and L loop with spur in Kato, which close exactly once three 64 mm straights make up twice the curve radius.
 - **Right-click opens the app's menu, not the browser's**, on the four drawings. Everything in a menu is also in the side panel, so nothing depends on a right mouse button.
 
 ## Known gaps
@@ -277,9 +293,7 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - Foam for the hills is counted on the scenery view, not in the parts list.
 - Scenery is not shown on the plan or the 2D run view.
 - No sound, no signals. A wheelset bridging a gap between two packs is not modeled.
-- The scenery, benchwork and run drawings cannot take keyboard focus, so their right-click menus open by pointer only; the plan's opens from the keyboard too.
 - Roads do not appear in the cutting templates or the parts list, and cannot be reshaped after they are made, only moved, widened or removed.
-- The photo can only be made from the scenery screen, not from the run screen, so it has no train in it.
 - Kato Unitrack, Atlas Code 55 and Peco Code 55 have no pier parts, so their raised track is not counted in the parts list.
 - A stall drawing extra current is not modeled.
 - The 2D run view cannot pan or zoom. The cab camera looks straight ahead and does not lean into curves or grades.

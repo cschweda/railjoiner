@@ -39,7 +39,8 @@ export function openMenu(at: { x: number; y: number }, title: string, items: Men
 export function closeMenu(refocus = true): void {
   if (!menu.open) return
   menu.open = false
-  if (refocus) menu.returnTo?.focus?.()
+  // Focus goes back where it was, and the page stays where it is.
+  if (refocus) menu.returnTo?.focus?.({ preventScroll: true })
   menu.returnTo = null
 }
 
@@ -62,4 +63,10 @@ export function menuPoint(event: MouseEvent): { x: number; y: number; byKeyboard
     y: box ? box.top + box.height / 2 : 40,
     byKeyboard: true,
   }
+}
+
+/** Where a menu opened from a button appears: just under the button. */
+export function underButton(event: Event): { x: number; y: number } {
+  const box = (event.currentTarget as Element).getBoundingClientRect()
+  return { x: box.left, y: box.bottom + 4 }
 }

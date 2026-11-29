@@ -82,8 +82,19 @@ test('right-click the scenery, the benchwork and the run view', async ({ page })
   await page.getByRole('menuitem', { name: 'add a hill here' }).click()
   await expect(hills).toHaveText('1')
 
+  // The same menus open from a button, for the keyboard and for touch.
+  await page.locator('[data-test="drawing-menu"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(menu(page)).toHaveAttribute('aria-label', 'hill 1')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-test="drawing-menu"]')).toBeFocused()
+
   // Benchwork: an edge of the table can be marked as one you cannot stand at.
   await page.getByRole('link', { name: 'benchwork', exact: true }).click()
+  await page.locator('[data-test="drawing-menu"]').click()
+  await expect(menu(page)).toHaveAttribute('aria-label', 'the benchwork')
+  await expect(page.getByRole('menuitem', { name: 'print' })).toBeVisible()
+  await page.keyboard.press('Escape')
   await page
     .locator('svg.bw')
     .first()
@@ -107,6 +118,9 @@ test('right-click the scenery, the benchwork and the run view', async ({ page })
   await expect(page.getByRole('menuitem', { name: 'cab view' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(menu(page)).toHaveCount(0)
+  await page.locator('[data-test="drawing-menu"]').click()
+  await expect(page.getByRole('menuitem', { name: 'trackside view' })).toBeVisible()
+  await page.keyboard.press('Escape')
 })
 
 test('a premade layout can be opened without its suggested scenery', async ({ page }) => {
@@ -126,4 +140,67 @@ test('a premade layout can be opened without its suggested scenery', async ({ pa
   await expect(
     page.locator('[data-test="counts"] .pc').filter({ hasText: 'hills' }).locator('dd'),
   ).toHaveText('0')
+})
+
+test('a right-click moves nothing: not the page, not the drawing', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 620 })
+  await openOval(page)
+  // Where the page is scrolled to, where the drawing sits in it, where the plan's top left
+  // corner is, and its scale. (How much of the plan shows to the right may change, as the
+  // panel beside the drawing fills in; nothing on the table moves when it does.)
+  const state = () =>
+    page.evaluate(() => {
+      const svg = document.querySelector('.ed-svg')!
+      const [x, y, w] = svg.getAttribute('viewBox')!.split(' ').map(Number) as [
+        number,
+        number,
+        number,
+      ]
+      const box = document.querySelector('.ed')!.getBoundingClientRect()
+      return {
+        scroll: Math.round(scrollY),
+        top: Math.round(box.top),
+        left: Math.round(box.left),
+        x: Math.round(x * 100),
+        y: Math.round(y * 100),
+        scale: Math.round((w / box.width) * 10000),
+      }
+    })
+  // A piece that is on screen, right-clicked with the mouse itself, so the test's own
+  // "scroll into view" plays no part.
+  const boxes = await page.locator('.ed [data-piece]').evaluateAll((els) =>
+    els.map((e) => {
+      const r = e.getBoundingClientRect()
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+    }),
+  )
+  const at = boxes.find((b) => b.y > 200 && b.y < 560)!
+  // Let the page finish laying itself out (fonts, the fitted plan) before measuring.
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForTimeout(400)
+  const before = await state()
+
+  for (const modifiers of [[], ['Control']] as const) {
+    // A right-click, and a control-click, which is a right-click on a Mac.
+    if (modifiers.length) {
+      await page.keyboard.down('Control')
+      await page.mouse.move(at.x, at.y)
+      await page.mouse.down()
+      await page
+        .locator('.ed')
+        .dispatchEvent('contextmenu', { clientX: at.x, clientY: at.y, button: 0 })
+      await page.mouse.up()
+      await page.keyboard.up('Control')
+    } else {
+      await page.mouse.click(at.x, at.y, { button: 'right' })
+    }
+    await expect(menu(page)).toBeVisible()
+    expect(await state()).toEqual(before)
+    // Moving the pointer with the menu open, and after it closes, drags nothing.
+    await page.mouse.move(at.x + 80, at.y - 60)
+    await page.keyboard.press('Escape')
+    await expect(menu(page)).toHaveCount(0)
+    await page.mouse.move(at.x + 160, at.y - 120)
+    expect(await state()).toEqual(before)
+  }
 })

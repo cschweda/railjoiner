@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { openPlanner } from './helpers'
 
 /** Settings, About, and the two report forms. */
 
@@ -7,7 +8,8 @@ const scan = async (page: Page) =>
   (await new AxeBuilder({ page }).include('dialog[open]').analyze()).violations
 
 test('settings hold the units, the theme and the shop link', async ({ page }) => {
-  await page.goto('/app/plan')
+  // Wait for the app to be up before pressing anything: a click on a page still starting does nothing.
+  await openPlanner(page)
   await page.locator('[data-test="open-settings"]').click()
   const dialog = page.getByRole('dialog', { name: 'settings' })
   await expect(dialog).toBeVisible()
@@ -30,12 +32,15 @@ test('settings hold the units, the theme and the shop link', async ({ page }) =>
 })
 
 test('about gives the version, the system and the way to the source', async ({ page }) => {
-  await page.goto('/app/plan')
+  // Wait for the app to be up before pressing anything: a click on a page still starting does nothing.
+  await openPlanner(page)
   await page.locator('[data-test="open-about"]').click()
   await page.getByRole('menuitem', { name: 'about railjoiner' }).click()
   const dialog = page.getByRole('dialog', { name: 'railjoiner' })
   await expect(dialog.locator('[data-test="about-version"]')).toHaveText(/^v\d+\.\d+\.\d+$/)
-  await expect(dialog.locator('[data-test="about-facts"]')).toContainText(/Chrome \d+/)
+  await expect(dialog.locator('[data-test="about-facts"]')).toContainText(
+    /(Chrome|Firefox|Safari) [\d.]+/,
+  )
   await expect(dialog.locator('[data-test="about-facts"]')).toContainText('MIT License')
   await expect(dialog.getByRole('link', { name: /source code on GitHub/ })).toHaveAttribute(
     'href',
@@ -50,19 +55,22 @@ test('about gives the version, the system and the way to the source', async ({ p
 
 test('with no mail set up, a report opens as a GitHub issue with the version filled in', async ({
   page,
+  browserName,
 }) => {
-  await page.goto('/app/plan')
+  // Wait for the app to be up before pressing anything: a click on a page still starting does nothing.
+  await openPlanner(page)
   await page.locator('[data-test="open-about"]').click()
   await page.getByRole('menuitem', { name: 'report a problem…' }).click()
   const dialog = page.getByRole('dialog', { name: 'report a problem' })
   await expect(dialog).toBeVisible()
-  expect(await scan(page)).toEqual([])
+  // The scanner crashes the test build of Firefox on this dialog; see a11y.spec.ts.
+  if (browserName !== 'firefox') expect(await scan(page)).toEqual([])
 
   // The version, system and browser are there before anything is typed, and cannot be left out.
   const details = dialog.locator('[data-test="report-details"]')
   await expect(details).toContainText(/Railjoiner v\d+\.\d+\.\d+/)
   await expect(details).toContainText(/Platform: \w+/)
-  await expect(details).toContainText(/Browser: Chrome \d+/)
+  await expect(details).toContainText(/Browser: (Chrome|Firefox|Safari) [\d.]+/)
   await expect(dialog.locator('[data-test="report-send"]')).toHaveCount(0)
 
   const link = dialog.locator('[data-test="report-github"]')
@@ -75,7 +83,7 @@ test('with no mail set up, a report opens as a GitHub issue with the version fil
   expect(url.searchParams.get('title')).toBe('Flex will not join')
   expect(url.searchParams.get('body')).toContain('The run stops short')
   expect(url.searchParams.get('body')).toMatch(/Railjoiner v\d+\.\d+\.\d+/)
-  expect(url.searchParams.get('body')).toContain('Browser: Chrome')
+  expect(url.searchParams.get('body')).toMatch(/Browser: (Chrome|Firefox|Safari)/)
 })
 
 test('with mail set up, both forms send straight from the dialog with version and platform', async ({
@@ -90,7 +98,8 @@ test('with mail set up, both forms send straight from the dialog with version an
     posted.push(route.request().postDataJSON())
     await route.fulfill({ json: { ok: true } })
   })
-  await page.goto('/app/plan')
+  // Wait for the app to be up before pressing anything: a click on a page still starting does nothing.
+  await openPlanner(page)
 
   // An idea.
   await page.locator('[data-test="open-about"]').click()
@@ -125,7 +134,7 @@ test('with mail set up, both forms send straight from the dialog with version an
   for (const body of posted) {
     expect(body.details).toMatch(/Railjoiner v\d+\.\d+\.\d+/)
     expect(body.details).toMatch(/Platform: \w+/)
-    expect(body.details).toMatch(/Browser: Chrome \d+/)
+    expect(body.details).toMatch(/Browser: (Chrome|Firefox|Safari) [\d.]+/)
     expect(body.details).toMatch(/Layout: \d+ pieces/)
     expect(typeof body.elapsed).toBe('number')
   }
@@ -136,7 +145,8 @@ test('a report that cannot be sent says so and offers another way', async ({ pag
     if (route.request().method() === 'GET') await route.fulfill({ json: { ready: true } })
     else await route.fulfill({ status: 429, json: { error: 'That’s a lot of reports at once.' } })
   })
-  await page.goto('/app/plan')
+  // Wait for the app to be up before pressing anything: a click on a page still starting does nothing.
+  await openPlanner(page)
   await page.locator('[data-test="open-about"]').click()
   await page.getByRole('menuitem', { name: 'report a problem…' }).click()
   const dialog = page.getByRole('dialog', { name: 'report a problem' })

@@ -44,6 +44,22 @@ export const premadeLoaders: Record<string, () => Promise<{ default: unknown }>>
   'kato-2x4-oval-spur': () => import('./data/kato-2x4-oval-spur.layout.json'),
   'atlas-coffee-table-oval-spur': () => import('./data/atlas-coffee-table-oval-spur.layout.json'),
   'kato-coffee-table-oval': () => import('./data/kato-coffee-table-oval.layout.json'),
+  'atlas-30x60-oval-yard': () => import('./data/atlas-30x60-oval-yard.layout.json'),
+  'atlas-3x6-oval-yard': () => import('./data/atlas-3x6-oval-yard.layout.json'),
+  'atlas-3x6-double-track-yard': () => import('./data/atlas-3x6-double-track-yard.layout.json'),
+  'atlas-4x6-double-track-yard': () => import('./data/atlas-4x6-double-track-yard.layout.json'),
+  'atlas-5x9-double-track-yard': () => import('./data/atlas-5x9-double-track-yard.layout.json'),
+  'kato-3x6-double-track-crossover': () =>
+    import('./data/kato-3x6-double-track-crossover.layout.json'),
+  'kato-4x8-double-track-crossover': () =>
+    import('./data/kato-4x8-double-track-crossover.layout.json'),
+  'atlas-4x8-folded-dogbone': () => import('./data/atlas-4x8-folded-dogbone.layout.json'),
+  'kato-l-continuous-loop': () => import('./data/kato-l-continuous-loop.layout.json'),
+  'kato-l-loop-spur': () => import('./data/kato-l-loop-spur.layout.json'),
+  'kato-coffee-table-figure-8': () => import('./data/kato-coffee-table-figure-8.layout.json'),
+  'kato-coffee-table-double-track': () =>
+    import('./data/kato-coffee-table-double-track.layout.json'),
+  'atlas-coffee-table-oval-yard': () => import('./data/atlas-coffee-table-oval-yard.layout.json'),
   'atlas-4x8-double-track-yard': () => import('./data/atlas-4x8-double-track-yard.layout.json'),
 }
 

@@ -14,6 +14,12 @@ async function setTheme(page: Page, theme: 'dark' | 'light'): Promise<void> {
 const expectTheme = (page: Page, theme: string) =>
   expect(page.locator('html')).toHaveClass(new RegExp(theme))
 
+// In the test build of Firefox the scanner itself crashes the page now and then (on the
+// benchwork screen with reach shading on, on the report dialog, and at times elsewhere). The
+// screens work in that browser; the cause is not known. The rules the scanner checks are about
+// the page's markup, which is the same in every browser, so Chromium and WebKit run them.
+test.skip(({ browserName }) => browserName === 'firefox', 'the scanner crashes Firefox')
+
 for (const theme of ['dark', 'light'] as const) {
   test.describe(`${theme} theme`, () => {
     test('landing page has no accessibility violations', async ({ page }) => {

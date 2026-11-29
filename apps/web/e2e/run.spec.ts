@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { tabTo } from './helpers'
+import { tabTo, needs3d } from './helpers'
 
 /** Steps the simulation by a number of seconds without waiting on the clock. */
 const advance = (page: Page, seconds: number) =>
@@ -119,6 +119,7 @@ test('the 3D views load on demand and follow the train', async ({ page }) => {
     )
   expect(await scene()).toBeNull()
 
+  await needs3d(page)
   // Choosing a 3D view fetches its code, then draws the track and the train.
   await page.getByRole('button', { name: 'trackside' }).click()
   await expect(page.locator('.rn canvas')).toBeVisible()

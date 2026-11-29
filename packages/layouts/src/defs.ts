@@ -156,6 +156,7 @@ const K = {
   s62: { part: 'kato-unitrack:20-040' },
   s186: { part: 'kato-unitrack:20-010' },
   c249: { part: 'kato-unitrack:20-100' },
+  c216: { part: 'kato-unitrack:20-170' },
   s64: { part: 'kato-unitrack:20-030' },
   s45: { part: 'kato-unitrack:20-091' },
   c315: { part: 'kato-unitrack:20-120' },
@@ -611,50 +612,111 @@ function atlasSheetTwiceAround(): PlanStep[] {
 }
 
 /**
- * 4 x 8 ft: a double-track main round the edge of the sheet, with a three-track yard and an
- * industry spur inside it. The corners are 11 in radius outside and 9 3/4 in inside.
+ * A double-track main round the edge of a board, with a three-track yard and an industry spur
+ * inside it. The corners are 11 in radius outside and 9 3/4 in inside. `across` is the number
+ * of 5 in sections in each long side, `up` in each short side, and `yard` how many sections
+ * long the yard tracks are. Made for a 4 x 8 ft sheet first, then for other boards.
  */
-function atlasSheetDoubleTrack(): PlanStep[] {
+function atlasDoubleTrackYard(across: number, up: number, yard: number): PlanStep[] {
   const lap = (curve: PlanStep, bottom: PlanStep[], top: PlanStep[]): PlanStep[] => [
     ...bottom,
     ...repeat(3, curve),
-    ...repeat(3, A.s),
+    ...repeat(up, A.s),
     ...repeat(3, curve),
     ...top,
     ...repeat(3, curve),
-    ...repeat(3, A.s),
+    ...repeat(up, A.s),
     ...repeat(3, curve),
   ]
-  const outer = lap(A.curve, repeat(12, A.s), repeat(12, A.s))
+  const outer = lap(A.curve, repeat(across, A.s), repeat(across, A.s))
   const [first, ...inner] = lap(
     A.c975,
-    [A.right, ...repeat(11, A.s)], // p43: the yard throat
-    [...repeat(8, A.s), A.right, ...repeat(3, A.s)], // p72: the industry spur
+    [A.right, ...repeat(across - 1, A.s)], // the yard throat
+    [...repeat(across - 4, A.s), A.right, ...repeat(3, A.s)], // the industry spur
   ) as [PlanStep, ...PlanStep[]]
+  // Pieces are numbered in the order they are laid.
+  const throat = outer.length + 1
+  const spur = throat + across + 3 + up + 3 + (across - 4)
+  const laid = outer.length + inner.length + 1
+  const ladder = laid + 1
+  const second = ladder + 1 + 1 + yard + 1
   return [
     ...outer,
     { ...first, at: { x: 0, y: -1.25 * IN, heading: 180 } },
     ...inner,
-    { ...A.right, from: 'p43.2' }, // p85
+    { ...A.right, from: `p${throat}.2` },
     A.back,
-    ...repeat(3, A.s),
+    ...repeat(yard, A.s),
     A.bumper,
-    { ...A.right, from: 'p85.2' }, // p91
+    { ...A.right, from: `p${ladder}.2` },
     A.back,
     A.back,
-    ...repeat(3, A.s),
+    ...repeat(yard, A.s),
     A.bumper,
-    { ...A.back, from: 'p91.2' },
+    { ...A.back, from: `p${second}.2` },
     A.back,
     A.back,
-    A.s,
-    A.s,
+    ...repeat(Math.max(0, yard - 1), A.s),
     A.bumper,
-    { ...A.back, from: 'p72.2' },
+    { ...A.back, from: `p${spur}.2` },
     A.s,
     A.s,
     A.bumper,
   ]
+}
+/** Where the inner track's feeder goes: its first piece, the yard throat. */
+const innerFeed = (across: number, up: number): string => `p${2 * across + 2 * up + 12 + 1}`
+
+/**
+ * An oval on 11 in radius curves with a two-track yard inside one straight and a spur inside
+ * the other. `across` is the number of 5 in sections in each straight.
+ */
+function atlasOvalYard(across: number, yard: number, curve: PlanStep = A.curve): PlanStep[] {
+  const top = across + 6 + 1
+  const laid = 2 * across + 12
+  return [
+    A.right, // p1: the yard throat
+    ...repeat(across - 1, A.s),
+    ...repeat(6, curve),
+    A.right, // the spur
+    ...repeat(across - 1, A.s),
+    ...repeat(6, curve),
+    { ...A.right, from: 'p1.2' },
+    A.back,
+    ...repeat(yard, A.s),
+    A.bumper,
+    { ...A.back, from: `p${laid + 1}.2` },
+    A.back,
+    ...repeat(Math.max(0, yard - 1), A.s),
+    A.bumper,
+    { ...A.back, from: `p${top}.2` },
+    A.s,
+    A.s,
+    A.bumper,
+  ]
+}
+
+/**
+ * Kato: a double-track main with square corners and a double crossover in one long side.
+ * `across` is the number of 248 mm sections in each long side (at least two), `up` in each
+ * short side.
+ */
+function katoDoubleTrackSheet(across: number, up: number): PlanStep[] {
+  const lap = (curve: PlanStep, bottom: PlanStep[]): PlanStep[] => [
+    ...bottom,
+    ...repeat(2, curve),
+    ...repeat(up, K.s248),
+    ...repeat(2, curve),
+    ...repeat(across, K.s248),
+    ...repeat(2, curve),
+    ...repeat(up, K.s248),
+    ...repeat(2, curve),
+  ]
+  // The crossover and a 186 mm straight together are as long as two 248 mm sections.
+  const rest = repeat(across - 2, K.s248)
+  const outer = lap(K.c315, [K.crossover, K.s186, ...rest])
+  const [, ...inner] = lap(K.curve, [K.s186, K.s186, ...rest])
+  return [...outer, { ...K.s186, from: 'p1.3' }, ...inner.slice(1)]
 }
 
 /**
@@ -713,7 +775,102 @@ function katoCoffeeTable(): PlanStep[] {
   return [K.s248, K.s248, ...repeat(4, K.c249), K.s248, K.s248, ...repeat(4, K.c249)]
 }
 
+/**
+ * 4 x 8 ft: a dogbone folded back on itself. The two tracks run side by side down the sheet,
+ * turn through a half circle and come back, so a train passes every point twice, once each
+ * way. One turning loop sits further along than the other so that they clear each other.
+ */
+function atlasFoldedDogbone(near: number, far: number): PlanStep[] {
+  return [
+    ...repeat(near, A.s),
+    ...repeat(6, A.curve),
+    ...repeat(far, A.s),
+    ...balloon(),
+    ...repeat(far, A.s),
+    ...repeat(6, left(A.c975)),
+    ...repeat(near, A.s),
+    ...balloon(),
+  ]
+}
+
+/** The straights that make up twice the radius of a 282 mm curve: 564 mm, exactly. */
+const katoTwoRadii = (first: PlanStep[]): PlanStep[] => [...first, K.s64, K.s64, K.s64]
+const katoTurn = (turn: (s: PlanStep) => PlanStep = (s) => s): PlanStep[] =>
+  repeat(2, turn(K.curve))
+
+/**
+ * Kato: a loop round an L. Every corner is 282 mm radius, five to the right and one to the
+ * left, and the two long sides are each longer than the sides facing them by twice that
+ * radius, which three 64 mm straights make up exactly. `first` is the start of the top side:
+ * two straights, or a turnout and a straight for the spur.
+ */
+function katoL(first: PlanStep[]): PlanStep[] {
+  const [head, ...rest] = katoTwoRadii(first) as [PlanStep, ...PlanStep[]]
+  return [
+    { ...head, at: { x: 0, y: 0, heading: 0 } },
+    ...rest,
+    K.s248,
+    K.s248,
+    ...katoTurn(),
+    K.s248,
+    ...katoTurn(),
+    K.s248,
+    ...katoTurn(left),
+    K.s248,
+    ...katoTurn(),
+    K.s248,
+    ...katoTurn(),
+    ...katoTwoRadii([K.s248, K.s124]),
+    K.s248,
+    K.s248,
+    ...katoTurn(),
+  ]
+}
+
+/**
+ * A coffee table in Unitrack: a figure 8 through the 90 degree crossing, on 216 mm radius
+ * curves so that it fits 24 x 48 in.
+ */
+function katoCoffeeFigure8(): PlanStep[] {
+  const lobeOf = (turn: (s: PlanStep) => PlanStep): PlanStep[] => [
+    ...repeat(3, turn(K.c216)),
+    K.s45,
+    ...repeat(3, turn(K.c216)),
+  ]
+  return [
+    { ...K.s186, at: { x: 0, y: 0, heading: 315 } },
+    K.x90, // p2
+    K.s186,
+    ...lobeOf((s) => s),
+    K.s186, // arrives at the crossing's other track
+    { ...K.s186, from: 'p2.2' },
+    ...lobeOf(left),
+  ]
+}
+
+/**
+ * A coffee table in Unitrack: two ovals side by side, 249 and 216 mm radius, joined by a
+ * double crossover. Two trains under the glass.
+ */
+function katoCoffeeDoubleTrack(): PlanStep[] {
+  return [
+    K.crossover, // p1
+    K.s186,
+    ...repeat(4, K.c249),
+    K.s248,
+    K.s248,
+    ...repeat(4, K.c249),
+    { ...K.s186, from: 'p1.3' }, // p13
+    ...repeat(4, K.c216),
+    K.s248,
+    K.s248,
+    ...repeat(4, K.c216),
+  ]
+}
+
 const COFFEE = { type: 'coffee-table', minWidth: 48 * IN, minDepth: 24 * IN } as const
+const board = (width: number, depth: number) =>
+  ({ type: 'open-grid', minWidth: width * IN, minDepth: depth * IN }) as const
 const SMALL = { type: 'open-grid', minWidth: 48 * IN, minDepth: 24 * IN } as const
 const SHEET = { type: 'open-grid', minWidth: 96 * IN, minDepth: 48 * IN } as const
 const WALLS = { type: 'around-walls' } as const
@@ -1103,8 +1260,8 @@ export const PREMADE: PremadeDef[] = [
     trains: 2,
     description:
       'A full sheet of plywood: two trains circle on a double-track main while a three-track yard and an industry spur inside it give a third job to do.',
-    steps: atlasSheetDoubleTrack(),
-    feeders: [{ at: 'p43', source: 'packB' }],
+    steps: atlasDoubleTrackYard(12, 3, 3),
+    feeders: [{ at: innerFeed(12, 3), source: 'packB' }],
     roster: 2,
     table: SHEET,
   },
@@ -1157,6 +1314,178 @@ export const PREMADE: PremadeDef[] = [
     description:
       'A 24 × 48 in shadow-box coffee table: a plain oval on 249 mm radius curves, for a train that just runs under the glass. The benchwork view lists the case and the glass.',
     steps: katoCoffeeTable(),
+    table: COFFEE,
+    margin: 2 * IN,
+  },
+  {
+    id: 'atlas-30x60-oval-yard',
+    name: '30 × 60 in, oval with yard',
+    shape: 'table',
+    catalog: 'atlas-c80',
+    difficulty: 'first layout',
+    trains: 1,
+    description:
+      'A small table: an oval on 11 in radius curves with a two-track yard inside one straight and a spur inside the other.',
+    steps: atlasOvalYard(5, 1),
+    table: board(60, 30),
+  },
+  {
+    id: 'atlas-3x6-oval-yard',
+    name: '3 × 6 ft, oval with yard',
+    shape: 'table',
+    catalog: 'atlas-c80',
+    difficulty: 'first layout',
+    trains: 1,
+    description:
+      'A longer oval with a two-track yard and a spur inside it, and room round the outside for scenery.',
+    steps: atlasOvalYard(8, 3),
+    table: board(72, 36),
+  },
+  {
+    id: 'atlas-3x6-double-track-yard',
+    name: '3 × 6 ft, double-track main with yard',
+    shape: 'table',
+    catalog: 'atlas-c80',
+    difficulty: 'some experience',
+    trains: 2,
+    description:
+      'Two trains on a double-track main that fills a 3 × 6 ft board, with a short yard and an industry spur inside.',
+    steps: atlasDoubleTrackYard(9, 1, 1),
+    feeders: [{ at: innerFeed(9, 1), source: 'packB' }],
+    roster: 2,
+    table: board(72, 36),
+  },
+  {
+    id: 'atlas-4x6-double-track-yard',
+    name: '4 × 6 ft, double-track main with yard',
+    shape: 'table',
+    catalog: 'atlas-c80',
+    difficulty: 'some experience',
+    trains: 2,
+    description:
+      'Two trains on a double-track main round a 4 × 6 ft board, with a yard and an industry spur in the open middle.',
+    steps: atlasDoubleTrackYard(9, 4, 1),
+    feeders: [{ at: innerFeed(9, 4), source: 'packB' }],
+    roster: 2,
+    table: board(72, 48),
+  },
+  {
+    id: 'atlas-5x9-double-track-yard',
+    name: '5 × 9 ft, double-track main with yard',
+    shape: 'table',
+    catalog: 'atlas-c80',
+    difficulty: 'some experience',
+    trains: 2,
+    description:
+      'A ping-pong table: a long double-track main with a three-track yard that holds a real train, an industry spur, and a great deal of room for scenery.',
+    steps: atlasDoubleTrackYard(16, 6, 7),
+    feeders: [{ at: innerFeed(16, 6), source: 'packB' }],
+    roster: 2,
+    table: board(108, 60),
+  },
+  {
+    id: 'kato-3x6-double-track-crossover',
+    name: '3 × 6 ft, double-track with crossover',
+    shape: 'table',
+    catalog: 'kato-unitrack',
+    difficulty: 'some experience',
+    trains: 2,
+    description:
+      'Two trains on a double-track main sized for a 3 × 6 ft board, with a double crossover to change tracks.',
+    steps: katoDoubleTrackSheet(4, 0),
+    feeders: [{ at: 'p' + (2 + 2 + 8 + 4 + 0 + 1), source: 'packB' }],
+    roster: 2,
+    table: board(72, 36),
+  },
+  {
+    id: 'kato-4x8-double-track-crossover',
+    name: '4 × 8 ft, double-track with crossover',
+    shape: 'table',
+    catalog: 'kato-unitrack',
+    difficulty: 'some experience',
+    trains: 2,
+    description:
+      'Two trains on a double-track main round a 4 × 8 ft sheet, with a double crossover and the whole middle left open for scenery.',
+    steps: katoDoubleTrackSheet(6, 1),
+    feeders: [{ at: 'p' + (2 + 4 + 8 + 6 + 2 + 1), source: 'packB' }],
+    roster: 2,
+    table: board(96, 48),
+  },
+  {
+    id: 'atlas-4x8-folded-dogbone',
+    name: '4 × 8, folded dogbone',
+    shape: 'table',
+    catalog: 'atlas-c80',
+    difficulty: 'some experience',
+    trains: 1,
+    description:
+      'A full sheet of plywood that looks like a double-track main line: two tracks run down the sheet, round a half circle and back, with a turning loop at each end. It is one long loop, and a train passes every scene twice.',
+    steps: atlasFoldedDogbone(4, 9),
+    table: SHEET,
+  },
+  {
+    id: 'kato-l-continuous-loop',
+    name: 'L, continuous loop',
+    shape: 'L',
+    catalog: 'kato-unitrack',
+    difficulty: 'some experience',
+    trains: 1,
+    description: 'A loop that turns a corner, for an L-shaped table against two walls.',
+    steps: katoL([K.s248, K.s124]),
+    outline: (graph, _margin, table) => lOutline(graph, table.width, table.depth, 'se'),
+  },
+  {
+    id: 'kato-l-loop-spur',
+    name: 'L, loop with spur',
+    shape: 'L',
+    catalog: 'kato-unitrack',
+    difficulty: 'some experience',
+    trains: 1,
+    description: 'The L-shaped loop with a spur off its long straight.',
+    steps: [...katoL([K.right, K.s186]), { ...K.back, from: 'p1.2' }, K.s248, K.bumper],
+    outline: (graph, _margin, table) => lOutline(graph, table.width, table.depth, 'se'),
+  },
+  {
+    id: 'kato-coffee-table-figure-8',
+    name: 'coffee table, figure 8',
+    shape: 'table',
+    catalog: 'kato-unitrack',
+    difficulty: 'first layout',
+    trains: 1,
+    description:
+      'A 24 × 48 in shadow-box coffee table with a figure 8 through a 90 degree crossing. The curves are 216 mm radius, the tightest here, so run short locomotives and cars.',
+    steps: katoCoffeeFigure8(),
+    slackJoints: 2,
+    rules: { minRadius: 216 },
+    table: COFFEE,
+    margin: 2 * IN,
+  },
+  {
+    id: 'kato-coffee-table-double-track',
+    name: 'coffee table, double-track with crossover',
+    shape: 'table',
+    catalog: 'kato-unitrack',
+    difficulty: 'some experience',
+    trains: 2,
+    description:
+      'A 24 × 48 in shadow-box coffee table with two trains: two ovals side by side, joined by a double crossover. The inner curves are 216 mm radius, so run short locomotives and cars there.',
+    steps: katoCoffeeDoubleTrack(),
+    feeders: [{ at: 'p13', source: 'packB' }],
+    roster: 2,
+    rules: { minRadius: 216 },
+    table: COFFEE,
+    margin: 2 * IN,
+  },
+  {
+    id: 'atlas-coffee-table-oval-yard',
+    name: 'coffee table, oval with yard',
+    shape: 'table',
+    catalog: 'atlas-c80',
+    difficulty: 'first layout',
+    trains: 1,
+    description:
+      'A 24 × 48 in shadow-box coffee table with something to do: an oval on 9 3/4 in radius curves, a two-track yard inside one straight and a spur inside the other.',
+    steps: atlasOvalYard(4, 1, A.c975),
     table: COFFEE,
     margin: 2 * IN,
   },
