@@ -7,7 +7,7 @@ This is the chosen look for Railjoiner, and the only place its tokens are writte
 ## Principles
 
 - Track is drawn as a line diagram. Blocks differ by line style (heavy, thin, dashed), never by color alone. Turnouts are rings. Until wiring exists, all track is heavy.
-- One accent, used sparingly: the current selection, the active navigation item, and one marker on the primary action. Nothing else. The accent is for marks, never for text (see Contrast).
+- One accent, used sparingly: the current selection, the active navigation item, one marker on the primary action, and the locomotive on the run view. Nothing else. The accent is for marks, never for text (see Contrast).
 - One typeface, lowercase interface text, very large tabular numerals for part numbers and counts. No monospace. Lowercase is written in the strings, not applied with `text-transform`; proper names (Atlas, Kato) keep their capitals.
 - Square corners, hairline rules, flat color. No cards, shadows or gradients.
 - Layout: a narrow index column on the left (name, views, parts list, theme), a wide content column with an oversized view title, data columns on the right, a part strip along the bottom.
@@ -85,4 +85,4 @@ The design wins in each case.
 
 ## Not mocked up yet
 
-The benchwork drawing with cut list, the standalone parts list panel, the layout checks list, the foam template print view, the landing page, and the phone views (library, read-only plan, parts list).
+The benchwork drawing with cut list, the standalone parts list panel, the layout checks list, the foam template print view, the landing page, and the phone views (library, read-only plan, parts list). All of these are now built without a mockup, following the principles above; they have not had a design pass.

@@ -1,0 +1,22 @@
+{
+  "name": "@railjoiner/layouts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "generate": "UPDATE_LAYOUTS=1 vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@railjoiner/catalogs": "workspace:*",
+    "@railjoiner/engine": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0"
+  }
+}

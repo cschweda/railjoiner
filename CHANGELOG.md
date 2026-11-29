@@ -5,8 +5,28 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 ## [Unreleased]
 
 ### Added
+- **Phase 7: photo render, DCC, more packs, two more catalogs.** "Render a photo" path-traces the 3D view and saves a PNG. Up to four power packs with block switches and reversing switches; a DCC mode with a throttle and momentum per train; up to four trains, which stop if they meet. Atlas Code 55 and Peco Code 55 catalogs, both unverified.
+- **The remaining twelve premade layouts**, for all 22: dogbone, oval with reversing loop, double-track with crossovers, double-track elevated loop, twice around, figure 8 with crossing, figure 8 over and under, three more L plans and two U plans.
+- **Roads, hills drawn by hand, and something under raised track.** A sketch of marked points becomes a road or a hill; grade crossings are worked out; raised track stands on a foam incline or on piers, drawn in 3D and (for piers) counted in the parts list.
+- Kato 90 degree crossing, double crossover and two short straights; Atlas pier sets.
 
-- Design document (`docs/DESIGN.md`, draft 6): goals, stack, storage, the layout document, catalogs and buying, premade layouts, benchwork, terrain, run mode, accessibility, phases and decisions.
+- **Phase 1: the 2D track editor.** Lay sectional track piece by piece with a ghost preview, by mouse, touch or keyboard alone; drag with snapping; rotate, nudge and delete; pan and zoom; undo and redo.
+- **Phase 6: foam terrain and scenery.** Hills as stacked foam layers with a layer table, sheets to buy and full-size printable cutting templates; tunnels, cuts and bridges worked out from where the track runs; lakes, six generic structures and trees; all of it in 3D as bare foam or finished.
+- **Phase 5: 3D and the cab view.** Overhead, trackside and cab cameras on the run screen, with roadbed, rails and ties generated from the plan. The 3D code is fetched only when a 3D view is chosen.
+- **Phase 4: run mode in 2D.** A per-rail DC electrical model (feeders, gaps, blocks, shorts, power-routing turnouts), train physics at a fixed step, wiring controls on the plan, and a run view with a throttle, direction switch, readouts and turnout control.
+- **Phase 3, in part: benchwork and the first premade layouts.** Seven benchwork styles with tips; a frame laid out under a rectangle, L or U tabletop; a cut list packed into 8 ft boards with sheets and hardware; top and side views with a reach overlay and a fit check; and a layout library with 10 of the planned 22 premade layouts (16 files across Atlas and Kato) that open as your own copy.
+- Bumpers, as a piece type and in both catalogs. The Atlas #4 turnouts are now verified.
+- **Phase 2: flex track and elevations.** Flex runs fitted as three clothoids with zero curvature at both ends, laid to an open end or a free end and reshaped by dragging; heights on every connection point; even grades along the track; over-and-under crossings with a clearance check; per-layout limits; and a layout checks list.
+- Layout files are bounded: extreme numbers and oversized files are refused at the schema.
+- Engine package: exact geometry in millimeters, plain-data track pieces, joints derived from geometry, the layout document with strict validation and a migration runner, and undo as a stack of patches.
+- Catalogs for Atlas Code 80 and Kato Unitrack, each loaded on demand, with tests that an oval closes with zero gap and an oval with a passing siding closes within join slack.
+- Parts list: pieces used, packs to buy, rail joiners counted from the joints, owned inventory, a buy link per line, copy as text, CSV export and print.
+- Saving: autosave to the browser with kept versions, persistent-storage request, one writer per layout across tabs, and `.layout.json` export and import.
+- A prerendered landing page; the app itself is client-only under `/app/`.
+- CI: formatting, lint, type checks, unit tests, build, bundle budget, axe-core on every screen in both themes, and a keyboard-only walkthrough.
+- `netlify.toml` for static hosting.
+- Plausible analytics (cookieless, no personal data) on the production site only.
+- Design document (`docs/DESIGN.md`, draft 14): goals, stack, storage, the layout document, catalogs and buying, premade layouts, benchwork, terrain, run mode, accessibility, phases and decisions.
 - Benchwork guide (`docs/BENCHWORK.md`): eight benchwork styles with measurements.
 - UI direction (`docs/UI.md`): the "Line diagram" look, tokens, contrast, focus and the Nuxt UI mapping.
 - Kickoff prompt for Phase 1 (`docs/KICKOFF_PROMPT.md`).
@@ -16,4 +36,11 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 
 ### Changed
 
+- Draft 14 of the design: all 22 layouts and how they are made, roads and drawn hills, packs, switches and DCC, and the photo render as built.
+- A layout is stored as a plain copy, and a save the browser refuses is now shown. Before this, a save could fail without a word.
+- Nuxt's prefetch hints are off, so on-demand code and data are fetched only when asked for.
+- Draft 11 of the design: the electrical model and run mode as built.
+- Draft 9 of the design: how the frame and cut list are worked out, and how premade layouts are generated and checked.
+- Draft 8 of the design: how flex is fitted, heights and grades, limits, and bounds on untrusted layout files.
+- Draft 7 of the design: join slack is 1 mm, pieces sold only in an assortment get their own catalog entries, and a chosen part stays chosen while laying track.
 - Draft 6 of the design settles the questions left open in draft 5: millimeters stored internally, derived joints, plain-data pieces, heights on connection points, a migration policy, storage safety, a keyboard model for the editor, and seven phases with flex track as its own phase.

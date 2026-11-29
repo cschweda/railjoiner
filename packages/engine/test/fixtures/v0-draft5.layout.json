@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "scale": "N",
+  "units": "in",
+  "benchwork": {
+    "type": "open-grid",
+    "outline": [
+      [0, 0],
+      [80, 0],
+      [80, 36],
+      [0, 36]
+    ],
+    "railHeight": 40,
+    "crossMemberSpacing": 16,
+    "lumber": "1x4",
+    "legs": "2x2"
+  },
+  "track": {
+    "pieces": [
+      { "id": "p1", "part": "atlas-c80:2501", "x": 10, "y": 14, "rot": 0, "elev": 0 },
+      { "id": "p2", "part": "atlas-c80:2501", "x": 15, "y": 14, "rot": 0, "elev": 0.5 }
+    ],
+    "flex": [],
+    "joints": [{ "a": "p2.0", "b": "p1.1", "insulated": true }],
+    "turnoutState": { "t1": "straight" }
+  },
+  "scenery": { "trees": [{ "x": 15, "y": 17, "size": 1 }] },
+  "owned": { "atlas-c80:2536": 1 }
+}

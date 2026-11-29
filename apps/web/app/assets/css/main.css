@@ -1,0 +1,1078 @@
+@import 'tailwindcss';
+@import '@nuxt/ui';
+
+/*
+ * Tokens. This is the one place colors and type are set; see docs/UI.md.
+ * Dark is the default theme, light is a full peer.
+ */
+:root,
+.light {
+  --bg: #f3f2ee;
+  --fg: #111315;
+  --mu: #5a5e63;
+  --ru: #cfcdc6;
+  --ac: #d93a0e;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #111315;
+  --fg: #f5f5f2;
+  --mu: #9da1a6;
+  --ru: #2e3237;
+  --ac: #ff4a1c;
+  color-scheme: dark;
+}
+
+/* Nuxt UI supplies behavior; its look is mapped onto the tokens above. */
+:root,
+.light,
+.dark {
+  --ui-radius: 0rem;
+  --ui-bg: var(--bg);
+  --ui-bg-muted: var(--bg);
+  --ui-bg-elevated: var(--bg);
+  --ui-bg-accented: var(--ru);
+  --ui-bg-inverted: var(--fg);
+  --ui-text: var(--fg);
+  --ui-text-highlighted: var(--fg);
+  --ui-text-toned: var(--mu);
+  --ui-text-muted: var(--mu);
+  --ui-text-dimmed: var(--mu);
+  --ui-text-inverted: var(--bg);
+  --ui-border: var(--ru);
+  --ui-border-muted: var(--ru);
+  --ui-border-accented: var(--mu);
+  --ui-border-inverted: var(--fg);
+  --ui-primary: var(--fg);
+}
+
+html {
+  font-family: 'Inter Tight', Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+body {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -80px;
+  z-index: 10;
+  padding: 12px 16px;
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 600;
+}
+.skip:focus {
+  top: 8px;
+}
+
+/* ---------------------------------------------------------------- frame */
+
+.frame {
+  min-height: 100vh;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.index {
+  flex: 1 1 200px;
+  box-sizing: border-box;
+  padding: 28px 24px;
+  border-right: 1px solid var(--ru);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wordmark {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  align-self: flex-start;
+}
+
+.index nav {
+  margin-top: 40px;
+  display: flex;
+  flex-direction: column;
+}
+
+.index-foot {
+  margin-top: auto;
+  padding-top: 32px;
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  flex: 999 1 600px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--fg);
+}
+
+.head-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 24px;
+}
+
+.title {
+  margin: 0;
+  font-size: 96px;
+  line-height: 0.85;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+}
+
+@media (max-width: 1023px) {
+  .title {
+    font-size: 64px;
+  }
+  .big {
+    font-size: 56px !important;
+  }
+}
+
+/* ---------------------------------------------------------------- text and controls */
+
+.lb {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mu);
+}
+
+.big {
+  font-size: 72px;
+  line-height: 0.9;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.nm {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A navigation item or a toggle: a square marker, then a word. */
+.nv {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 17px;
+  text-decoration: none;
+  color: var(--mu);
+  cursor: pointer;
+  text-align: left;
+}
+.nv::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  flex: none;
+}
+.nv[aria-current='page'],
+.nv[aria-pressed='true'] {
+  color: var(--fg);
+  font-weight: 600;
+}
+.nv[aria-current='page']::before,
+.nv[aria-pressed='true']::before {
+  background: var(--ac);
+}
+
+/* A text action: underlined, with a full-size target. */
+.tx {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  color: var(--fg);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.tx:hover {
+  color: var(--mu);
+}
+.tx:disabled {
+  color: var(--mu);
+  text-decoration: none;
+  cursor: default;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field select,
+.field input {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--mu);
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  min-width: 0;
+}
+
+.primary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 0;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+}
+.primary::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  flex: none;
+  background: var(--ac);
+}
+
+.notice {
+  margin: 16px 0 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--fg);
+  border-bottom: 1px solid var(--fg);
+  font-size: 15px;
+}
+
+.status {
+  margin: 0;
+  min-height: 24px;
+  padding-top: 12px;
+  font-size: 13px;
+  color: var(--mu);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ru);
+}
+.section:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+.plain li {
+  padding: 4px 0;
+}
+
+/* ---------------------------------------------------------------- plan */
+
+.work {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 32px;
+}
+
+.stage {
+  flex: 999 1 520px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 0 20px;
+}
+
+.side {
+  flex: 1 1 250px;
+  padding: 20px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--ru);
+}
+
+.pc {
+  flex: 1 1 120px;
+  min-height: 64px;
+  padding: 12px 12px 12px 0;
+  border: 0;
+  border-top: 3px solid transparent;
+  background: none;
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+}
+.pc b {
+  display: block;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.pc[aria-pressed='true'] {
+  border-top-color: var(--ac);
+}
+.phone-note {
+  display: none;
+  margin: 24px 0;
+  font-size: 17px;
+}
+
+@media (max-width: 767px) {
+  .editor-only {
+    display: none !important;
+  }
+  .phone-note {
+    display: block;
+  }
+  .content {
+    padding: 20px 16px;
+  }
+  .index {
+    border-right: 0;
+    border-bottom: 1px solid var(--ru);
+    padding: 20px 16px;
+  }
+  .index nav,
+  .index-foot {
+    margin-top: 8px;
+    padding-top: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- layouts library */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 4px 16px;
+}
+.tl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 0 10px;
+  border: 0;
+  border-top: 3px solid transparent;
+  background: none;
+  color: var(--fg);
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.tl[aria-pressed='true'] {
+  border-top-color: var(--ac);
+  font-weight: 600;
+}
+.tl svg,
+.preview {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.dg-outline {
+  fill: none;
+  stroke: var(--mu);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.dg-track {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+.preview .dg-track {
+  stroke-width: 5px;
+}
+.group-head {
+  margin-top: 16px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ru);
+}
+
+/* ---------------------------------------------------------------- benchwork drawing */
+
+.bw {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.bw-outline {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.bw-board {
+  stroke: var(--mu);
+  fill: none;
+}
+.bw-leg {
+  fill: var(--fg);
+}
+.bw-bracket {
+  fill: var(--bg);
+  stroke: var(--fg);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.bw-track {
+  fill: none;
+  stroke: var(--mu);
+  stroke-width: 1.5px;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+.bw-shade {
+  fill: var(--fg);
+}
+.bw-dim {
+  fill: var(--mu);
+}
+.bw-dim-line {
+  stroke: var(--mu);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.bw-fill {
+  fill: var(--mu);
+  stroke: none;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--fg);
+  flex: none;
+}
+
+/* ---------------------------------------------------------------- tables */
+
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.tbl caption {
+  text-align: left;
+  padding-bottom: 6px;
+}
+.tbl th {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--mu);
+  text-align: left;
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--fg);
+  vertical-align: bottom;
+}
+.tbl td {
+  padding: 4px 12px 4px 0;
+  border-bottom: 1px solid var(--ru);
+  vertical-align: middle;
+  height: 48px;
+}
+.tbl tbody th {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fg);
+  border-bottom: 1px solid var(--ru);
+  vertical-align: middle;
+  height: 48px;
+}
+.tbl .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tbl th.num {
+  text-align: right;
+}
+.tbl .pn {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.num-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.num-field input,
+.tbl input[type='number'] {
+  width: 72px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--mu);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  text-align: right;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+
+/* ---------------------------------------------------------------- editor canvas */
+
+.ed {
+  position: relative;
+  flex: 1;
+  min-height: 380px;
+  touch-action: none;
+  overflow: hidden;
+}
+.ed-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ed-outline {
+  fill: none;
+  stroke: var(--mu);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.ed-piece,
+.ed-end {
+  outline: none;
+}
+.ed-line,
+.ed-ring,
+.ed-ring-gap,
+.ed-ghost-line,
+.ed-hit {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+.ed-line {
+  stroke: var(--fg);
+  stroke-width: 6px;
+  pointer-events: none;
+}
+.ed-hit {
+  stroke: transparent;
+  stroke-width: 24px;
+  pointer-events: stroke;
+  cursor: grab;
+}
+/* The focus ring: a 2px line, 2px clear of the track, in the text color. */
+.ed-ring,
+.ed-ring-gap {
+  display: none;
+  pointer-events: none;
+}
+.ed-ring {
+  stroke: var(--fg);
+  stroke-width: 14px;
+}
+.ed-ring-gap {
+  stroke: var(--bg);
+  stroke-width: 10px;
+}
+.ed-piece:focus-visible .ed-ring,
+.ed-piece:focus-visible .ed-ring-gap {
+  display: inline;
+}
+.ed-casing {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 14px;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: butt;
+  pointer-events: none;
+}
+.ed-piece.is-selected .ed-line {
+  stroke: var(--ac);
+}
+.ed-handle {
+  fill: var(--ac);
+}
+.ed-turnout {
+  fill: var(--bg);
+  stroke: var(--fg);
+  stroke-width: 2px;
+}
+.ed-piece.is-thin .ed-line {
+  stroke-width: 2.5px;
+}
+.ed-piece.is-dashed .ed-line {
+  stroke-width: 2.5px;
+  stroke-dasharray: 9 6;
+  stroke-linecap: butt;
+}
+.ed-feeder {
+  fill: var(--fg);
+}
+.ed-gap-break {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 5px;
+}
+.ed-gap-tick {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.5px;
+}
+.ed-stop {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 6px;
+  stroke-linecap: butt;
+}
+.ed-piece.is-selected .ed-piece.is-thin .ed-line {
+  stroke-width: 2.5px;
+}
+.ed-piece.is-dashed .ed-line {
+  stroke-width: 2.5px;
+  stroke-dasharray: 9 6;
+  stroke-linecap: butt;
+}
+.ed-feeder {
+  fill: var(--fg);
+}
+.ed-gap-break {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 5px;
+}
+.ed-gap-tick {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.5px;
+}
+.ed-stop {
+  stroke: var(--ac);
+}
+.ed-unknown {
+  fill: none;
+  stroke: var(--mu);
+  stroke-width: 2px;
+  stroke-dasharray: 3 3;
+}
+.ed-hit-box {
+  fill: transparent;
+  cursor: pointer;
+}
+.ed-end-tick {
+  stroke: var(--mu);
+  stroke-width: 2px;
+}
+.ed-end-mark {
+  fill: none;
+}
+.ed-end.is-selected .ed-end-mark {
+  fill: var(--ac);
+}
+.ed-end-ring {
+  fill: none;
+  stroke: none;
+  stroke-width: 2px;
+}
+.ed-end:focus-visible .ed-end-ring {
+  stroke: var(--fg);
+}
+.ed-ghost-line {
+  stroke: var(--mu);
+  stroke-width: 6px;
+  stroke-dasharray: 1 11;
+  pointer-events: none;
+}
+.ed-ghost-bad {
+  stroke-width: 2px;
+  stroke-dasharray: 2 8;
+}
+.ed-ghost-hit {
+  cursor: copy;
+}
+
+/* ---------------------------------------------------------------- scenery */
+
+.sc-track {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+.sc-hill polygon {
+  fill: none;
+  stroke: var(--mu);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.sc-hill.is-selected polygon,
+.sc-water.is-selected,
+.sc-structure.is-selected {
+  stroke: var(--fg);
+  stroke-width: 2.5px;
+}
+.sc-water {
+  fill: var(--mu);
+  fill-opacity: 0.22;
+  stroke: var(--mu);
+  stroke-width: 1.5px;
+  stroke-dasharray: 2 4;
+  vector-effect: non-scaling-stroke;
+}
+.sc-structure {
+  fill: var(--bg);
+  stroke: var(--mu);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.sc-road {
+  fill: none;
+  stroke: var(--mu);
+  stroke-opacity: 0.38;
+  stroke-linejoin: round;
+}
+.sc-road.is-selected {
+  stroke: var(--fg);
+  stroke-opacity: 0.45;
+}
+.sc-crossing {
+  fill: var(--bg);
+  stroke: var(--fg);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.sc-sketch {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.5px;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+.sc-sketch-point {
+  fill: var(--fg);
+}
+.sc-tree {
+  fill: var(--mu);
+  fill-opacity: 0.5;
+}
+.sc-portal {
+  fill: var(--fg);
+}
+.sc-mark {
+  fill: none;
+  stroke: var(--ac);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.sc-layer {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.5px;
+}
+.counts {
+  margin: 20px 0 0;
+}
+.counts dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.counts .pc {
+  cursor: default;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+/* Cutting templates: on screen a preview; on paper one true-size page each. */
+.sheets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 24px;
+}
+.sheet {
+  background: #fff;
+  color: #000;
+  line-height: 0;
+}
+.sheet svg {
+  display: block;
+  max-width: 100%;
+}
+.tp-edge {
+  fill: #fff;
+  stroke: #999;
+  stroke-width: 0.2;
+  stroke-dasharray: 1 1.5;
+}
+.tp-cut {
+  fill: none;
+  stroke: #000;
+  stroke-width: 0.5;
+}
+.tp-above {
+  fill: none;
+  stroke: #555;
+  stroke-width: 0.3;
+  stroke-dasharray: 2 1.5;
+}
+.tp-mark path,
+.tp-bar {
+  fill: none;
+  stroke: #000;
+  stroke-width: 0.25;
+}
+.tp-text {
+  font-size: 3.6px;
+  fill: #000;
+}
+.tp-small {
+  font-size: 2.8px;
+  fill: #000;
+}
+
+/* ---------------------------------------------------------------- run */
+
+.rn {
+  position: relative;
+  flex: 1;
+  min-height: 360px;
+}
+.rn svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.rn.is-3d {
+  flex: none;
+  height: min(64vh, 640px);
+  min-height: 360px;
+  touch-action: none;
+}
+.rn-track {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 4px;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+.rn-track.is-dead {
+  stroke: var(--mu);
+  stroke-width: 2px;
+  stroke-dasharray: 3 5;
+  stroke-linecap: butt;
+}
+.rn-turnout {
+  fill: var(--bg);
+  stroke: var(--fg);
+  stroke-width: 2px;
+  cursor: pointer;
+}
+.rn-route {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 3px;
+}
+.rn-loco {
+  fill: var(--ac);
+}
+.rn-car {
+  fill: var(--bg);
+  stroke: var(--fg);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.rn-front {
+  fill: var(--bg);
+}
+.throttle {
+  width: 100%;
+  height: 44px;
+  accent-color: var(--fg);
+}
+
+/* ---------------------------------------------------------------- landing */
+
+.landing {
+  min-height: 100vh;
+  box-sizing: border-box;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 40px 32px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.landing-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--fg);
+  font-size: 17px;
+}
+.landing h1 {
+  margin: 0;
+  font-size: clamp(64px, 16vw, 176px);
+  line-height: 0.85;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+}
+.landing .tag {
+  margin: 0;
+  font-size: clamp(24px, 4vw, 38px);
+  line-height: 1.22;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.landing p {
+  max-width: 62ch;
+  font-size: 17px;
+  margin: 0;
+}
+.landing h2 {
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--mu);
+}
+.landing .primary {
+  max-width: 360px;
+}
+
+/* ---------------------------------------------------------------- print */
+
+@media print {
+  :root,
+  .dark,
+  .light {
+    --bg: #fff;
+    --fg: #000;
+    --mu: #444;
+    --ru: #bbb;
+    --ac: #000;
+  }
+  .index,
+  .no-print,
+  .status,
+  .skip {
+    display: none !important;
+  }
+  .content {
+    padding: 0;
+  }
+  .title {
+    font-size: 40px;
+  }
+  .sheets {
+    display: block;
+    margin: 0;
+  }
+  .sheet {
+    break-after: page;
+    break-inside: avoid;
+  }
+  .sheet svg {
+    max-width: none;
+  }
+}
+
+@page {
+  margin: 12mm;
+}

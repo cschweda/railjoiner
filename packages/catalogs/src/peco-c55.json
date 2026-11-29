@@ -1,0 +1,193 @@
+{
+  "id": "peco-c55",
+  "name": "Peco Code 55",
+  "maker": "Peco",
+  "line": "Streamline Code 55",
+  "catalogVersion": 1,
+  "joiner": {
+    "part": "peco-c55:SL-310",
+    "perJoint": 2
+  },
+  "parts": [
+    {
+      "id": "peco-c55:SL-300F",
+      "maker": "Peco",
+      "line": "Streamline Code 55",
+      "partNumber": "SL-300F",
+      "name": "flex track, 914 mm",
+      "nominal": "yard length",
+      "kind": "flex",
+      "geometry": {
+        "type": "flex",
+        "length": 914
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Peco range and need checking against the current catalog."
+    },
+    {
+      "id": "peco-c55:SL-U395F",
+      "maker": "Peco",
+      "line": "Streamline Code 55",
+      "partNumber": "SL-U395F",
+      "name": "medium radius turnout, right, Unifrog",
+      "nominal": "medium, right",
+      "kind": "track",
+      "geometry": {
+        "type": "turnout",
+        "hand": "right",
+        "length": 137,
+        "divergeRadius": 457,
+        "divergeAngle": 10,
+        "divergeLead": 20,
+        "divergeTail": 38.22348340686368
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Retailers list this Unifrog turnout as 137 mm long with a 10 degree frog and a 457 mm radius. Where the curve starts and ends inside it is a stand-in. Wired as supplied it does not route power."
+    },
+    {
+      "id": "peco-c55:SL-U396F",
+      "maker": "Peco",
+      "line": "Streamline Code 55",
+      "partNumber": "SL-U396F",
+      "name": "medium radius turnout, left, Unifrog",
+      "nominal": "medium, left",
+      "kind": "track",
+      "geometry": {
+        "type": "turnout",
+        "hand": "left",
+        "length": 137,
+        "divergeRadius": 457,
+        "divergeAngle": 10,
+        "divergeLead": 20,
+        "divergeTail": 38.22348340686368
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Retailers list this Unifrog turnout as 137 mm long with a 10 degree frog and a 457 mm radius. Where the curve starts and ends inside it is a stand-in. Wired as supplied it does not route power."
+    },
+    {
+      "id": "peco-c55:SL-E391F",
+      "maker": "Peco",
+      "line": "Streamline Code 55",
+      "partNumber": "SL-E391F",
+      "name": "small radius turnout, right, Electrofrog",
+      "nominal": "small, right",
+      "kind": "track",
+      "geometry": {
+        "type": "turnout",
+        "hand": "right",
+        "length": 124,
+        "divergeRadius": 305,
+        "divergeAngle": 10,
+        "divergeLead": 20,
+        "divergeTail": 51.82463852003567
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Peco range and need checking against the current catalog. Entered as power-routing, as Electrofrog turnouts are.",
+      "powerRouting": "routing"
+    },
+    {
+      "id": "peco-c55:SL-E392F",
+      "maker": "Peco",
+      "line": "Streamline Code 55",
+      "partNumber": "SL-E392F",
+      "name": "small radius turnout, left, Electrofrog",
+      "nominal": "small, left",
+      "kind": "track",
+      "geometry": {
+        "type": "turnout",
+        "hand": "left",
+        "length": 124,
+        "divergeRadius": 305,
+        "divergeAngle": 10,
+        "divergeLead": 20,
+        "divergeTail": 51.82463852003567
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Peco range and need checking against the current catalog. Entered as power-routing, as Electrofrog turnouts are.",
+      "powerRouting": "routing"
+    },
+    {
+      "id": "peco-c55:SL-E388F",
+      "maker": "Peco",
+      "line": "Streamline Code 55",
+      "partNumber": "SL-E388F",
+      "name": "large radius turnout, right, Electrofrog",
+      "nominal": "large, right",
+      "kind": "track",
+      "geometry": {
+        "type": "turnout",
+        "hand": "right",
+        "length": 162,
+        "divergeRadius": 914,
+        "divergeAngle": 10,
+        "divergeTail": 3.336250757953712
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Peco range and need checking against the current catalog. Entered as power-routing, as Electrofrog turnouts are.",
+      "powerRouting": "routing"
+    },
+    {
+      "id": "peco-c55:SL-E389F",
+      "maker": "Peco",
+      "line": "Streamline Code 55",
+      "partNumber": "SL-E389F",
+      "name": "large radius turnout, left, Electrofrog",
+      "nominal": "large, left",
+      "kind": "track",
+      "geometry": {
+        "type": "turnout",
+        "hand": "left",
+        "length": 162,
+        "divergeRadius": 914,
+        "divergeAngle": 10,
+        "divergeTail": 3.336250757953712
+      },
+      "soldAs": {
+        "packOf": 1
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Peco range and need checking against the current catalog. Entered as power-routing, as Electrofrog turnouts are.",
+      "powerRouting": "routing"
+    },
+    {
+      "id": "peco-c55:SL-310",
+      "maker": "Peco",
+      "line": "Streamline Code 55",
+      "partNumber": "SL-310",
+      "name": "rail joiners",
+      "nominal": "joiners",
+      "kind": "accessory",
+      "soldAs": {
+        "packOf": 24
+      },
+      "upc": null,
+      "verified": false,
+      "notes": "Part number, dimensions and pack size are from memory of the Peco range and need checking against the current catalog."
+    }
+  ]
+}

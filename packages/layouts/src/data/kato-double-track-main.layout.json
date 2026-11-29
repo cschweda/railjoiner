@@ -1,0 +1,321 @@
+{
+  "version": 1,
+  "id": "premade-kato-double-track-main",
+  "name": "double-track main",
+  "scale": "N",
+  "catalogs": {
+    "kato-unitrack": 2
+  },
+  "benchwork": {
+    "type": "open-grid",
+    "outline": [
+      [
+        0,
+        0
+      ],
+      [
+        1270,
+        0
+      ],
+      [
+        1270,
+        762
+      ],
+      [
+        0,
+        762
+      ]
+    ],
+    "railHeight": 1016,
+    "crossMemberSpacing": 406.4,
+    "lumber": "1x4",
+    "legs": "2x2"
+  },
+  "track": {
+    "pieces": {
+      "p1": {
+        "part": "kato-unitrack:20-000",
+        "x": 883,
+        "y": 696,
+        "rot": 180,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p2": {
+        "part": "kato-unitrack:20-000",
+        "x": 635,
+        "y": 696,
+        "rot": 180,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p3": {
+        "part": "kato-unitrack:20-120",
+        "x": 387,
+        "y": 696,
+        "rot": 180,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p4": {
+        "part": "kato-unitrack:20-120",
+        "x": 164.26136392623755,
+        "y": 603.7386360737624,
+        "rot": -135,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p5": {
+        "part": "kato-unitrack:20-120",
+        "x": 72,
+        "y": 381,
+        "rot": -90,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p6": {
+        "part": "kato-unitrack:20-120",
+        "x": 164.26136392623755,
+        "y": 158.26136392623755,
+        "rot": -45,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p7": {
+        "part": "kato-unitrack:20-000",
+        "x": 387,
+        "y": 66,
+        "rot": 0,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p8": {
+        "part": "kato-unitrack:20-000",
+        "x": 635,
+        "y": 66,
+        "rot": 0,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p9": {
+        "part": "kato-unitrack:20-120",
+        "x": 883,
+        "y": 66,
+        "rot": 0,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p10": {
+        "part": "kato-unitrack:20-120",
+        "x": 1105.7386360737623,
+        "y": 158.26136392623755,
+        "rot": 45,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p11": {
+        "part": "kato-unitrack:20-120",
+        "x": 1198,
+        "y": 381,
+        "rot": 90,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p12": {
+        "part": "kato-unitrack:20-120",
+        "x": 1105.7386360737626,
+        "y": 603.7386360737624,
+        "rot": 135,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p13": {
+        "part": "kato-unitrack:20-000",
+        "x": 883,
+        "y": 663,
+        "rot": 180,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p14": {
+        "part": "kato-unitrack:20-000",
+        "x": 635,
+        "y": 663,
+        "rot": 180,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p15": {
+        "part": "kato-unitrack:20-110",
+        "x": 387,
+        "y": 663,
+        "rot": 180,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p16": {
+        "part": "kato-unitrack:20-110",
+        "x": 187.59588770539358,
+        "y": 580.4041122946064,
+        "rot": -135,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p17": {
+        "part": "kato-unitrack:20-110",
+        "x": 105,
+        "y": 381,
+        "rot": -90,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p18": {
+        "part": "kato-unitrack:20-110",
+        "x": 187.59588770539358,
+        "y": 181.59588770539358,
+        "rot": -45,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p19": {
+        "part": "kato-unitrack:20-000",
+        "x": 387,
+        "y": 99,
+        "rot": 0,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p20": {
+        "part": "kato-unitrack:20-000",
+        "x": 635,
+        "y": 99,
+        "rot": 0,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p21": {
+        "part": "kato-unitrack:20-110",
+        "x": 883,
+        "y": 99,
+        "rot": 0,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p22": {
+        "part": "kato-unitrack:20-110",
+        "x": 1082.4041122946064,
+        "y": 181.59588770539358,
+        "rot": 45,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p23": {
+        "part": "kato-unitrack:20-110",
+        "x": 1165,
+        "y": 380.99999999999994,
+        "rot": 90,
+        "z": [
+          0,
+          0
+        ]
+      },
+      "p24": {
+        "part": "kato-unitrack:20-110",
+        "x": 1082.4041122946064,
+        "y": 580.4041122946063,
+        "rot": 135,
+        "z": [
+          0,
+          0
+        ]
+      }
+    },
+    "flex": {},
+    "gaps": {}
+  },
+  "rules": {
+    "minRadius": 247.64999999999998,
+    "maxGrade": 4,
+    "clearance": 50.8
+  },
+  "wiring": {
+    "packs": {
+      "packA": {
+        "part": "generic:dc-12v"
+      },
+      "packB": {
+        "part": "generic:dc-12v"
+      }
+    },
+    "feeders": {
+      "fd1": {
+        "at": "p1",
+        "source": "packA",
+        "via": null,
+        "flip": false
+      },
+      "fd2": {
+        "at": "p13",
+        "source": "packB",
+        "via": null,
+        "flip": false
+      }
+    },
+    "blocks": {},
+    "switches": {}
+  },
+  "roster": {
+    "r1": {
+      "loco": "generic:four-axle-diesel",
+      "cars": 4
+    },
+    "r2": {
+      "loco": "generic:four-axle-diesel",
+      "cars": 3
+    }
+  }
+}
