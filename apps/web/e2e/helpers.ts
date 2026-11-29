@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 /** Opens the planner and waits until the catalog and the saved layout are loaded. */
 export async function openPlanner(page: Page): Promise<void> {
@@ -81,4 +81,20 @@ export async function buildAtlasOvalWithSiding(page: Page): Promise<void> {
   await add(page, fit06)
   await add(page, fit125)
   await add(page, fit25)
+}
+
+/**
+ * Skips a test of the 3D view where the browser has no WebGL 2, as headless Firefox on a
+ * machine with no graphics card has not. The app itself falls back to the 2D views there and
+ * says so; that fallback is what a person would see, and it is not what these tests are about.
+ */
+export async function needs3d(page: Page): Promise<void> {
+  const has = await page.evaluate(() => {
+    try {
+      return Boolean(document.createElement('canvas').getContext('webgl2'))
+    } catch {
+      return false
+    }
+  })
+  test.skip(!has, 'this browser has no WebGL 2 here, so the app shows its 2D fallback')
 }

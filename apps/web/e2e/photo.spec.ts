@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { needs3d } from './helpers'
 
 /** Phase 7: "render a photo" path-traces the 3D view and hands back a PNG. */
 test('render a photo of a layout with scenery', async ({ page }) => {
@@ -16,6 +17,7 @@ test('render a photo of a layout with scenery', async ({ page }) => {
   await page.getByRole('link', { name: 'scenery', exact: true }).click()
   await page.getByRole('button', { name: 'add a hill' }).click()
   await page.getByRole('button', { name: 'add trees' }).click()
+  await needs3d(page)
   await page.getByRole('button', { name: '3D', exact: true }).click()
   await expect(page.locator('.rn canvas')).toBeVisible()
 
@@ -73,6 +75,7 @@ test('render a photo from the run screen, with the train in it', async ({ page, 
   await expect(page.locator('.rn-loco')).toBeVisible()
   // The plan view has no photo; the 3D views do.
   await expect(page.getByRole('button', { name: 'render a photo' })).toHaveCount(0)
+  await needs3d(page)
   await page.getByRole('button', { name: 'trackside' }).click()
   await expect(page.locator('.rn canvas')).toBeVisible()
   await expect(page.getByRole('button', { name: 'render a photo' })).toBeVisible()
