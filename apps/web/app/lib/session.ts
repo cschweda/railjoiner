@@ -181,9 +181,26 @@ let channel: BroadcastChannel | null = null
 let releaseLock: (() => void) | null = null
 let lockedId: string | null = null
 
+/**
+ * Saves the layout, and says so if it cannot. A save that fails must never fail silently:
+ * the user would go on working on a layout that is not being kept.
+ */
 async function saveNow(): Promise<void> {
+  try {
+    await writeLayout()
+  } catch (error) {
+    session.problem.value =
+      'This layout could not be saved in this browser, so recent changes are not being kept. ' +
+      'Export a copy now to keep your work. ' +
+      (error instanceof Error ? error.message : '')
+  }
+}
+
+async function writeLayout(): Promise<void> {
   if (session.readOnly.value) return
-  const doc = store.doc
+  // A layout is plain data. Storing a plain copy means nothing a screen left inside it (a
+  // reactive array, say) can make the browser's database refuse the whole layout.
+  const doc = JSON.parse(JSON.stringify(store.doc)) as LayoutDocument
   // Belt and braces: never overwrite the stored copy with something that would not reopen.
   if (!validateLayout(doc).ok) {
     session.problem.value =

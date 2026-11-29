@@ -263,3 +263,149 @@ describe('cutting templates', () => {
     expect(templateTiles(square(0, 0, 40), { width: 180, height: 250 })).toHaveLength(1)
   })
 })
+
+// ------------------------------------------------------------------ roads, drawn hills, raised track
+
+import {
+  gradeCrossings,
+  hillFromOutline,
+  moveHill,
+  onRoad,
+  raisedTrack,
+  roadLength,
+  setRoad,
+  setSupport,
+} from '../src'
+
+describe('a hill drawn by hand', () => {
+  const outline: Point[] = [
+    [0, 0],
+    [400, 0],
+    [400, 200],
+    [0, 200],
+  ]
+
+  it('stacks the outline, each layer inside the one below', () => {
+    const hill = hillFromOutline(outline, 4)
+    expect(hill.layers).toHaveLength(4)
+    expect(hill.made).toBeUndefined()
+    expect(hill.layers[0]).toEqual(outline)
+    for (let k = 1; k < 4; k++) {
+      expect(hill.layers[k]).toHaveLength(4)
+      for (const [x, y] of hill.layers[k]!) {
+        expect(pointInOutline(x, y, hill.layers[k - 1]!)).toBe(true)
+      }
+      expect(areaOf(hill.layers[k]!)).toBeLessThan(areaOf(hill.layers[k - 1]!))
+    }
+  })
+
+  it('draws in toward the middle of the area, not the average of the corners', () => {
+    // Many points along one side would drag a plain average toward that side.
+    const lopsided: Point[] = [
+      [0, 0],
+      ...Array.from({ length: 20 }, (_, i): Point => [20 * (i + 1), 0]),
+      [400, 200],
+      [0, 200],
+    ]
+    const top = hillFromOutline(lopsided, 2, 0.5).layers[1]!
+    const ys = top.map((p) => p[1])
+    expect((Math.min(...ys) + Math.max(...ys)) / 2).toBeCloseTo(100, 6)
+  })
+
+  it('is a valid hill in a layout, keeps to the layer limit, and can be moved', () => {
+    const doc = applyPatches(line(), setHill(line(), 'h1', hillFromOutline(outline, 99))).doc
+    expect(doc.terrain!.hills.h1!.layers).toHaveLength(16)
+    expect(validateLayout(doc).ok).toBe(true)
+    const moved = moveHill(hillFromOutline(outline, 2), 10, -5)
+    expect(moved.layers[0]![0]).toEqual([10, -5])
+    expect(moveHill(makeHill(recipe), 10, -5).made).toMatchObject({ x: 610, y: -5 })
+  })
+})
+
+describe('roads', () => {
+  const across = {
+    points: [
+      [300, -200],
+      [300, 200],
+    ] as Point[],
+    width: 40,
+  }
+
+  it('cross the track on the level once, however the road is drawn', () => {
+    const graph = buildGraph(line().track, index)
+    const found = gradeCrossings(graph, { rd1: across })
+    expect(found).toHaveLength(1)
+    expect(found[0]!.x).toBeCloseTo(300, 3)
+    expect(found[0]!.y).toBeCloseTo(0, 3)
+    expect(
+      gradeCrossings(graph, {
+        rd1: {
+          ...across,
+          points: [
+            [300, 50],
+            [300, 200],
+          ],
+        },
+      }),
+    ).toEqual([])
+    expect(gradeCrossings(graph, {})).toEqual([])
+  })
+
+  it('pass under track that is raised', () => {
+    const doc = line()
+    for (const piece of Object.values(doc.track.pieces)) piece.z = [50, 50]
+    expect(gradeCrossings(buildGraph(doc.track, index), { rd1: across })).toEqual([])
+  })
+
+  it('know their length and what is on them', () => {
+    expect(roadLength(across)).toBe(400)
+    expect(onRoad({ rd1: across }, 310, 0)).toBe(true)
+    expect(onRoad({ rd1: across }, 330, 0)).toBe(false)
+    expect(onRoad({ rd1: across }, 330, 0, 15)).toBe(true)
+    expect(onRoad({ rd1: across }, 300, 260)).toBe(false)
+  })
+
+  it('are saved with the layout, within limits', () => {
+    let doc = line()
+    doc = applyPatches(doc, setRoad(doc, 'rd1', across)).doc
+    expect(doc.scenery!.roads!.rd1).toEqual(across)
+    expect(validateLayout(doc).ok).toBe(true)
+    for (let i = 2; i <= SCENERY_LIMITS.roads + 5; i++) {
+      doc = applyPatches(doc, setRoad(doc, `rd${i}`, across)).doc
+    }
+    expect(Object.keys(doc.scenery!.roads!)).toHaveLength(SCENERY_LIMITS.roads)
+    expect(validateLayout(doc).ok).toBe(true)
+    // A road needs two points, and a layout saved before roads existed still opens.
+    const bad = {
+      ...doc,
+      scenery: { ...doc.scenery!, roads: { rd1: { points: [[0, 0]], width: 40 } } },
+    }
+    expect(validateLayout(bad).ok).toBe(false)
+    expect(validateLayout({ ...doc, scenery: EMPTY_SCENERY }).ok).toBe(true)
+    doc = applyPatches(doc, setRoad(doc, 'rd1', undefined)).doc
+    expect(doc.scenery!.roads!.rd1).toBeUndefined()
+  })
+})
+
+describe('raised track', () => {
+  it('measures what is off the table', () => {
+    const doc = line()
+    expect(raisedTrack(buildGraph(doc.track, index))).toEqual({ length: 0, top: 0 })
+    doc.track.pieces.p1!.z = [0, 20]
+    doc.track.pieces.p2!.z = [20, 20]
+    doc.track.pieces.p3!.z = [20, 0]
+    const up = raisedTrack(buildGraph(doc.track, index))
+    expect(up.top).toBe(20)
+    // The two ramps count from where they clear the table; the level piece counts whole.
+    expect(up.length).toBeGreaterThan(127 * 2.5)
+    expect(up.length).toBeLessThan(127 * 3)
+  })
+
+  it('records what it stands on', () => {
+    const doc = line()
+    expect(setSupport(doc, 'foam')).toEqual([])
+    const next = applyPatches(doc, setSupport(doc, 'piers')).doc
+    expect(next.track.support).toBe('piers')
+    expect(parseLayout(next).ok).toBe(true)
+  })
+})

@@ -816,6 +816,32 @@ a {
   stroke-width: 1.5px;
   vector-effect: non-scaling-stroke;
 }
+.sc-road {
+  fill: none;
+  stroke: var(--mu);
+  stroke-opacity: 0.38;
+  stroke-linejoin: round;
+}
+.sc-road.is-selected {
+  stroke: var(--fg);
+  stroke-opacity: 0.45;
+}
+.sc-crossing {
+  fill: var(--bg);
+  stroke: var(--fg);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.sc-sketch {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.5px;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+.sc-sketch-point {
+  fill: var(--fg);
+}
 .sc-tree {
   fill: var(--mu);
   fill-opacity: 0.5;

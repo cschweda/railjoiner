@@ -39,9 +39,17 @@ export interface Terrain {
   water: Record<string, { outline: Point[] }>
 }
 
+/** A road: a line of points down its middle, and how wide it is. It lies flat on the table. */
+export interface Road {
+  points: Point[]
+  width: number
+}
+
 export interface Scenery {
   structures: Record<string, { part: string; x: number; y: number; rot: number }>
   trees: Record<string, { x: number; y: number; size: number }>
+  /** Absent in layouts saved before roads existed. */
+  roads?: Record<string, Road>
 }
 
 export const EMPTY_TERRAIN: Terrain = {
@@ -64,6 +72,8 @@ export const SCENERY_LIMITS = {
   structures: 300,
   trees: 2000,
   outlinePoints: 80,
+  roads: 40,
+  roadPoints: 40,
 } as const
 
 /** Points round each generated outline. Every layer has the same count so layers can be lofted. */
@@ -123,6 +133,51 @@ export function makeHill(recipe: HillRecipe): Hill {
     )
   }
   return { layers, made: { ...recipe, layers: count, taper } }
+}
+
+/**
+ * A hill from an outline drawn by hand. The outline is the bottom layer; each layer above is
+ * the same outline drawn in toward its middle. That keeps every layer on top of the one
+ * below for any outline whose middle can see all of its edge, which is most shapes a hill
+ * would have; a deeply notched outline can leave a layer overhanging.
+ */
+export function hillFromOutline(outline: readonly Point[], layers: number, taper = 0.22): Hill {
+  const count = Math.max(1, Math.min(MAX_LAYERS, Math.round(layers)))
+  const step = Math.max(0.02, Math.min(0.9, taper))
+  const base = outline.slice(0, SCENERY_LIMITS.outlinePoints)
+  // The middle is the centroid of the area, not the average of the corners, so a side with
+  // many points does not pull it over.
+  let area = 0
+  let cx = 0
+  let cy = 0
+  base.forEach(([x1, y1], i) => {
+    const [x2, y2] = base[(i + 1) % base.length]!
+    const cross = x1 * y2 - x2 * y1
+    area += cross
+    cx += (x1 + x2) * cross
+    cy += (y1 + y2) * cross
+  })
+  if (Math.abs(area) < 1e-6) {
+    cx = base.reduce((sum, p) => sum + p[0], 0) / base.length
+    cy = base.reduce((sum, p) => sum + p[1], 0) / base.length
+  } else {
+    cx /= 3 * area
+    cy /= 3 * area
+  }
+  const made: Point[][] = []
+  for (let k = 0; k < count; k++) {
+    const scale = Math.max(0.12, 1 - k * step)
+    made.push(base.map(([x, y]): Point => [cx + (x - cx) * scale, cy + (y - cy) * scale]))
+  }
+  return { layers: made }
+}
+
+/** The same hill somewhere else. A generated hill keeps its recipe. */
+export function moveHill(hill: Hill, dx: number, dy: number): Hill {
+  return {
+    layers: hill.layers.map((layer) => layer.map(([x, y]): Point => [x + dx, y + dy])),
+    ...(hill.made ? { made: { ...hill.made, x: hill.made.x + dx, y: hill.made.y + dy } } : {}),
+  }
 }
 
 const hillBounds = new WeakMap<Hill, ReturnType<typeof boundsOf>>()
@@ -538,4 +593,97 @@ export function templateTiles(
     }
   }
   return tiles
+}
+
+// ------------------------------------------------------------------ roads and raised track
+
+function distanceToSegment(x: number, y: number, [x1, y1]: Point, [x2, y2]: Point): number {
+  const vx = x2 - x1
+  const vy = y2 - y1
+  const len = vx * vx + vy * vy
+  const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((x - x1) * vx + (y - y1) * vy) / len))
+  return Math.hypot(x - x1 - t * vx, y - y1 - t * vy)
+}
+
+/** Whether a point is on a road, or within `margin` of its edge. */
+export function onRoad(
+  roads: Readonly<Record<string, Road>>,
+  x: number,
+  y: number,
+  margin = 0,
+): boolean {
+  for (const road of Object.values(roads)) {
+    for (let i = 0; i + 1 < road.points.length; i++) {
+      if (distanceToSegment(x, y, road.points[i]!, road.points[i + 1]!) < road.width / 2 + margin)
+        return true
+    }
+  }
+  return false
+}
+
+/** The length of a road along its middle. */
+export const roadLength = (road: Road): number =>
+  road.points.reduce(
+    (sum, p, i) =>
+      i === 0 ? 0 : sum + Math.hypot(p[0] - road.points[i - 1]![0], p[1] - road.points[i - 1]![1]),
+    0,
+  )
+
+/** Track lower than this is on the table and a road can cross it on the level. */
+const AT_GRADE = 5
+
+/**
+ * Where roads cross the track on the level: grade crossings. Like tunnels and bridges they
+ * are worked out, never stored. Each place is given once, however many rails cross there.
+ */
+export function gradeCrossings(
+  graph: TrackGraph,
+  roads: Readonly<Record<string, Road>>,
+): { x: number; y: number; road: string }[] {
+  const found: { x: number; y: number; road: string }[] = []
+  const list = Object.entries(roads)
+  if (list.length === 0) return found
+  const runs = sampleTrack(graph)
+  for (const [id, road] of list) {
+    for (let i = 0; i + 1 < road.points.length; i++) {
+      const [ax, ay] = road.points[i]!
+      const [bx, by] = road.points[i + 1]!
+      for (const run of runs) {
+        for (let k = 0; k + 1 < run.length; k++) {
+          const p = run[k]!
+          const q = run[k + 1]!
+          if (Math.abs(p.z) > AT_GRADE) continue
+          const d = (bx - ax) * (q.y - p.y) - (by - ay) * (q.x - p.x)
+          if (Math.abs(d) < 1e-9) continue
+          const t = ((p.x - ax) * (q.y - p.y) - (p.y - ay) * (q.x - p.x)) / d
+          const u = ((p.x - ax) * (by - ay) - (p.y - ay) * (bx - ax)) / d
+          if (t < 0 || t > 1 || u < 0 || u >= 1) continue
+          const x = ax + (bx - ax) * t
+          const y = ay + (by - ay) * t
+          if (!found.some((f) => f.road === id && Math.hypot(f.x - x, f.y - y) < 20)) {
+            found.push({ x, y, road: id })
+          }
+        }
+      }
+    }
+  }
+  return found
+}
+
+/**
+ * How much of the track is raised off the table, and how high it gets: the length of foam
+ * incline or the run of piers a layout needs.
+ */
+export function raisedTrack(graph: TrackGraph): { length: number; top: number } {
+  let length = 0
+  let top = 0
+  for (const run of sampleTrack(graph)) {
+    for (let k = 0; k + 1 < run.length; k++) {
+      const p = run[k]!
+      const q = run[k + 1]!
+      top = Math.max(top, p.z, q.z)
+      if ((p.z + q.z) / 2 > 2) length += Math.hypot(q.x - p.x, q.y - p.y)
+    }
+  }
+  return { length, top }
 }

@@ -33,6 +33,7 @@ export function showLayout(
       ground: groundHeight(terrain, t.x, t.y),
     })),
     portals: tunnelMouths(graph, terrain, rulesOf(doc).clearance),
+    roads: Object.values(scenery.roads ?? {}),
   })
 }
 

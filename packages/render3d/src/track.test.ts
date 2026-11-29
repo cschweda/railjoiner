@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PartIndex, buildGraph, type Catalog, type Placement } from '@railjoiner/engine'
+import { PartIndex, buildGraph, newLayout, type Catalog, type Placement } from '@railjoiner/engine'
 import { MAX_POINTS, TRACK, buildTrack } from './track'
 
 const catalog: Catalog = {
@@ -98,7 +98,39 @@ describe('track meshes', () => {
       roadbed: { positions: [], indices: [] },
       rails: { positions: [], indices: [] },
       ties: [],
+      support: { positions: [], indices: [] },
       complete: true,
     })
+  })
+})
+
+describe('what holds raised track up', () => {
+  const raised = () => {
+    const doc = newLayout('r', 'r')
+    doc.track.pieces.p1 = { part: 'test:S', x: 0, y: 0, rot: 0, z: [0, 0] }
+    doc.track.pieces.p2 = { part: 'test:S', x: -100, y: 0, rot: 0, z: [20, 0] }
+    doc.track.pieces.p3 = { part: 'test:S', x: -200, y: 0, rot: 0, z: [40, 20] }
+    return buildGraph(doc.track, index)
+  }
+
+  it('is nothing for track on the table', () => {
+    const doc = newLayout('f', 'f')
+    doc.track.pieces.p1 = { part: 'test:S', x: 0, y: 0, rot: 0, z: [0, 0] }
+    expect(buildTrack(buildGraph(doc.track, index)).support.indices).toHaveLength(0)
+  })
+
+  it('is a foam incline under the raised part, from the table to the track', () => {
+    const { support } = buildTrack(raised())
+    expect(support.indices.length).toBeGreaterThan(0)
+    const heights = support.positions.filter((_, i) => i % 3 === 1)
+    expect(Math.min(...heights)).toBe(0)
+    expect(Math.max(...heights)).toBeCloseTo(40, 3)
+  })
+
+  it('is a pier at each raised joint when the layout stands on piers', () => {
+    const { support } = buildTrack(raised(), 'piers')
+    // Two joints, one of them raised: one pier of eight corners.
+    expect(support.positions).toHaveLength(8 * 3)
+    expect(Math.max(...support.positions.filter((_, i) => i % 3 === 1))).toBeCloseTo(20, 3)
   })
 })

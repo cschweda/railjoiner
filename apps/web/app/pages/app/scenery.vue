@@ -8,7 +8,13 @@ import {
   boundsOf,
   clearTrees,
   foamSheets,
+  gradeCrossings,
+  hillFromOutline,
   makeHill,
+  moveHill,
+  onRoad,
+  raisedTrack,
+  roadLength,
   nearTrack,
   nextId,
   pointInOutline,
@@ -17,7 +23,9 @@ import {
   sceneryChecks,
   setFoamSheet,
   setHill,
+  setRoad,
   setStructure,
+  setSupport,
   setWater,
   trackCrossings,
   trackPathData,
@@ -59,6 +67,12 @@ const structures = computed(() =>
   })),
 )
 const trees = computed(() => Object.values(scenery.value.trees))
+const roads = computed(() =>
+  Object.entries(scenery.value.roads ?? {}).map(([id, road]) => ({ id, ...road })),
+)
+const roadCrossings = computed(() => gradeCrossings(graph.value, scenery.value.roads ?? {}))
+const raised = computed(() => raisedTrack(graph.value))
+const support = computed(() => doc.value.track.support ?? 'foam')
 
 /** How many separate tunnels or bridges: stretches in the same hill or lake count once. */
 const count = (kind: 'tunnel' | 'bridge' | 'cut') =>
@@ -116,11 +130,63 @@ function onDrawingClick(e: MouseEvent) {
   const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse())
   mark.x = Math.round(point.x)
   mark.y = Math.round(point.y)
+  if (sketching.value) addSketchPoint()
+}
+
+// ------------------------------------------------------------------ the sketch
+
+/**
+ * A line of marked points, drawn by clicking or by typing each position. It becomes a road,
+ * or the outline of a hill.
+ */
+const sketch = ref<Point[]>([])
+const sketching = ref(false)
+function addSketchPoint() {
+  if (sketch.value.length >= SCENERY_LIMITS.roadPoints) {
+    announce(`a sketch can have ${SCENERY_LIMITS.roadPoints} points, and this one is full.`)
+    return
+  }
+  sketch.value = [...sketch.value, [mark.x, mark.y]]
+  announce(`point ${sketch.value.length} added to the sketch`)
+}
+function undoSketchPoint() {
+  sketch.value = sketch.value.slice(0, -1)
+  announce(`${sketch.value.length} points in the sketch`)
+}
+function clearSketch() {
+  sketch.value = []
+  sketching.value = false
+}
+/** The sketch as plain arrays: what goes into the layout must not be reactive. */
+const plainSketch = (): Point[] => sketch.value.map(([x, y]): Point => [x, y])
+/** A two-lane road, 24 scale feet wide. */
+const ROAD_WIDTH = (24 * 304.8) / 160
+function roadFromSketch() {
+  if (sketch.value.length < 2) return
+  const id = nextId(scenery.value.roads ?? {}, 'rd')
+  if (
+    !commit('added a road', setRoad(doc.value, id, { points: plainSketch(), width: ROAD_WIDTH }))
+  ) {
+    return full('roads', SCENERY_LIMITS.roads)
+  }
+  selected.value = { kind: 'road', id }
+  clearSketch()
+  announce('the sketch is now a road')
+}
+function hillFromSketch() {
+  if (sketch.value.length < 3) return
+  const id = nextId(terrain.value.hills, 'h')
+  if (!commit('added a hill', setHill(doc.value, id, hillFromOutline(plainSketch(), 3)))) {
+    return full('hills', SCENERY_LIMITS.hills)
+  }
+  selected.value = { kind: 'hill', id }
+  clearSketch()
+  announce('the sketch is now a hill of 3 layers')
 }
 
 // ------------------------------------------------------------------ hills
 
-const selected = ref<{ kind: 'hill' | 'lake' | 'structure'; id: string } | null>(null)
+const selected = ref<{ kind: 'hill' | 'lake' | 'structure' | 'road'; id: string } | null>(null)
 const selectedHill = computed(() =>
   selected.value?.kind === 'hill' ? (terrain.value.hills[selected.value.id] ?? null) : null,
 )
@@ -153,6 +219,29 @@ function setRecipe(key: keyof HillRecipe, value: string) {
   if (n === null || !Number.isFinite(n)) return
   if ((key === 'width' || key === 'depth') && n < 40) return
   commit('reshaped a hill', setHill(doc.value, selected.value.id, makeHill({ ...made, [key]: n })))
+}
+
+/** A hill drawn by hand has no recipe: its layer count is changed by drawing it in again. */
+function setDrawnLayers(value: string) {
+  const hill = selectedHill.value
+  const n = Number(value)
+  if (!hill || hill.made || selected.value?.kind !== 'hill' || !Number.isFinite(n)) return
+  commit(
+    'reshaped a hill',
+    setHill(doc.value, selected.value.id, hillFromOutline(hill.layers[0]!, n)),
+  )
+}
+
+const selectedRoad = computed(() =>
+  selected.value?.kind === 'road'
+    ? (roads.value.find((r) => r.id === selected.value!.id) ?? null)
+    : null,
+)
+function setRoadWidth(value: string) {
+  const road = selectedRoad.value
+  const mm = fromDisplay(value, units.value)
+  if (!road || mm === null || mm < 5) return
+  commit('changed a road', setRoad(doc.value, road.id, { points: road.points, width: mm }))
 }
 
 /** The selected hill's layers, top first, with the size of each piece of foam. */
@@ -219,6 +308,7 @@ function setStructureField(key: 'x' | 'y' | 'rot', value: string) {
 function addClump() {
   const blocked = nearTrack(graph.value)
   const lakesNow = lakes.value
+  const roadsNow = scenery.value.roads ?? {}
   const placed = scatterTrees(
     Math.floor(Math.random() * 1e6),
     mark,
@@ -227,11 +317,12 @@ function addClump() {
     (x, y) =>
       blocked(x, y) ||
       !pointInOutline(x, y, doc.value.benchwork.outline) ||
-      lakesNow.some((l) => pointInOutline(x, y, l.outline)),
+      lakesNow.some((l) => pointInOutline(x, y, l.outline)) ||
+      onRoad(roadsNow, x, y, 6),
   )
   if (placed.length === 0) {
     announce(
-      'no room for trees there: the marked point is on the track, in water or off the table.',
+      'no room for trees there: the marked point is on the track, on a road, in water or off the table.',
     )
     return
   }
@@ -246,6 +337,7 @@ function removeSelected() {
   if (!s) return
   if (s.kind === 'hill') commit('removed a hill', setHill(doc.value, s.id, undefined))
   else if (s.kind === 'lake') commit('removed a lake', setWater(doc.value, s.id, undefined))
+  else if (s.kind === 'road') commit('removed a road', setRoad(doc.value, s.id, undefined))
   else commit('removed a structure', setStructure(doc.value, s.id, undefined))
   selected.value = null
   announce('removed')
@@ -260,6 +352,21 @@ function moveSelected() {
       'moved a hill',
       setHill(doc.value, s.id, makeHill({ ...recipe.value, x: mark.x, y: mark.y })),
     )
+  } else if (s.kind === 'hill' && selectedHill.value) {
+    const b = boundsOf(selectedHill.value.layers[0]!)
+    const moved = moveHill(
+      selectedHill.value,
+      mark.x - (b.minX + b.width / 2),
+      mark.y - (b.minY + b.depth / 2),
+    )
+    commit('moved a hill', setHill(doc.value, s.id, moved))
+  } else if (s.kind === 'road' && selectedRoad.value) {
+    const road = selectedRoad.value
+    const b = boundsOf(road.points)
+    const dx = mark.x - (b.minX + b.width / 2)
+    const dy = mark.y - (b.minY + b.depth / 2)
+    const points = road.points.map(([x, y]): Point => [x + dx, y + dy])
+    commit('moved a road', setRoad(doc.value, road.id, { points, width: road.width }))
   } else if (s.kind === 'lake') {
     const lake = terrain.value.water[s.id]
     if (!lake) return
@@ -278,7 +385,7 @@ function moveSelected() {
   announce('moved to the marked point')
 }
 
-watch([hills, lakes, structures], () => {
+watch([hills, lakes, structures, roads], () => {
   const s = selected.value
   if (!s) return
   const exists =
@@ -286,7 +393,9 @@ watch([hills, lakes, structures], () => {
       ? terrain.value.hills[s.id]
       : s.kind === 'lake'
         ? terrain.value.water[s.id]
-        : scenery.value.structures[s.id]
+        : s.kind === 'road'
+          ? scenery.value.roads?.[s.id]
+          : scenery.value.structures[s.id]
   if (!exists) selected.value = null
 })
 
@@ -304,7 +413,8 @@ const portals = computed(() => tunnelMouths(graph.value, terrain.value, rules.va
 const drawingLabel = computed(
   () =>
     `the layout from above with its scenery: ${hills.value.length} hills, ${lakes.value.length} lakes, ` +
-    `${count('tunnel')} tunnels, ${count('bridge')} bridges, ${structures.value.length} structures and ${trees.value.length} trees`,
+    `${count('tunnel')} tunnels, ${count('bridge')} bridges, ${roads.value.length} roads with ${roadCrossings.value.length} grade crossings, ` +
+    `${structures.value.length} structures and ${trees.value.length} trees`,
 )
 
 // ------------------------------------------------------------------ 3D
@@ -383,6 +493,12 @@ onMounted(() => {
 })
 
 const sheetChoice = computed(() => (terrain.value.sheet > 30 ? '2' : '1'))
+function setTrackSupport(value: string) {
+  commit(
+    'changed what holds the track up',
+    setSupport(doc.value, value === 'piers' ? 'piers' : 'foam'),
+  )
+}
 function setSheet(value: string) {
   commit('changed the foam thickness', setFoamSheet(doc.value, value === '2' ? 2 * IN : IN))
 }
@@ -440,6 +556,14 @@ function setSheet(value: string) {
               class="sc-water"
               :class="{ 'is-selected': selected?.kind === 'lake' && selected.id === l.id }"
             />
+            <polyline
+              v-for="r in roads"
+              :key="r.id"
+              :points="pts(r.points)"
+              :stroke-width="r.width"
+              class="sc-road"
+              :class="{ 'is-selected': selected?.kind === 'road' && selected.id === r.id }"
+            />
             <g
               v-for="h in hills"
               :key="h.id"
@@ -478,14 +602,33 @@ function setSheet(value: string) {
               :r="6 * t.size"
               class="sc-tree"
             />
+            <rect
+              v-for="c in roadCrossings"
+              :key="`x-${c.x}-${c.y}`"
+              :x="c.x - unit * 1.6"
+              :y="c.y - unit * 1.6"
+              :width="unit * 3.2"
+              :height="unit * 3.2"
+              class="sc-crossing"
+            />
+            <polyline v-if="sketch.length" :points="pts(sketch)" class="sc-sketch" />
+            <circle
+              v-for="(p, i) in sketch"
+              :key="`sk-${i}`"
+              :cx="p[0]"
+              :cy="p[1]"
+              :r="unit * 1.1"
+              class="sc-sketch-point"
+            />
             <path
               :d="`M${mark.x - unit * 3} ${mark.y}H${mark.x + unit * 3}M${mark.x} ${mark.y - unit * 3}V${mark.y + unit * 3}`"
               class="sc-mark"
             />
           </svg>
           <p class="lb">
-            lines are hill layers, like contours; the cross is the marked point, where new things
-            go. click the drawing to move it, or type its position.
+            lines are hill layers, like contours; grey bands are roads, and a square marks each
+            grade crossing. the cross is the marked point, where new things go. click the drawing to
+            move it, or type its position.
           </p>
         </template>
         <template v-else>
@@ -584,6 +727,48 @@ function setSheet(value: string) {
           </button>
         </section>
 
+        <section class="section no-print" aria-labelledby="sc-sketch">
+          <h2 id="sc-sketch" class="lb">draw a road or a hill</h2>
+          <p style="margin: 0; font-size: 15px" data-test="sketch">
+            {{
+              sketch.length === 0
+                ? 'mark a point and add it, then the next. two points make a road; three or more can be the outline of a hill.'
+                : `${sketch.length} ${sketch.length === 1 ? 'point' : 'points'} in the sketch`
+            }}
+          </p>
+          <div class="row">
+            <button type="button" class="tx" @click="addSketchPoint">add the marked point</button>
+            <button
+              type="button"
+              class="tx"
+              :aria-pressed="sketching"
+              @click="sketching = !sketching"
+            >
+              add a point with each click
+            </button>
+          </div>
+          <div v-if="sketch.length" class="row">
+            <button
+              type="button"
+              class="tx"
+              :disabled="session.readOnly.value || sketch.length < 2"
+              @click="roadFromSketch"
+            >
+              make it a road
+            </button>
+            <button
+              type="button"
+              class="tx"
+              :disabled="session.readOnly.value || sketch.length < 3"
+              @click="hillFromSketch"
+            >
+              make it a hill
+            </button>
+            <button type="button" class="tx" @click="undoSketchPoint">take back a point</button>
+            <button type="button" class="tx" @click="clearSketch">clear the sketch</button>
+          </div>
+        </section>
+
         <section class="section" aria-labelledby="sc-list">
           <h2 id="sc-list" class="lb">on the layout</h2>
           <ul class="plain" data-test="things">
@@ -620,7 +805,21 @@ function setSheet(value: string) {
                 {{ s.spec?.name ?? s.part }}
               </button>
             </li>
-            <li v-if="hills.length + lakes.length + structures.length === 0" class="lb">
+            <li v-for="(r, i) in roads" :key="r.id">
+              <button
+                type="button"
+                class="tx"
+                style="min-height: 32px"
+                :aria-pressed="selected?.kind === 'road' && selected.id === r.id"
+                @click="selected = { kind: 'road', id: r.id }"
+              >
+                road {{ i + 1 }}, {{ fmt(roadLength(r)) }}
+              </button>
+            </li>
+            <li
+              v-if="hills.length + lakes.length + structures.length + roads.length === 0"
+              class="lb"
+            >
               nothing yet. mark a point and add a hill, a lake or a structure.
             </li>
           </ul>
@@ -669,6 +868,26 @@ function setSheet(value: string) {
           </div>
         </section>
 
+        <section v-if="selectedRoad" class="section no-print" aria-labelledby="sc-rd">
+          <h2 id="sc-rd" class="lb">road</h2>
+          <div class="num-field">
+            <label class="lb" for="rd-width" style="flex: 1 1 100px">width, {{ unitName }}</label>
+            <input
+              id="rd-width"
+              type="number"
+              :step="units === 'in' ? 0.25 : 5"
+              inputmode="decimal"
+              :value="toDisplay(selectedRoad.width, units)"
+              :disabled="session.readOnly.value"
+              @change="setRoadWidth(($event.target as HTMLInputElement).value)"
+            />
+          </div>
+          <p class="lb">
+            a two-lane road is about {{ fmt(ROAD_WIDTH) }} wide in N scale. roads lie flat on the
+            table: they do not climb hills yet.
+          </p>
+        </section>
+
         <section v-if="selectedHill" class="section" aria-labelledby="sc-foam">
           <h2 id="sc-foam" class="lb">foam terrain</h2>
           <div style="display: flex; align-items: flex-end; gap: 16px">
@@ -712,6 +931,24 @@ function setSheet(value: string) {
               </tbody>
             </table>
           </div>
+          <div v-if="!recipe" class="num-field no-print">
+            <label class="lb" for="drawn-layers" style="flex: 1 1 100px">layers</label>
+            <input
+              id="drawn-layers"
+              type="number"
+              min="1"
+              max="16"
+              step="1"
+              inputmode="numeric"
+              :value="selectedHill.layers.length"
+              :disabled="session.readOnly.value"
+              @change="setDrawnLayers(($event.target as HTMLInputElement).value)"
+            />
+          </div>
+          <p v-if="!recipe" class="lb">
+            drawn by hand: the bottom layer is your outline, and each layer above is the same shape
+            drawn in toward its middle.
+          </p>
           <template v-if="recipe">
             <div class="num-field no-print">
               <label class="lb" for="h-layers" style="flex: 1 1 120px">layers</label>
@@ -792,6 +1029,32 @@ function setSheet(value: string) {
           </NuxtLink>
         </section>
 
+        <section v-if="raised.length > 0" class="section" aria-labelledby="sc-up">
+          <h2 id="sc-up" class="lb">raised track</h2>
+          <p style="margin: 0; font-size: 15px" data-test="raised">
+            {{ fmt(raised.length) }} of track is off the table, up to {{ fmt(raised.top) }} high.
+          </p>
+          <div class="field no-print">
+            <label class="lb" for="support">it stands on</label>
+            <select
+              id="support"
+              :value="support"
+              :disabled="session.readOnly.value"
+              @change="setTrackSupport(($event.target as HTMLSelectElement).value)"
+            >
+              <option value="foam">a foam incline</option>
+              <option value="piers">the maker's piers, one at each joint</option>
+            </select>
+          </div>
+          <p class="lb">
+            {{
+              support === 'piers'
+                ? 'piers are counted in the parts list where the track system has them.'
+                : 'cut the incline from foam board, or buy ready-made foam risers of the same grade.'
+            }}
+          </p>
+        </section>
+
         <section class="section" aria-labelledby="sc-chk">
           <h2 id="sc-chk" class="lb">checks</h2>
           <ul class="plain" data-test="scenery-checks">
@@ -818,6 +1081,14 @@ function setSheet(value: string) {
       <div class="pc">
         <dt class="lb">bridges</dt>
         <dd>{{ count('bridge') }}</dd>
+      </div>
+      <div class="pc">
+        <dt class="lb">roads</dt>
+        <dd>{{ roads.length }}</dd>
+      </div>
+      <div class="pc">
+        <dt class="lb">grade crossings</dt>
+        <dd>{{ roadCrossings.length }}</dd>
       </div>
       <div class="pc">
         <dt class="lb">structures</dt>

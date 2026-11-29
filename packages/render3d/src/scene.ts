@@ -47,6 +47,9 @@ const COLOR = {
   ground: 0xb7c78e,
   edge: 0x8f9a72,
   roadbed: 0xada696,
+  incline: 0x9aa878,
+  pier: 0xb9b6ae,
+  road: 0x5c5f63,
   rail: 0x4a4f55,
   tie: 0x5b4a3a,
   loco: 0x23272b,
@@ -77,6 +80,8 @@ export interface SceneryInput {
   }[]
   trees: { x: number; y: number; size: number; ground: number }[]
   portals: { x: number; y: number; z: number; rot: number }[]
+  /** Roads, each a line of points down its middle. They lie flat on the table. */
+  roads?: { points: readonly (readonly [number, number])[]; width: number }[]
 }
 
 const HILL = {
@@ -227,7 +232,20 @@ export class Scene3D {
       ]),
     )
 
-    const track = buildTrack(graph)
+    const support = doc.track.support ?? 'foam'
+    const track = buildTrack(graph, support)
+    if (track.support.indices.length > 0) {
+      this.layout.add(
+        new ThreeMesh(
+          geometryOf(track.support),
+          new MeshStandardMaterial({
+            color: support === 'piers' ? COLOR.pier : COLOR.incline,
+            roughness: 1,
+            side: DoubleSide,
+          }),
+        ),
+      )
+    }
     this.layout.add(
       new ThreeMesh(
         geometryOf(track.roadbed),
@@ -282,6 +300,41 @@ export class Scene3D {
       outline.forEach(([x, y], i) => (i === 0 ? shape.moveTo(x, y) : shape.lineTo(x, y)))
       shape.closePath()
       return shape
+    }
+
+    // Roads: a flat band along each stretch, a hair above the table.
+    const roads: Mesh = { positions: [], indices: [] }
+    for (const road of input.roads ?? []) {
+      for (let i = 0; i + 1 < road.points.length; i++) {
+        const [x1, y1] = road.points[i]!
+        const [x2, y2] = road.points[i + 1]!
+        const length = Math.hypot(x2 - x1, y2 - y1)
+        if (length < 0.01) continue
+        // Each stretch runs half a width past its ends, so the corners are filled.
+        const ux = (x2 - x1) / length
+        const uy = (y2 - y1) / length
+        const half = road.width / 2
+        const base = roads.positions.length / 3
+        for (const [along, across] of [
+          [-half, -half],
+          [-half, half],
+          [length + half, half],
+          [length + half, -half],
+        ] as const) {
+          const ax =
+            i === 0 && along < 0 ? 0 : i + 2 === road.points.length && along > 0 ? length : along
+          roads.positions.push(x1 + ux * ax - uy * across, 0.4, y1 + uy * ax + ux * across)
+        }
+        roads.indices.push(base, base + 1, base + 2, base, base + 2, base + 3)
+      }
+    }
+    if (roads.indices.length > 0) {
+      this.scenery.add(
+        new ThreeMesh(
+          geometryOf(roads),
+          new MeshStandardMaterial({ color: COLOR.road, roughness: 1, side: DoubleSide }),
+        ),
+      )
     }
 
     for (const hill of Object.values(terrain.hills)) {

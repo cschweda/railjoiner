@@ -37,6 +37,8 @@ export interface TrackMeshes {
   roadbed: Mesh
   rails: Mesh
   ties: TiePlacement[]
+  /** What holds raised track up: a foam incline under it, or a pier at each joint. */
+  support: Mesh
   /** False when the plan has more track than is drawn: the budget below ran out. */
   complete: boolean
 }
@@ -131,8 +133,84 @@ function strip(
   }
 }
 
-/** Builds the roadbed, the rails and the tie positions for all the track in the plan. */
-export function buildTrack(graph: TrackGraph): TrackMeshes {
+/** Track lower than this needs nothing under it, in millimeters. */
+const RAISED = 0.5
+/** A foam incline: a little wider than the roadbed, and wider again at its foot. */
+const INCLINE = { top: 26, splay: 0.18 }
+/** A pier: its size along and across the track. */
+const PIER = { along: 9, across: 28 }
+
+/** A wall and a deck under every stretch of a run that is off the table. */
+function incline(mesh: Mesh, run: readonly Sample[]): void {
+  let from = -1
+  const flush = (to: number): void => {
+    if (from < 0 || to - from < 1) return
+    const base = mesh.positions.length / 3
+    for (let i = from; i <= to; i++) {
+      const p = run[i]!
+      const half = INCLINE.top / 2
+      const foot = half + p.h * INCLINE.splay
+      // Four points across: the foot and the top of each side.
+      for (const [offset, y] of [
+        [-foot, 0],
+        [-half, p.h],
+        [half, p.h],
+        [foot, 0],
+      ] as const) {
+        mesh.positions.push(p.x + p.nx * offset, y, p.y + p.ny * offset)
+      }
+    }
+    for (let i = 0; i < to - from; i++) {
+      const a = base + i * 4
+      for (const k of [0, 1, 2]) {
+        mesh.indices.push(a + k, a + k + 1, a + k + 4, a + k + 1, a + k + 5, a + k + 4)
+      }
+    }
+  }
+  run.forEach((p, i) => {
+    if (p.h > RAISED) {
+      if (from < 0) from = Math.max(0, i - 1)
+    } else if (from >= 0) {
+      flush(i)
+      from = -1
+    }
+  })
+  flush(run.length - 1)
+}
+
+/** A block from the table up to the track at a joint. */
+function pier(mesh: Mesh, x: number, y: number, height: number, rot: number): void {
+  const base = mesh.positions.length / 3
+  const cos = Math.cos((rot * Math.PI) / 180)
+  const sin = Math.sin((rot * Math.PI) / 180)
+  for (const top of [0, height]) {
+    for (const [a, c] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ] as const) {
+      const along = (a * PIER.along) / 2
+      const across = (c * PIER.across) / 2
+      mesh.positions.push(x + along * cos - across * sin, top, y + along * sin + across * cos)
+    }
+  }
+  for (let k = 0; k < 4; k++) {
+    const n = (k + 1) % 4
+    mesh.indices.push(base + k, base + n, base + 4 + k, base + n, base + 4 + n, base + 4 + k)
+  }
+  mesh.indices.push(base + 4, base + 5, base + 6, base + 4, base + 6, base + 7)
+}
+
+/** The most piers drawn. */
+export const MAX_PIERS = 5000
+
+/**
+ * Builds the roadbed, the rails and the tie positions for all the track in the plan, and
+ * what stands under the raised parts of it.
+ */
+export function buildTrack(graph: TrackGraph, support: 'foam' | 'piers' = 'foam'): TrackMeshes {
+  const held: Mesh = { positions: [], indices: [] }
   const roadbed: Mesh = { positions: [], indices: [] }
   const rails: Mesh = { positions: [], indices: [] }
   const ties: TiePlacement[] = []
@@ -140,7 +218,17 @@ export function buildTrack(graph: TrackGraph): TrackMeshes {
   const top = t.roadbedHeight
   const railTop = top + t.railHeight
   const sampled = sample(graph)
+  if (support === 'piers') {
+    let piers = 0
+    for (const joint of graph.joints) {
+      const end = graph.endpoints.get(joint.a)
+      if (!end || end.z <= 2 || piers >= MAX_PIERS) continue
+      pier(held, end.x, end.y, end.z, end.heading)
+      piers++
+    }
+  }
   for (const run of sampled.runs) {
+    if (support === 'foam') incline(held, run)
     // Roadbed: a flat top with a sloped shoulder each side.
     strip(
       roadbed,
@@ -187,5 +275,11 @@ export function buildTrack(graph: TrackGraph): TrackMeshes {
       })
     }
   }
-  return { roadbed, rails, ties, complete: sampled.complete && ties.length < MAX_TIES }
+  return {
+    roadbed,
+    rails,
+    ties,
+    support: held,
+    complete: sampled.complete && ties.length < MAX_TIES,
+  }
 }

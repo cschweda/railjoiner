@@ -114,3 +114,69 @@ test('a change that would make the layout unreadable is not made', async ({ page
   await page.reload()
   await expect(size).toHaveText('72 in × 36 in')
 })
+
+test('draw a road across the track and a hill by hand, and see raised track held up', async ({
+  page,
+}) => {
+  await page.goto('/app/layouts')
+  await page.locator('#f-system').selectOption('atlas-c80')
+  await page
+    .getByRole('button', { name: /^figure 8 over and under/ })
+    .first()
+    .click()
+  await page.getByRole('button', { name: 'open in planner' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'plan' })).toBeVisible()
+  await page.getByRole('link', { name: 'scenery', exact: true }).click()
+  await expect(count(page, 'roads')).toHaveText('0')
+
+  // A premade over-and-under stands on the maker's piers; a foam incline is the other choice.
+  await expect(page.locator('[data-test="raised"]')).toContainText('up to 1.69 in high')
+  await expect(page.locator('#support')).toHaveValue('piers')
+
+  // A road from the back edge to the front, by typing two points.
+  await markAt(page, '8', '1')
+  await page.getByRole('button', { name: 'add the marked point' }).click()
+  await markAt(page, '8', '28')
+  await page.getByRole('button', { name: 'add the marked point' }).click()
+  await expect(page.locator('[data-test="sketch"]')).toHaveText('2 points in the sketch')
+  await page.getByRole('button', { name: 'make it a road' }).click()
+  await expect(count(page, 'roads')).toHaveText('1')
+  // Here the track is on its way down from the bridge, so the road passes under it: no
+  // grade crossing. (Crossings on the level are covered by the engine's own tests.)
+  await expect(count(page, 'grade crossings')).toHaveText('0')
+  await expect(page.locator('.sc-road')).toHaveCount(1)
+  await page.locator('#rd-width').fill('2.5')
+  await page.locator('#rd-width').press('Tab')
+  await expect(page.locator('.sc-road')).toHaveAttribute('stroke-width', '63.5')
+
+  // A hill from four points drawn by hand: three layers, and its own layer count.
+  for (const [left, back] of [
+    ['40', '10'],
+    ['50', '10'],
+    ['52', '18'],
+    ['40', '19'],
+  ]) {
+    await markAt(page, left!, back!)
+    await page.getByRole('button', { name: 'add the marked point' }).click()
+  }
+  await page.getByRole('button', { name: 'make it a hill' }).click()
+  await expect(count(page, 'hills')).toHaveText('1')
+  await expect(page.locator('[data-test="layers"]')).toHaveText('3')
+  await page.locator('#drawn-layers').fill('5')
+  await page.locator('#drawn-layers').press('Tab')
+  await expect(page.locator('[data-test="layers"]')).toHaveText('5')
+  await expect(page.locator('.sc-hill polygon')).toHaveCount(5)
+
+  // In 3D the raised track has piers under it, and a foam incline when that is chosen.
+  await page.getByRole('button', { name: '3D', exact: true }).click()
+  await expect(page.locator('.rn canvas')).toBeVisible()
+  await page.getByRole('button', { name: 'drawing', exact: true }).click()
+  await page.locator('#support').selectOption('foam')
+  await expect(page.locator('#support')).toHaveValue('foam')
+
+  // Roads and the drawn hill are saved with the layout.
+  await page.waitForTimeout(700)
+  await page.reload()
+  await expect(count(page, 'roads')).toHaveText('1')
+  await expect(count(page, 'hills')).toHaveText('1')
+})

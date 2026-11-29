@@ -195,6 +195,20 @@ const scenerySchema = z.strictObject({
   trees: z
     .record(idKey, z.strictObject({ x: finite, y: finite, size: z.number().min(0.2).max(4) }))
     .refine((r) => Object.keys(r).length <= SCENERY_LIMITS.trees, { message: 'too many trees' }),
+  /** Roads: a line of points down the middle and a width. Optional, so older layouts open. */
+  roads: z
+    .record(
+      idKey,
+      z.strictObject({
+        points: z
+          .array(z.tuple([finite, finite]))
+          .min(2)
+          .max(SCENERY_LIMITS.roadPoints),
+        width: z.number().min(5).max(500),
+      }),
+    )
+    .refine((r) => Object.keys(r).length <= SCENERY_LIMITS.roads, { message: 'too many roads' })
+    .optional(),
 })
 
 /**

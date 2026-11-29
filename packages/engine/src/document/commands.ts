@@ -3,7 +3,14 @@ import { catalogIdOf, type PartIndex } from '../catalog'
 import { withHeights, type FlexRun, type Placement, type TrackGraph } from '../graph'
 import type { Rules } from '../graph/checks'
 import { EMPTY_WIRING, type Wiring } from '../run/electrical'
-import { EMPTY_SCENERY, EMPTY_TERRAIN, SCENERY_LIMITS, type Hill, type Scenery } from '../scenery'
+import {
+  EMPTY_SCENERY,
+  EMPTY_TERRAIN,
+  SCENERY_LIMITS,
+  type Hill,
+  type Road,
+  type Scenery,
+} from '../scenery'
 import type { Patch } from './patch'
 import { WIRING_LIMITS, type LayoutDocument } from './schema'
 
@@ -283,6 +290,7 @@ const LIMIT_OF: Record<string, number | undefined> = {
   hills: SCENERY_LIMITS.hills,
   water: SCENERY_LIMITS.lakes,
   structures: SCENERY_LIMITS.structures,
+  roads: SCENERY_LIMITS.roads,
 }
 
 /** Patches that set one thing in the terrain or scenery, creating the section if it is missing. */
@@ -307,6 +315,17 @@ function setIn(
     return [{ path: [section], value: { ...base, [group]: { ...groups[group], [id]: value } } }]
   }
   return [{ path: [section, group, id], value }]
+}
+
+/** Patches that add, change or (with `undefined`) remove a road. */
+export const setRoad = (doc: LayoutDocument, id: string, road: Road | undefined): Patch[] =>
+  setIn(doc, 'scenery', 'roads', id, road)
+
+/** Patches that say what holds raised track up: a foam incline or the maker's piers. */
+export function setSupport(doc: LayoutDocument, support: 'foam' | 'piers'): Patch[] {
+  return (doc.track.support ?? 'foam') === support
+    ? []
+    : [{ path: ['track', 'support'], value: support }]
 }
 
 export const setHill = (doc: LayoutDocument, id: string, hill: Hill | undefined): Patch[] =>
