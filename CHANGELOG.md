@@ -5,6 +5,7 @@ All notable changes to Railjoiner are recorded here. The format follows [Keep a 
 ## [Unreleased]
 
 ### Added
+- **Coffee tables as shadow boxes:** two 24 × 48 in coffee-table layouts, and for a coffee table built from scratch the benchwork view lists the sides, the ledge and the tempered glass top, with 5 to 8 in clear under the glass.
 - **Right-click menus** on the plan, scenery, benchwork and run drawings, in place of the browser's menu, with keyboard access on the plan.
 - **Suggested scenery** for every premade layout, shown in the library preview, with a switch to leave it behind.
 - **Four layouts by board size:** two for a 4 × 8 ft sheet (twice around with yard; double-track main with yard) and two for a 2 × 4 ft board.

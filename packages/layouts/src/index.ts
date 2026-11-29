@@ -42,6 +42,8 @@ export const premadeLoaders: Record<string, () => Promise<{ default: unknown }>>
   'atlas-4x8-twice-around-yard': () => import('./data/atlas-4x8-twice-around-yard.layout.json'),
   'atlas-2x4-oval-two-spurs': () => import('./data/atlas-2x4-oval-two-spurs.layout.json'),
   'kato-2x4-oval-spur': () => import('./data/kato-2x4-oval-spur.layout.json'),
+  'atlas-coffee-table-oval-spur': () => import('./data/atlas-coffee-table-oval-spur.layout.json'),
+  'kato-coffee-table-oval': () => import('./data/kato-coffee-table-oval.layout.json'),
   'atlas-4x8-double-track-yard': () => import('./data/atlas-4x8-double-track-yard.layout.json'),
 }
 

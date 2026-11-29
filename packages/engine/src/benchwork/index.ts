@@ -29,6 +29,11 @@ export interface Benchwork {
   reachable?: number[]
   /** The room or furniture the layout has to fit in, if the user has said. */
   space?: { width: number; depth: number }
+  /**
+   * For a coffee table: the clear height from the ground of the layout to the underside of
+   * the glass. Absent means the default, 6 in.
+   */
+  clearHeight?: number
 }
 
 export interface Board {
@@ -420,4 +425,62 @@ export function shapeOf(outline: readonly Point[]): OutlineShape | null {
     return same(shape) ? shape : null
   }
   return null
+}
+
+// ------------------------------------------------------------------ the shadow box
+
+/** Clear height under the glass: the default, and the range that makes sense in N scale. */
+export const CLEAR_HEIGHT = { default: 6 * 25.4, min: 5 * 25.4, max: 8 * 25.4 } as const
+/** Tempered glass for a table top, 1/4 in. */
+const GLASS = 6.35
+/** The sides are 3/4 in stock: plywood ripped to height, or boards. */
+const SIDE = 19.05
+/** The gap left round the glass so that it lifts out. */
+const GLASS_GAP = 1.5
+
+export interface ShadowBox {
+  /** Clear height from the ground of the layout to the underside of the glass. */
+  clear: number
+  /** The four sides, 3/4 in thick and `sideHeight` tall: two long, two short. */
+  sides: { length: number; quantity: number }[]
+  sideHeight: number
+  /** Total length of 3/4 in square strip for the ledge the glass rests on. */
+  ledge: number
+  /** How far below the top edge of the sides the top of the ledge is fixed. */
+  ledgeDrop: number
+  glass: { width: number; depth: number; thickness: number }
+  /** Height of the top of the glass from the floor. */
+  top: number
+}
+
+/**
+ * The case and glass for a coffee table built from scratch: four sides fixed round the frame,
+ * rising past the layout, with a ledge inside for the glass to rest on. Null for other styles
+ * and for a tabletop that is not a rectangle, where the glass has to be made to a template.
+ */
+export function shadowBox(benchwork: Benchwork): ShadowBox | null {
+  if (benchwork.type !== 'coffee-table') return null
+  const shape = shapeOf(benchwork.outline)
+  if (shape?.kind !== 'rectangle') return null
+  const style = STYLES[benchwork.type]
+  const clear = Math.max(
+    CLEAR_HEIGHT.min,
+    Math.min(CLEAR_HEIGHT.max, benchwork.clearHeight ?? CLEAR_HEIGHT.default),
+  )
+  const long = Math.max(shape.width, shape.depth)
+  const short = Math.min(shape.width, shape.depth)
+  return {
+    clear,
+    // The long sides cover the ends of the short ones.
+    sides: [
+      { length: long + 2 * SIDE, quantity: 2 },
+      { length: short, quantity: 2 },
+    ],
+    // From the bottom of the frame to the top of the glass.
+    sideHeight: LUMBER[benchwork.lumber].depth + style.foam + style.plywood + clear + GLASS,
+    ledge: 2 * (long + short),
+    ledgeDrop: GLASS,
+    glass: { width: long - 2 * GLASS_GAP, depth: short - 2 * GLASS_GAP, thickness: GLASS },
+    top: benchwork.railHeight + clear + GLASS,
+  }
 }

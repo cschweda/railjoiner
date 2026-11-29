@@ -694,6 +694,26 @@ function katoSmallOval(): PlanStep[] {
   ]
 }
 
+/** A coffee table in Atlas track: the oval that fits 24 x 48 in, with one spur inside. */
+function atlasCoffeeTable(): PlanStep[] {
+  return [
+    A.right, // p1
+    ...repeat(3, A.s),
+    ...repeat(6, A.c975),
+    ...repeat(4, A.s),
+    ...repeat(6, A.c975),
+    { ...A.back, from: 'p1.2' },
+    A.s,
+    A.bumper,
+  ]
+}
+
+/** A coffee table in Unitrack: a plain oval, for a train that just runs under the glass. */
+function katoCoffeeTable(): PlanStep[] {
+  return [K.s248, K.s248, ...repeat(4, K.c249), K.s248, K.s248, ...repeat(4, K.c249)]
+}
+
+const COFFEE = { type: 'coffee-table', minWidth: 48 * IN, minDepth: 24 * IN } as const
 const SMALL = { type: 'open-grid', minWidth: 48 * IN, minDepth: 24 * IN } as const
 const SHEET = { type: 'open-grid', minWidth: 96 * IN, minDepth: 48 * IN } as const
 const WALLS = { type: 'around-walls' } as const
@@ -1112,6 +1132,32 @@ export const PREMADE: PremadeDef[] = [
       'A layout for a 2 × 4 ft board: an oval on 249 mm radius curves with a spur inside. Short locomotives and cars run best on curves this tight.',
     steps: katoSmallOval(),
     table: SMALL,
+    margin: 2 * IN,
+  },
+  {
+    id: 'atlas-coffee-table-oval-spur',
+    name: 'coffee table, oval with spur',
+    shape: 'table',
+    catalog: 'atlas-c80',
+    difficulty: 'first layout',
+    trains: 1,
+    description:
+      'A 24 × 48 in shadow-box coffee table: an oval on 9 3/4 in radius curves with one spur, under a glass top. The benchwork view lists the case and the glass.',
+    steps: atlasCoffeeTable(),
+    table: COFFEE,
+    margin: 2 * IN,
+  },
+  {
+    id: 'kato-coffee-table-oval',
+    name: 'coffee table, oval',
+    shape: 'table',
+    catalog: 'kato-unitrack',
+    difficulty: 'first layout',
+    trains: 1,
+    description:
+      'A 24 × 48 in shadow-box coffee table: a plain oval on 249 mm radius curves, for a train that just runs under the glass. The benchwork view lists the case and the glass.',
+    steps: katoCoffeeTable(),
+    table: COFFEE,
     margin: 2 * IN,
   },
 ]
