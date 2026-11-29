@@ -1,5 +1,53 @@
 <script setup lang="ts">
-useHead({ title: 'railjoiner: plan an N-scale layout in your browser' })
+const site = 'https://railjoiner.com'
+const builtAt = useRuntimeConfig().public.builtAt
+const published = '2026-11-29'
+const description =
+  'Plan an N-scale layout, build the benchwork, run the trains. Free and open source, in your browser.'
+
+// What the site is, in a form search engines and AI systems read directly.
+const structured = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'Railjoiner',
+  url: `${site}/`,
+  description,
+  applicationCategory: 'DesignApplication',
+  operatingSystem: 'Any, in a web browser',
+  browserRequirements: 'A current browser with JavaScript. WebGL 2 for the 3D views.',
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  license: 'https://opensource.org/license/mit',
+  codeRepository: 'https://github.com/cschweda/railjoiner',
+  image: `${site}/og-image.png`,
+  inLanguage: 'en',
+  datePublished: published,
+  dateModified: builtAt,
+  author: {
+    '@type': 'Organization',
+    name: 'Railjoiner contributors',
+    url: 'https://github.com/cschweda/railjoiner',
+  },
+  featureList: [
+    'Track planning in Atlas Code 80 and Kato Unitrack, with flex track, grades and layout checks',
+    'Parts list with part numbers and packs to buy',
+    'Benchwork frame drawing and cut list',
+    'Premade layouts from 2 x 4 ft to 4 x 8 ft, and L and U shapes',
+    'Wiring and running trains in DC or DCC, in 2D, 3D and from the cab',
+    'Foam terrain, scenery, printable cutting templates and a rendered photo',
+  ],
+}
+
+useHead({
+  title: 'railjoiner: plan an N-scale layout in your browser',
+  // The one address this page should be known by, whichever way it was reached.
+  link: [{ rel: 'canonical', href: `${site}/` }],
+  meta: [
+    { property: 'article:published_time', content: published },
+    { property: 'article:modified_time', content: builtAt },
+  ],
+  script: [{ type: 'application/ld+json', innerHTML: JSON.stringify(structured) }],
+})
 </script>
 
 <template>

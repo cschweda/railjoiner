@@ -3,6 +3,16 @@ import { saveSettings, session, start } from '~/lib/session'
 import { formatFootprint, type Units } from '~/lib/units'
 
 const colorMode = useColorMode()
+const route = useRoute()
+// Each app screen names its own address, with the trailing slash the site serves it at.
+useHead({
+  link: [
+    {
+      rel: 'canonical',
+      href: () => `https://railjoiner.com${route.path.replace(/\/?$/, '/')}`,
+    },
+  ],
+})
 const parts = useParts()
 
 onMounted(() => {

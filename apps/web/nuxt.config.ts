@@ -17,7 +17,15 @@ const plausible = analytics
     ]
   : []
 
+// A deploy that is not the production site (the staging branch, a pull request preview) asks
+// search engines to leave it alone, so only railjoiner.com is indexed.
+const preview = Boolean(process.env.CONTEXT) && process.env.CONTEXT !== 'production'
+
 export default defineNuxtConfig({
+  runtimeConfig: {
+    // When this build was made: the "last changed" date the landing page declares.
+    public: { builtAt: new Date().toISOString() },
+  },
   compatibilityDate: '2026-11-01',
   modules: ['@nuxt/ui'],
   css: [
@@ -63,6 +71,8 @@ export default defineNuxtConfig({
       meta: [
         { name: 'description', content: description },
         { name: 'color-scheme', content: 'dark light' },
+        { name: 'author', content: 'Railjoiner contributors' },
+        ...(preview ? [{ name: 'robots', content: 'noindex, nofollow' }] : []),
         { property: 'og:title', content: title },
         { property: 'og:description', content: description },
         { property: 'og:type', content: 'website' },
