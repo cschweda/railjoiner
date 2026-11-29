@@ -166,6 +166,10 @@ const K = {
   back: { part: 'kato-unitrack:20-150', attach: 1, exit: 0 },
   right: { part: 'kato-unitrack:20-203' },
   left: { part: 'kato-unitrack:20-202' },
+  right4: { part: 'kato-unitrack:20-221' },
+  left4: { part: 'kato-unitrack:20-220' },
+  c481: { part: 'kato-unitrack:20-160' },
+  back4: { part: 'kato-unitrack:20-160', attach: 1, exit: 0 },
   bumper: { part: 'kato-unitrack:20-048' },
 } satisfies Record<string, PlanStep>
 
@@ -966,6 +970,130 @@ function katoCoffeeDoubleTrack(): PlanStep[] {
   ]
 }
 
+/**
+ * Kato: a yard ladder of #4 turnouts off the diverging leg `lead` of a right-hand #4. The
+ * ladder runs off at 15 degrees; each left-hand turnout on it throws a track back alongside
+ * the main, 33 mm from the last, and a curve brings the ladder's own end round as the last
+ * track. `room(k)` is how long track k may be, bumper included, counting from the main;
+ * `start` is how many steps come before these.
+ */
+function katoLadder(
+  start: number,
+  lead: string,
+  tracks: number,
+  room: (k: number) => number,
+): PlanStep[] {
+  const fill = (length: number): PlanStep[] => {
+    const out: PlanStep[] = []
+    let rest = length - 50
+    for (const [size, step] of [
+      [248, K.s248],
+      [124, K.s124],
+      [62, K.s62],
+    ] as const) {
+      while (rest >= size) {
+        out.push(step)
+        rest -= size
+      }
+    }
+    return [...out, K.bumper]
+  }
+  const ladder = repeat(tracks - 1, K.left4)
+  const first = [...ladder, K.back4].map((s, i) => (i === 0 ? { ...s, from: lead } : s))
+  const others = ladder.flatMap((_, i) => {
+    const [head, ...tail] = fill(room(i + 1)) as [PlanStep, ...PlanStep[]]
+    return [{ ...head, from: `p${start + i + 1}.2` }, ...tail]
+  })
+  return [...first, ...fill(room(tracks)), ...others]
+}
+
+/** Where yard track k starts, measured along the main from the points of the lead turnout. */
+const katoYardStart = (k: number): number => 249 + 121.7 * (k - 1)
+/** How far past the end of a straight a track `offset` mm inside a curve of `radius` can run. */
+const insideCurve = (radius: number, offset: number): number =>
+  Math.sqrt(radius ** 2 - (radius - (offset - 13)) ** 2) - 25
+
+/**
+ * Kato: an oval with a yard inside it off a #4 turnout, and, with `siding`, a passing siding
+ * inside the other straight. Each straight is 562 mm and `n` more 248 mm sections.
+ */
+function katoOvalYard(
+  n: number,
+  curve: PlanStep,
+  radius: number,
+  tracks: number,
+  siding: boolean,
+): PlanStep[] {
+  const long = repeat(n, K.s248)
+  const near = [K.right4, K.s186, K.s186, K.s64, ...long] // p1 leads to the yard
+  const far = siding
+    ? [K.right4, K.s62, K.s248, ...long, left(K.left4)]
+    : [K.s248, K.s186, K.s64, K.s64, ...long]
+  const loop = [...near, ...repeat(4, curve), ...far, ...repeat(4, curve)]
+  const length = 562 + 248 * n
+  const yard = katoLadder(
+    loop.length,
+    'p1.2',
+    tracks,
+    (k) => length + insideCurve(radius, 32.7 * k) - katoYardStart(k),
+  )
+  if (!siding) return [...loop, ...yard]
+  // The siding: out of one turnout, alongside for a straight, and back into the other.
+  return [
+    ...loop,
+    ...yard,
+    { ...K.back4, from: `p${near.length + 5}.2` },
+    K.s64,
+    ...long,
+    left(K.c481),
+  ]
+}
+
+/**
+ * Kato: a double-track main with a double crossover, and a yard of #4 turnouts inside it.
+ * `across` is the number of 248 mm sections in each long side (at least three), `up` in each
+ * short side. Both tracks are 2 mm longer than that, which is what the #4 turnout adds.
+ */
+function katoDoubleTrackYard(across: number, up: number, tracks: number): PlanStep[] {
+  const rest = repeat(across - 3, K.s248)
+  const top = [K.s186, K.s64, ...repeat(across - 1, K.s248)]
+  const lap = (curve: PlanStep, bottom: PlanStep[]): PlanStep[] => [
+    ...bottom,
+    ...repeat(2, curve),
+    ...repeat(up, K.s248),
+    ...repeat(2, curve),
+    ...top,
+    ...repeat(2, curve),
+    ...repeat(up, K.s248),
+    ...repeat(2, curve),
+  ]
+  const outer = lap(K.c315, [K.crossover, K.s186, K.s186, K.s64, ...rest])
+  const inner = lap(K.curve, [{ ...K.right4, from: 'p1.3' }, K.s186, K.s124, ...rest])
+  const loops = [...outer, ...inner]
+  const length = across * 248 + 2
+  return [
+    ...loops,
+    ...katoLadder(
+      loops.length,
+      `p${outer.length + 1}.2`,
+      tracks,
+      (k) => length + insideCurve(282, 32.7 * k) - 310 - katoYardStart(k),
+    ),
+  ]
+}
+/** A piece of the inner track of `katoDoubleTrackYard`, in its far side, for a feeder. */
+const katoYardFeed = (across: number, up: number): string => `p${3 * across + 3 * up + 15}`
+
+/** Kato: a shelf with a lead and a three-track yard off a #4 ladder. */
+function katoShelfYard(): PlanStep[] {
+  const main = [K.s248, K.right4, K.s248, K.s248, K.s124, K.bumper]
+  return [
+    ...main,
+    { ...K.bumper, from: 'p1.0' },
+    ...katoLadder(main.length + 1, 'p2.2', 3, (k) => 620 - 124 * (k - 1)),
+  ]
+}
+
 const COFFEE = { type: 'coffee-table', minWidth: 48 * IN, minDepth: 24 * IN } as const
 const board = (width: number, depth: number) =>
   ({ type: 'open-grid', minWidth: width * IN, minDepth: depth * IN }) as const
@@ -1743,5 +1871,115 @@ export const PREMADE: PremadeDef[] = [
     feeders: [{ at: 'p' + (7 + 2 * 2 + 8 + 7 + 1), source: 'packB' }],
     roster: 2,
     table: board(108, 60),
+  },
+  {
+    id: 'kato-2x4-oval-yard',
+    name: '2 × 4, oval with yard',
+    shape: 'table',
+    catalog: 'kato-unitrack',
+    difficulty: 'some experience',
+    trains: 1,
+    description:
+      'A 2 × 4 ft board with a three-track yard inside the oval, off #4 turnouts that set the tracks 33 mm apart. Short locomotives and cars run best on curves this tight.',
+    steps: katoOvalYard(0, K.c249, 249, 3, false),
+    table: SMALL,
+    margin: 2 * IN,
+  },
+  {
+    id: 'kato-coffee-table-siding-spurs',
+    name: 'coffee table, passing siding and spurs',
+    shape: 'table',
+    catalog: 'kato-unitrack',
+    difficulty: 'some experience',
+    trains: 2,
+    description:
+      'A 24 × 48 in shadow-box coffee table with more to do under the glass: a passing siding where one train waits for another, and two spurs off #4 turnouts.',
+    steps: katoOvalYard(0, K.c249, 249, 2, true),
+    // The siding is 0.03 mm shorter than the main beside it.
+    slackJoints: 1,
+    table: COFFEE,
+    margin: 2 * IN,
+  },
+  {
+    id: 'kato-30x60-oval-siding-yard',
+    name: '30 × 60 in, passing siding and yard',
+    shape: 'table',
+    catalog: 'kato-unitrack',
+    difficulty: 'some experience',
+    trains: 2,
+    description:
+      'An oval on 282 mm radius curves with a passing siding in one straight and a three-track yard off the other, all on #4 turnouts.',
+    steps: katoOvalYard(1, K.curve, 282, 3, true),
+    // The siding is 0.03 mm shorter than the main beside it.
+    slackJoints: 1,
+    table: board(60, 30),
+  },
+  {
+    id: 'kato-3x6-oval-siding-yard',
+    name: '3 × 6 ft, passing siding and yard',
+    shape: 'table',
+    catalog: 'kato-unitrack',
+    difficulty: 'some experience',
+    trains: 2,
+    description:
+      'An oval on 315 mm radius curves with a long passing siding and a four-track yard inside it, the yard tracks 33 mm apart.',
+    steps: katoOvalYard(2, K.c315, 315, 4, true),
+    // The siding is 0.03 mm shorter than the main beside it.
+    slackJoints: 1,
+    table: board(72, 36),
+  },
+  {
+    id: 'kato-door-oval-siding-yard',
+    name: 'door layout, passing siding and yard',
+    shape: 'table',
+    catalog: 'kato-unitrack',
+    difficulty: 'some experience',
+    trains: 2,
+    description:
+      'A 36 × 80 in hollow-core door: a long oval with a passing siding and a five-track yard inside it.',
+    steps: katoOvalYard(3, K.curve, 282, 5, true),
+    // The siding is 0.03 mm shorter than the main beside it.
+    slackJoints: 1,
+    table: { type: 'door', minWidth: 80 * IN, minDepth: 36 * IN },
+  },
+  {
+    id: 'kato-4x8-double-track-yard',
+    name: '4 × 8 ft, double-track with crossover and yard',
+    shape: 'table',
+    catalog: 'kato-unitrack',
+    difficulty: 'some experience',
+    trains: 2,
+    description:
+      'Two trains on a double-track main round a 4 × 8 ft sheet, a double crossover to change tracks, and a four-track yard inside on #4 turnouts.',
+    steps: katoDoubleTrackYard(6, 1, 4),
+    feeders: [{ at: katoYardFeed(6, 1), source: 'packB' }],
+    roster: 2,
+    table: board(96, 48),
+  },
+  {
+    id: 'kato-5x9-double-track-yard',
+    name: '5 × 9 ft, double-track with crossover and yard',
+    shape: 'table',
+    catalog: 'kato-unitrack',
+    difficulty: 'some experience',
+    trains: 2,
+    description:
+      'A ping-pong table: two trains on a long double-track main, a double crossover, and a six-track yard inside on #4 turnouts.',
+    steps: katoDoubleTrackYard(7, 2, 6),
+    feeders: [{ at: katoYardFeed(7, 2), source: 'packB' }],
+    roster: 2,
+    table: board(108, 60),
+  },
+  {
+    id: 'kato-shelf-yard',
+    name: 'shelf, three-track yard',
+    shape: 'shelf',
+    catalog: 'kato-unitrack',
+    difficulty: 'first layout',
+    trains: 1,
+    description:
+      'A shelf with a lead and three yard tracks 33 mm apart, off a ladder of #4 turnouts. Sort cars between the tracks.',
+    steps: katoShelfYard(),
+    table: SHELF,
   },
 ]

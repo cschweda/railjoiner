@@ -93,12 +93,18 @@ describe.each(built)('$def.id', ({ def, doc, entry }) => {
     const circuit = solveCircuit(graph, doc.track.gaps, wiring, {}, index)
     expect([...circuit.shorted]).toEqual([])
     // A siding behind a power-routing turnout is dead until the turnout is thrown, as on the
-    // real thing, and a yard track may need one turnout thrown and the next one not. So a
-    // piece only counts as dead if none of these settings feeds it: all thrown, and all
-    // thrown but one.
+    // real thing, and a yard track may need some turnouts thrown and others not. So a piece
+    // only counts as dead if none of these settings feeds it: all thrown, all thrown but
+    // one, and all straight but one or two (the way into a track of a yard ladder).
     const turnouts = [...graph.items.values()].filter((i) => i.def?.routes).map((i) => i.id)
-    const thrown = Object.fromEntries(turnouts.map((id) => [id, 'diverge']))
-    const settings = [thrown, ...turnouts.map((id) => ({ ...thrown, [id]: 'straight' }))]
+    const all = (way: string) => Object.fromEntries(turnouts.map((id) => [id, way]))
+    const settings = [
+      all('diverge'),
+      ...turnouts.map((id) => ({ ...all('diverge'), [id]: 'straight' })),
+      ...turnouts.flatMap((a, i) =>
+        turnouts.slice(i).map((b) => ({ ...all('straight'), [a]: 'diverge', [b]: 'diverge' })),
+      ),
+    ]
     const others = settings.map((set) => solveCircuit(graph, doc.track.gaps, wiring, set, index))
     for (const other of others) expect([...other.shorted]).toEqual([])
     const dead = [...graph.items.values()]
