@@ -663,11 +663,11 @@ export function gradeCrossingsReport(
     }
     return { run, minX, minY, maxX, maxY }
   })
-  // Places already found, bucketed on a 20 mm grid, so the same crossing is not listed
-  // twice and each new one is compared only with those beside it.
-  const seen = new Map<string, { x: number; y: number }[]>()
   let work = 0
   for (const [id, road] of list) {
+    // Places already found on this road, bucketed on a 20 mm grid, so the same crossing is
+    // not listed twice and each new one is compared only with those beside it.
+    const seen = new Map<string, { x: number; y: number }[]>()
     for (let i = 0; i + 1 < road.points.length; i++) {
       const [ax, ay] = road.points[i]!
       const [bx, by] = road.points[i + 1]!
@@ -701,7 +701,7 @@ export function gradeCrossingsReport(
           let known = false
           for (let dx = -1; dx <= 1 && !known; dx++) {
             for (let dy = -1; dy <= 1 && !known; dy++) {
-              const bucket = seen.get(`${id}:${cx + dx},${cy + dy}`) ?? []
+              const bucket = seen.get(`${cx + dx},${cy + dy}`) ?? []
               // Looking for a duplicate is work too, and is charged like the rest.
               work += 1 + bucket.length
               known = bucket.some((f) => Math.hypot(f.x - x, f.y - y) < 20)
@@ -709,7 +709,7 @@ export function gradeCrossingsReport(
           }
           if (work > MAX_SCENERY_WORK) return { crossings: found, complete: false }
           if (known) continue
-          const key = `${id}:${cx},${cy}`
+          const key = `${cx},${cy}`
           seen.set(key, [...(seen.get(key) ?? []), { x, y }])
           found.push({ x, y, road: id })
           if (found.length >= MAX_GRADE_CROSSINGS) return { crossings: found, complete: false }

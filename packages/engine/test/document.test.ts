@@ -181,3 +181,20 @@ describe('commands', () => {
     expect(next.track.gaps).toEqual({ 'p11.0': { rails: 'a' } })
   })
 })
+
+describe('ids in a layout file', () => {
+  it('are refused when they are enormous', async () => {
+    const { newLayout: fresh, validateLayout: valid } = await import('../src')
+    const doc = fresh('lay_1', 'test')
+    const piece = { part: 'test:S', x: 0, y: 0, rot: 0, z: [0, 0] }
+    expect(valid({ ...doc, track: { ...doc.track, pieces: { p1: piece } } }).ok).toBe(true)
+    const long = 'p'.repeat(65)
+    expect(valid({ ...doc, track: { ...doc.track, pieces: { [long]: piece } } }).ok).toBe(false)
+    expect(
+      valid({ ...doc, track: { ...doc.track, gaps: { [`${long}.1`]: { rails: 'both' } } } }).ok,
+    ).toBe(false)
+    expect(valid({ ...doc, track: { ...doc.track, gaps: { 'p1.1': { rails: 'both' } } } }).ok).toBe(
+      true,
+    )
+  })
+})

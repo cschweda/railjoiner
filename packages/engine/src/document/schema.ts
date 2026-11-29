@@ -12,7 +12,8 @@ const finite = z.number().min(-MAX_LENGTH).max(MAX_LENGTH)
 /** The most pieces, flex runs or segments a layout file may hold. */
 const MAX_ITEMS = 5_000
 const MAX_SEGMENTS = 16
-const idKey = z.string().regex(/^[A-Za-z0-9_-]+$/)
+/** Ids are short: the app makes ones like `p12`. A file with enormous ids is refused. */
+const idKey = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/)
 
 export const placementSchema = z.strictObject({
   part: z.string().min(1),
@@ -42,7 +43,7 @@ export const trackSchema = z.strictObject({
     message: 'too many flex runs',
   }),
   /** Insulated joints, keyed by endpoint (`piece.index`). */
-  gaps: z.record(z.string().regex(/^[A-Za-z0-9_-]+\.\d+$/), gapSchema),
+  gaps: z.record(z.string().regex(/^[A-Za-z0-9_-]{1,64}\.\d{1,2}$/), gapSchema),
   /** What holds raised track up: a foam incline (the default) or the maker's piers. */
   support: z.enum(['foam', 'piers']).optional(),
 })
