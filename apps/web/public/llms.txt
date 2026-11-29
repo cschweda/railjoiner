@@ -1,0 +1,34 @@
+# Railjoiner
+
+> Railjoiner is a free, open source planner for N-scale (1:160) model railroad layouts. It runs entirely in the browser at https://railjoiner.com: no account, nothing to install, and layouts are saved on the user's own computer. MIT licensed.
+
+Railjoiner is an application, not a set of articles. The landing page describes it; the screens under /app/ are the tool itself and need JavaScript.
+
+What it does:
+
+- Lays sectional and flex track from maker catalogs (Atlas Code 80 and Kato Unitrack; Atlas Code 55 and Peco Code 55 as short lists), with heights, grades and a list of layout checks.
+- Produces a parts list with the makers' part numbers and packs to buy.
+- Draws a benchwork frame with a cut list, including a shadow-box coffee table with a glass top.
+- Offers premade layouts from 2 x 4 ft to 4 x 8 ft, and L and U shapes, each with suggested scenery.
+- Wires the plan and runs trains on it, in DC with power packs and block switches or in DCC, seen from above, from trackside in 3D, or from the cab.
+- Adds foam hills, lakes, roads, buildings and trees; works out tunnels, bridges and grade crossings; prints full-size foam cutting templates; and renders a photo of the scene.
+
+Good to know when describing it:
+
+- Catalog part numbers and dimensions are still being checked against the makers' catalogs. Entries not yet verified are marked in the parts list.
+- Locomotive performance figures are generic, not measurements of real models.
+- DCC is modeled as an idea (a throttle and momentum per train), not as an emulation of a command station.
+
+## The site
+
+- [Railjoiner](https://railjoiner.com/): what it is and what works today
+- [Layouts](https://railjoiner.com/app/layouts/): the library of premade layouts
+- [Plan](https://railjoiner.com/app/plan/): the track editor
+
+## Source and documents
+
+- [Source code](https://github.com/cschweda/railjoiner): the repository, MIT licensed
+- [Design document](https://github.com/cschweda/railjoiner/blob/main/docs/DESIGN.md): goals, the layout file format, catalogs, run mode, rendering and decisions
+- [Progress](https://github.com/cschweda/railjoiner/blob/main/docs/PROGRESS.md): what is built, what is unverified or untested, and what is left
+- [Benchwork guide](https://github.com/cschweda/railjoiner/blob/main/docs/BENCHWORK.md): measurements and advice for each benchwork style
+- [Changelog](https://github.com/cschweda/railjoiner/blob/main/CHANGELOG.md)

@@ -68,6 +68,11 @@ export interface EditorHost {
   /** Says what just happened, for the status line and screen readers. */
   announce(message: string): void
   selectionChanged(selection: EditorSelection): void
+  /**
+   * A menu was asked for, by right-click or from the keyboard: on a piece (now selected), or
+   * on the empty table. `at` is a point on the screen.
+   */
+  contextMenu?(at: { x: number; y: number }, pieceId: string | null): void
 }
 
 const NS = 'http://www.w3.org/2000/svg'
@@ -175,6 +180,7 @@ export class EditorView {
     this.svg.addEventListener('pointercancel', (e) => this.onPointerUp(e), { signal })
     this.svg.addEventListener('wheel', (e) => this.onWheel(e), { signal, passive: false })
     container.addEventListener('keydown', (e) => this.onKeyDown(e), { signal })
+    container.addEventListener('contextmenu', (e) => this.onContextMenu(e), { signal })
 
     this.resize = new ResizeObserver(() => this.onResize())
     this.resize.observe(container)
@@ -999,6 +1005,42 @@ export class EditorView {
     this.host.announce(`${label} ${info.part.partNumber}`)
   }
 
+  /** Right-click, or the menu key: select what was pointed at and ask the page for its menu. */
+  private onContextMenu(e: MouseEvent): void {
+    if (!this.host.contextMenu) return
+    e.preventDefault()
+    const target = e.target as Element
+    const pointed =
+      target.closest<SVGGElement>('[data-piece]')?.dataset.piece ??
+      (target.closest<SVGGElement>('[data-end]')?.dataset.end
+        ? itemIdOf(target.closest<SVGGElement>('[data-end]')!.dataset.end!)
+        : null)
+    // From the keyboard there is no pointer: the menu is for the piece that is selected.
+    const byKeyboard = e.button !== 2 && e.detail === 0
+    const id = pointed ?? (byKeyboard ? this.sel.piece : null)
+    let at = { x: e.clientX, y: e.clientY }
+    if (id && id !== this.sel.piece) {
+      if (this.armed) this.disarm()
+      this.setSelection(id, null)
+      this.render()
+      this.announceSelection()
+    }
+    if (byKeyboard || (!e.clientX && !e.clientY)) {
+      const box = (
+        (id && this.svg.querySelector(`[data-piece="${id}"]`)) ||
+        this.svg
+      ).getBoundingClientRect()
+      at = { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+    }
+    if (id) this.focusCurrent()
+    this.host.contextMenu(at, id)
+  }
+
+  /** Deletes the selected piece, as the Delete key does. */
+  deleteCurrent(): void {
+    this.deleteSelected()
+  }
+
   private deleteSelected(): void {
     if (!this.sel.piece || !this.canEdit()) return
     const id = this.sel.piece
@@ -1032,6 +1074,20 @@ export class EditorView {
     const handled = (): void => {
       e.preventDefault()
       e.stopPropagation()
+    }
+
+    // The menu key, or Shift+F10: the menu for the selected piece. Browsers send their own
+    // context-menu event for these too, but not all of them do, so it is handled here.
+    if (key === 'ContextMenu' || (key === 'F10' && e.shiftKey)) {
+      if (!this.host.contextMenu) return
+      handled()
+      const id = this.sel.piece
+      const box = (
+        (id && this.svg.querySelector(`[data-piece="${id}"]`)) ||
+        this.svg
+      ).getBoundingClientRect()
+      this.host.contextMenu({ x: box.left + box.width / 2, y: box.top + box.height / 2 }, id)
+      return
     }
 
     if (mod && (key.toLowerCase() === 'z' || key.toLowerCase() === 'y')) {

@@ -1,13 +1,15 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { catalogIndex } from '@railjoiner/catalogs'
+import { catalogIndex, structureSpec } from '@railjoiner/catalogs'
 import {
   PartIndex,
   buildGraph,
   layoutChecks,
   parseLayout,
+  pointInOutline,
   rulesOf,
+  sceneryChecks,
   serializeLayout,
   type Catalog,
 } from '@railjoiner/engine'
@@ -60,6 +62,36 @@ describe.each(built)('$def.id', ({ def, doc, entry }) => {
       (c) => c.kind !== 'slack' && c.kind !== 'cross-member',
     )
     expect(problems).toEqual([])
+  })
+
+  it('comes with a scene that is on the table and clear of the track', () => {
+    const terrain = doc.terrain!
+    const scenery = doc.scenery!
+    expect(sceneryChecks(graph, terrain, scenery, structureSpec, rulesOf(doc).clearance)).toEqual(
+      [],
+    )
+    const on = (x: number, y: number) => pointInOutline(x, y, doc.benchwork.outline)
+    for (const hill of Object.values(terrain.hills)) {
+      for (const [x, y] of hill.layers[0]!) expect(on(x, y)).toBe(true)
+    }
+    for (const lake of Object.values(terrain.water)) {
+      for (const [x, y] of lake.outline) expect(on(x, y)).toBe(true)
+    }
+    for (const s of Object.values(scenery.structures)) expect(on(s.x, s.y)).toBe(true)
+    for (const t of Object.values(scenery.trees)) expect(on(t.x, t.y)).toBe(true)
+    // Every layout has room for something.
+    expect(
+      Object.keys(terrain.hills).length +
+        Object.keys(terrain.water).length +
+        Object.keys(scenery.trees).length,
+    ).toBeGreaterThan(0)
+  })
+
+  it('fits the table it is named for', () => {
+    if (def.table?.minWidth) expect(entry.width).toBeCloseTo(def.table.minWidth, 3)
+    if (def.table?.minDepth && def.shape === 'table') {
+      expect(entry.depth).toBeCloseTo(def.table.minDepth, 3)
+    }
   })
 
   it('matches its generated file and has a loader', () => {

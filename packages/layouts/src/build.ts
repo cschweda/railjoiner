@@ -22,6 +22,7 @@ import {
 } from '@railjoiner/engine'
 import type { PremadeDef, Shape } from './defs'
 import { trackPoints } from './outline'
+import { suggestScene } from './scene'
 
 /** What the library screen needs to show a tile, without loading the layout itself. */
 export interface PremadeEntry {
@@ -87,8 +88,14 @@ export function buildPremade(
   const track = trackBounds(buildGraph({ pieces: laid.pieces, flex: laidFlex }, index))
 
   // The table is the track plus a margin, rounded up to a whole inch and centered.
-  const width = Math.max(upToInch(track.width + 2 * MARGIN), def.table?.minWidth ?? 0)
-  const depth = Math.max(upToInch(track.depth + 2 * MARGIN), def.table?.minDepth ?? 0)
+  const width = Math.max(
+    upToInch(track.width + 2 * (def.margin ?? MARGIN)),
+    def.table?.minWidth ?? 0,
+  )
+  const depth = Math.max(
+    upToInch(track.depth + 2 * (def.margin ?? MARGIN)),
+    def.table?.minDepth ?? 0,
+  )
   const dx = (width - track.width) / 2 - track.minX
   const dy = (depth - track.depth) / 2 - track.minY
   // Positions keep full precision: rounding them would open the joints.
@@ -178,6 +185,11 @@ export function buildPremade(
   for (let n = 2; n <= (def.roster ?? 1); n++) {
     doc.roster[`r${n}`] = { loco: 'generic:four-axle-diesel', cars: 3 }
   }
+
+  // A starting scene in the open ground, which whoever opens the layout can leave behind.
+  const scene = suggestScene(def.id, graph, outline)
+  doc.terrain = scene.terrain
+  doc.scenery = scene.scenery
 
   const size = boundsOf(outline)
   return {

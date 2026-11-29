@@ -1,3 +1,6 @@
+import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+
 const title = 'railjoiner'
 const description =
   'Plan an N-scale layout, build the benchwork, run the trains. Free and open source, in your browser.'
@@ -17,7 +20,34 @@ const plausible = analytics
     ]
   : []
 
+// The version About shows, and the commit it was built from. Netlify gives the commit in
+// COMMIT_REF; elsewhere git is asked, and a build outside a checkout simply has none.
+const version = (
+  JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
+    version: string
+  }
+).version
+function git(args: string): string {
+  try {
+    return execSync(`git ${args}`, { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim()
+  } catch {
+    return ''
+  }
+}
+const commit = (process.env.COMMIT_REF ?? '').slice(0, 7) || git('rev-parse --short=7 HEAD')
+const commitDate = git('log -1 --format=%cs')
+
+// A deploy that is not the production site (the staging branch, a pull request preview) asks
+// search engines to leave it alone, so only railjoiner.com is indexed.
+const preview = Boolean(process.env.CONTEXT) && process.env.CONTEXT !== 'production'
+
 export default defineNuxtConfig({
+  runtimeConfig: {
+    // When this build was made: the "last changed" date the landing page declares.
+    public: { builtAt: new Date().toISOString() },
+  },
   compatibilityDate: '2026-11-01',
   modules: ['@nuxt/ui'],
   css: [
@@ -63,6 +93,8 @@ export default defineNuxtConfig({
       meta: [
         { name: 'description', content: description },
         { name: 'color-scheme', content: 'dark light' },
+        { name: 'author', content: 'Christopher Schweda' },
+        ...(preview ? [{ name: 'robots', content: 'noindex, nofollow' }] : []),
         { property: 'og:title', content: title },
         { property: 'og:description', content: description },
         { property: 'og:type', content: 'website' },
@@ -85,6 +117,13 @@ export default defineNuxtConfig({
     // that may never use them. Heavy things are fetched when first needed, so drop the hints.
     'build:manifest': (manifest) => {
       for (const entry of Object.values(manifest)) entry.dynamicImports = []
+    },
+  },
+  vite: {
+    define: {
+      __RAILJOINER_VERSION__: JSON.stringify(version),
+      __RAILJOINER_COMMIT__: JSON.stringify(commit),
+      __RAILJOINER_COMMIT_DATE__: JSON.stringify(commitDate),
     },
   },
   typescript: { strict: true },

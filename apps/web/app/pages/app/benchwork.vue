@@ -16,7 +16,10 @@ import {
   type Benchwork,
   type OutlineShape,
   type StyleId,
+  CLEAR_HEIGHT,
+  shadowBox,
 } from '@railjoiner/engine'
+import { menuPoint, openMenu, type MenuItem } from '~/lib/menu'
 import { announce, session } from '~/lib/session'
 import { formatLength, fromDisplay, toDisplay } from '~/lib/units'
 
@@ -92,6 +95,54 @@ function toggleEdge(i: number, on: boolean) {
     ...bench.value,
     reachable: [...next].sort((a, b) => a - b),
   })
+}
+
+/**
+ * The right-click menu on the top view: for the edge of the table nearest the pointer, and
+ * for what the drawing shows.
+ */
+function onBenchMenu(e: MouseEvent) {
+  const at = menuPoint(e)
+  const svg = e.currentTarget as SVGSVGElement
+  const items: MenuItem[] = []
+  let title = 'the benchwork'
+  if (!at.byKeyboard) {
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse())
+    let nearest = -1
+    let best = Math.max(bounds.value.width, bounds.value.depth) * 0.12
+    edges.value.forEach(([[x1, y1], [x2, y2]], i) => {
+      const vx = x2 - x1
+      const vy = y2 - y1
+      const len = vx * vx + vy * vy
+      const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - x1) * vx + (p.y - y1) * vy) / len))
+      const d = Math.hypot(p.x - x1 - t * vx, p.y - y1 - t * vy)
+      if (d < best) {
+        best = d
+        nearest = i
+      }
+    })
+    if (nearest >= 0) {
+      const on = reachable.value.has(nearest)
+      title = `edge ${nearest + 1} of the table`
+      items.push({
+        label: on ? 'I cannot stand at this edge' : 'I can stand at this edge',
+        run: () => toggleEdge(nearest, !on),
+        disabled: session.readOnly.value,
+      })
+    }
+  }
+  items.push(
+    {
+      label: showTrack.value ? 'hide the track' : 'show the track',
+      run: () => (showTrack.value = !showTrack.value),
+    },
+    {
+      label: showReach.value ? 'stop shading what is hard to reach' : 'shade what is hard to reach',
+      run: () => (showReach.value = !showReach.value),
+    },
+    { label: 'print', run: print },
+  )
+  openMenu(at, title, items)
 }
 
 function setSpace(key: 'width' | 'depth', value: string) {
@@ -188,6 +239,20 @@ const hardware = computed(() => {
   if (l.levelers) rows.push({ name: 'leveling T-nut and bolt', quantity: l.levelers })
   return rows
 })
+/** The case and glass of a coffee table built from scratch. */
+const box = computed(() => shadowBox(bench.value))
+/** The tallest hill on the layout, to check it fits under the glass. */
+const tallest = computed(() => {
+  const terrain = doc.value.terrain
+  if (!terrain) return 0
+  return Math.max(0, ...Object.values(terrain.hills).map((h) => h.layers.length * terrain.sheet))
+})
+function setClear(value: string) {
+  const mm = fromDisplay(value, units.value)
+  if (mm === null) return
+  const clearHeight = Math.max(CLEAR_HEIGHT.min, Math.min(CLEAR_HEIGHT.max, mm))
+  commit('changed the height under the glass', { ...bench.value, clearHeight })
+}
 const tooLong = computed(() => list.value.stock.flatMap((s) => s.tooLong))
 
 function print() {
@@ -233,7 +298,13 @@ function print() {
           <button type="button" class="tx" @click="print">print</button>
         </div>
 
-        <svg class="bw" role="img" :aria-label="drawingLabel" :viewBox="viewBox">
+        <svg
+          class="bw"
+          role="img"
+          :aria-label="drawingLabel"
+          :viewBox="viewBox"
+          @contextmenu.prevent="onBenchMenu"
+        >
           <defs>
             <clipPath id="bw-clip"><polygon :points="points" /></clipPath>
             <mask
@@ -721,6 +792,79 @@ function print() {
       <p class="lb">
         boards are counted as 8 ft lengths, cutting the longest pieces first. screws, glue and
         wiring are not listed.
+      </p>
+    </section>
+
+    <section v-if="bench.type === 'coffee-table'" style="margin-top: 20px" aria-labelledby="box-h">
+      <h2 id="box-h" class="lb">the case and the glass top</h2>
+      <template v-if="box">
+        <div class="num-field no-print" style="max-width: 420px">
+          <label class="lb" for="clear-h" style="flex: 1 1 200px">
+            clear height under the glass, {{ unitName }} (5 to 8 in)
+          </label>
+          <input
+            id="clear-h"
+            type="number"
+            :step="units === 'in' ? 0.5 : 10"
+            inputmode="decimal"
+            :value="toDisplay(box.clear, units)"
+            :disabled="session.readOnly.value"
+            @change="setClear(($event.target as HTMLInputElement).value)"
+          />
+        </div>
+        <p v-if="tallest > box.clear - 12" class="notice" role="alert" data-test="too-tall">
+          The tallest hill is {{ fmt(tallest) }} high, which leaves no room under the glass at
+          {{ fmt(box.clear) }}. Raise the clear height, or take a layer off the hill.
+        </p>
+        <div class="table-wrap">
+          <table class="tbl" data-test="shadow-box">
+            <caption class="sr-only">
+              what to cut and order for the case and the glass
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">piece</th>
+                <th scope="col">size</th>
+                <th scope="col" class="num">quantity</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(s, i) in box.sides" :key="i">
+                <th scope="row" style="font-weight: 400">
+                  {{ i === 0 ? 'long side' : 'short side' }}, 3/4 in plywood or board
+                </th>
+                <td>{{ fmt(s.length) }} long, {{ fmt(box.sideHeight) }} tall</td>
+                <td class="num">{{ s.quantity }}</td>
+              </tr>
+              <tr>
+                <th scope="row" style="font-weight: 400">
+                  ledge for the glass, 3/4 in square strip
+                </th>
+                <td>{{ fmt(box.ledge) }} in all, mitred to fit inside the sides</td>
+                <td class="num">1</td>
+              </tr>
+              <tr>
+                <th scope="row" style="font-weight: 400">
+                  tempered glass, 1/4 in thick, polished edges
+                </th>
+                <td data-test="glass">{{ fmt(box.glass.width) }} × {{ fmt(box.glass.depth) }}</td>
+                <td class="num">1</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="max-width: 640px; margin: 8px 0 0; font-size: 15px" data-test="box-how">
+          Fix the four sides round the outside of the frame, flush with its bottom edge; the long
+          sides cover the ends of the short ones. Fix the ledge inside them with its top
+          {{ fmt(box.ledgeDrop) }} below their top edge, so the glass sits flush. That leaves
+          {{ fmt(box.clear) }} from the ground of the layout to the glass, and puts the top of the
+          glass {{ fmt(box.top) }} from the floor. The glass is sized 1/16 in short all round so it
+          lifts out: measure the finished opening before you order it.
+        </p>
+      </template>
+      <p v-else style="max-width: 640px; margin: 8px 0 0; font-size: 15px">
+        The sides and the glass are worked out for a rectangular top. For another shape, build the
+        sides round the frame and have the glass cut to a template of the finished opening.
       </p>
     </section>
   </AppFrame>

@@ -30,7 +30,7 @@
 | Layout checks list from the engine | Done |
 | Catalog update notice when a layout opens against a newer catalog | Done |
 
-## Done: Phase 3, premade layouts and benchwork (suggested scenery left out)
+## Done: Phase 3, premade layouts and benchwork
 
 | Part | State |
 |---|---|
@@ -41,14 +41,16 @@
 | Reach overlay, edges you can stand at, fit check against a space | Done |
 | Checks: track off the table, turnout out of reach, turnout over a cross member | Done |
 | Layout library: tiles by shape, filters, preview with parts, open as a copy | Done |
-| Premade layouts | **All 22**, in 28 files |
-| Suggested scenery that comes along with a premade layout | Not done |
+| Premade layouts | **All 22, and six more by board size**, in 34 files |
+| Suggested scenery that comes along with a premade layout | Done, by rule |
 
 Each layout is generated from a list of steps and tested to close and to pass every check on its own tabletop.
 
 - **In both systems (6):** basic oval, oval with passing siding, oval with spur, double-track main, shelf with one spur, shelf with runaround.
 - **Atlas Code 80 only (14):** door layout with yard, oval with reversing loop, double-track elevated loop, twice around, figure 8 over and under, dogbone, all five L plans, switching puzzle, both U plans.
 - **Kato Unitrack only (2):** double-track with crossovers, figure 8 with crossing.
+
+- **By board size (6, new):** coffee table, oval with spur (Atlas) and coffee table, oval (Kato), both 24 × 48 in; 4 × 8 ft twice around with yard and 4 × 8 ft double-track main with yard (Atlas); 2 × 4 ft oval with two spurs (Atlas) and 2 × 4 ft oval with spur (Kato).
 
 Why some are in one system only:
 
@@ -115,17 +117,21 @@ Why some are in one system only:
 
 ## How it is checked
 
-293 unit tests and 23 browser tests: axe-core on every screen in both themes, and a walkthrough for each phase. The newest ones run a train through the reversing loop while throwing its switch, run two trains from two packs and then in DCC, put a feeder through a block switch, draw a road and a hill by hand, and render a photo and check it is a real picture. First-load JavaScript and CSS are 314 KB of the 400 KB budget; the 3D view and the photo renderer (200 KB together) are fetched only when asked for. CI runs all of it on every push to `staging`.
+407 unit tests and 32 browser tests: axe-core on every screen in both themes, and a walkthrough for each phase. The newest ones run a train through the reversing loop while throwing its switch, run two trains from two packs and then in DCC, put a feeder through a block switch, draw a road and a hill by hand, and render a photo and check it is a real picture. First-load JavaScript and CSS are 300 KB of the 400 KB budget. The 3D view, the photo renderer and the 34 premade layout files are fetched only when asked for and are not counted; the check fails if any page loads one up front. CI runs all of it on every push to `staging`.
 
-**Not yet checked:** nothing has been deployed to Netlify, so `netlify.toml` is untested. Tested in Chromium only, and the 3D view and the photo only in headless Chromium's software renderer: I have looked at one photo, of the figure 8 at 12 passes, and it is correct but grainy. How long a photo takes on a real graphics card, and how it looks at 400 passes, I have not seen. **The cutting templates have not been printed.** Nobody has built a frame from the cut list, or a layout from one of the twelve new plans. The locomotive figures are invented. The browser tests step the simulation directly instead of waiting on the clock.
+**Deployed:** production is live at railjoiner.netlify.app from `main` as of the first merge (2026-11-29), and `staging` deploys to staging--railjoiner.netlify.app on every push. The landing page scores 100 in all four Lighthouse categories on desktop. The custom domain is not set up yet.
+
+**Not yet checked:** Tested in Chromium only, and the 3D view and the photo only in headless Chromium's software renderer: I have looked at one photo, of the figure 8 at 12 passes, and it is correct but grainy. How long a photo takes on a real graphics card, and how it looks at 400 passes, I have not seen. **The cutting templates have not been printed.** Nobody has built a frame from the cut list, or a layout from one of the twelve new plans. The locomotive figures are invented. The browser tests step the simulation directly instead of waiting on the clock.
 
 ## Next
 
-1. You verify the catalog facts listed below. The two new catalogs most of all: their turnout shapes are stand-ins.
+1. Set `RESEND_API_KEY`, `REPORT_TO` and `REPORT_FROM` in Netlify so reports can be emailed, and send one to see it arrive.
+2. You verify the catalog facts listed below. The two new catalogs most of all: their turnout shapes are stand-ins.
 2. Connect the repository to Netlify with `staging` as a branch deploy, and look at the result.
 3. Try the app in Safari and Firefox, on a tablet, and with a screen reader.
 4. Print a cutting template and measure the calibration bar.
-5. What is left of the design: suggested scenery for the premade layouts, Kato versions of the Atlas-only plans, and a design pass on the screens that were built without a mockup.
+5. Set up DNS for railjoiner.com.
+6. What is left of the design: Kato versions of the Atlas-only plans, more layouts by board size, and a design pass on the screens that were built without a mockup.
 
 ## Catalog facts to verify
 
@@ -247,6 +253,19 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - **A layout is stored as a plain copy, and a failed save is shown.** A reactive array left inside a layout made the browser's database refuse the whole thing, silently. My own test found it.
 - **The grade-crossing search has a work budget**, after a security review pointed out that a file with many long roads could stall the page.
 
+## Decisions made after the first release to production
+
+- **Suggested scenery is worked out by rule, not drawn by hand**, so every layout has some and a test can check it. It keeps clear of the track, so it never makes a tunnel.
+- **A premade layout's scenery can be left behind** with a switch in the library; it is on by default.
+- **The 2 × 4 ft layouts have 2 in of clear table at the edge**, not 2 1/2 in, because the tightest standard curves leave no more.
+- **The 4 × 8 ft twice-around's yard is short** (three tracks of one to three cars). The level side of the main line is the only place a yard can leave it without switching on a grade, and that leaves little length.
+- **A coffee table is a shadow box built from scratch**: sides round the frame, a ledge, and a glass top, with 5 to 8 in clear under the glass. Its default height puts the glass 18 in from the floor. The sizes are worked out for a rectangular top only. Nobody has built one from this list.
+- **Settings and About follow Drafter's.** Units and theme moved from the index column into Settings. About shows the version, now 0.1.0, with the build's commit.
+- **Reports are the one thing that is not a static file.** A Netlify Function, taken from Drafter's, emails a report through Resend. Without its three environment variables the forms open a GitHub issue instead, so nothing depends on it. **The function has not sent a real email yet**: its logic is tested with a stand-in for Resend, and the forms are tested with a stand-in for the function.
+- **Every report carries the version, system and browser**, shown in the form before it is sent. It cannot be switched off, because a report without them is hard to act on. Layout names and contents are never included.
+- **The maker is named** in About and in the page's author tags, as Drafter names him.
+- **Right-click opens the app's menu, not the browser's**, on the four drawings. Everything in a menu is also in the side panel, so nothing depends on a right mouse button.
+
 ## Known gaps
 
 - No way to delete a saved layout from the browser.
@@ -258,6 +277,7 @@ Each of these is now written into `docs/DESIGN.md` (draft 7) where it changes th
 - Foam for the hills is counted on the scenery view, not in the parts list.
 - Scenery is not shown on the plan or the 2D run view.
 - No sound, no signals. A wheelset bridging a gap between two packs is not modeled.
+- The scenery, benchwork and run drawings cannot take keyboard focus, so their right-click menus open by pointer only; the plan's opens from the keyboard too.
 - Roads do not appear in the cutting templates or the parts list, and cannot be reshaped after they are made, only moved, widened or removed.
 - The photo can only be made from the scenery screen, not from the run screen, so it has no train in it.
 - Kato Unitrack, Atlas Code 55 and Peco Code 55 have no pier parts, so their raised track is not counted in the parts list.

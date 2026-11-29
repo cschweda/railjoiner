@@ -188,3 +188,57 @@ describe('benchwork in the document', () => {
     expect(parseLayout({ ...doc, benchwork: { ...doc.benchwork, extra: 1 } }).ok).toBe(false)
   })
 })
+
+describe('the shadow box for a coffee table', () => {
+  it('gives the sides, the ledge and the glass for a 24 x 48 in table', async () => {
+    const {
+      shadowBox,
+      STYLES: styles,
+      outlineFor: outline,
+      validateLayout: valid,
+      newLayout: fresh,
+    } = await import('../src')
+    const IN = 25.4
+    const style = styles['coffee-table']
+    const table = {
+      type: 'coffee-table' as const,
+      outline: outline({ kind: 'rectangle', width: 48 * IN, depth: 24 * IN }),
+      railHeight: style.railHeight,
+      crossMemberSpacing: style.crossMemberSpacing,
+      lumber: style.lumber,
+      legs: '2x2' as const,
+    }
+    const box = shadowBox(table)!
+    expect(box.clear).toBe(6 * IN)
+    // 1x4 frame (3 1/2 in), 2 in of foam, 6 in clear, 1/4 in of glass.
+    expect(box.sideHeight / IN).toBeCloseTo(11.75, 6)
+    expect(box.sides.map((s) => s.quantity)).toEqual([2, 2])
+    expect(box.sides[0]!.length / IN).toBeCloseTo(49.5, 6)
+    expect(box.sides[1]!.length / IN).toBeCloseTo(24, 6)
+    expect(box.ledge / IN).toBeCloseTo(144, 6)
+    expect(box.glass.width).toBeCloseTo(48 * IN - 3, 6)
+    expect(box.glass.depth).toBeCloseTo(24 * IN - 3, 6)
+    expect(box.glass.thickness).toBe(6.35)
+    // The glass ends up at coffee-table height.
+    expect(box.top / IN).toBeCloseTo(18, 6)
+
+    // The clear height is kept between 5 and 8 in, and is saved with the layout.
+    expect(shadowBox({ ...table, clearHeight: 8 * IN })!.clear).toBe(8 * IN)
+    expect(shadowBox({ ...table, clearHeight: 30 * IN })!.clear).toBe(8 * IN)
+    expect(shadowBox({ ...table, clearHeight: 2 * IN })!.clear).toBe(5 * IN)
+    expect(valid({ ...fresh('c', 'c'), benchwork: { ...table, clearHeight: 7 * IN } }).ok).toBe(
+      true,
+    )
+
+    // Only a coffee table has one, and only a rectangle can have its glass sized by rule.
+    expect(shadowBox({ ...table, type: 'open-grid' })).toBeNull()
+    const l = outline({
+      kind: 'L',
+      width: 48 * IN,
+      depth: 24 * IN,
+      cutWidth: 12 * IN,
+      cutDepth: 8 * IN,
+    })
+    expect(shadowBox({ ...table, outline: l })).toBeNull()
+  })
+})

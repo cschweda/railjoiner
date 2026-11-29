@@ -61,14 +61,43 @@ watch(
 
 /** The shopping list for the selected layout, loaded with its catalog when it is chosen. */
 const parts = shallowRef<ReturnType<typeof partsList> | null>(null)
+/** The selected layout itself, for drawing its suggested scenery over the preview. */
+const preview = shallowRef<Awaited<ReturnType<typeof loadPremade>> | null>(null)
+/** Whether the suggested scenery comes along when the layout is opened. */
+const withScenery = ref(true)
+const scene = computed(() => {
+  const doc = preview.value
+  if (!doc || !withScenery.value) return null
+  return {
+    hills: Object.values(doc.terrain?.hills ?? {}).map((h) => h.layers),
+    lakes: Object.values(doc.terrain?.water ?? {}).map((w) => w.outline),
+    structures: Object.values(doc.scenery?.structures ?? {}),
+    trees: Object.values(doc.scenery?.trees ?? {}),
+  }
+})
+const sceneText = computed(() => {
+  const s = scene.value
+  if (!s) return ''
+  const bits = [
+    s.hills.length ? `${s.hills.length === 1 ? 'a hill' : `${s.hills.length} hills`}` : '',
+    s.lakes.length ? 'a lake' : '',
+    s.structures.length ? 'a house' : '',
+    s.trees.length ? `${s.trees.length} trees` : '',
+  ].filter(Boolean)
+  return bits.join(', ')
+})
+const poly = (outline: readonly (readonly [number, number])[]) =>
+  outline.map((p) => p.join(',')).join(' ')
 watch(
   selectedId,
   async (id) => {
     parts.value = null
+    preview.value = null
     const entry = premadeIndex.find((e) => e.id === id)
     if (!entry) return
     const [doc, catalog] = await Promise.all([loadPremade(entry.id), loadCatalog(entry.catalog)])
     if (selectedId.value !== id) return
+    preview.value = doc
     const index = new PartIndex([catalog])
     parts.value = partsList(
       doc,
@@ -86,7 +115,7 @@ async function open() {
   if (!selected.value || busy.value) return
   busy.value = true
   try {
-    await openPremade(selected.value.id)
+    await openPremade(selected.value.id, { scenery: withScenery.value })
     await navigateTo('/app/plan')
   } finally {
     busy.value = false
@@ -164,9 +193,9 @@ async function blank() {
         </p>
         <p class="lb" style="max-width: 520px; margin: 16px 0 0">
           Every premade layout opens as an ordinary plan of your own. Stretch it or add a siding,
-          and the parts list follows. All 22 planned layouts are here. Each comes in Atlas Code 80
-          or Kato Unitrack, and some in both: a layout is only offered in a track system whose
-          pieces close it.
+          and the parts list follows. Each comes in Atlas Code 80 or Kato Unitrack, and some in
+          both: a layout is only offered in a track system whose pieces close it. The suggested
+          scenery is a starting point, and can be left behind.
         </p>
         <div class="row">
           <button type="button" class="tx" :disabled="busy" @click="blank">start blank</button>
@@ -181,11 +210,39 @@ async function blank() {
           <svg
             class="preview"
             role="img"
-            :aria-label="`track plan of ${selected.name}: ${selected.description}`"
+            :aria-label="`track plan of ${selected.name}: ${selected.description}${sceneText ? ` suggested scenery: ${sceneText}.` : ''}`"
             :viewBox="viewBox(selected, 60)"
             style="margin: 8px 0"
           >
             <polygon class="dg-outline" :points="points(selected)" />
+            <template v-if="scene">
+              <polygon
+                v-for="(l, i) in scene.lakes"
+                :key="`w${i}`"
+                :points="poly(l)"
+                class="sc-water"
+              />
+              <g v-for="(layers, i) in scene.hills" :key="`h${i}`" class="sc-hill">
+                <polygon v-for="(layer, k) in layers" :key="k" :points="poly(layer)" />
+              </g>
+              <rect
+                v-for="(s, i) in scene.structures"
+                :key="`s${i}`"
+                :x="s.x - 15"
+                :y="s.y - 12"
+                width="30"
+                height="24"
+                class="sc-structure"
+              />
+              <circle
+                v-for="(t, i) in scene.trees"
+                :key="`t${i}`"
+                :cx="t.x"
+                :cy="t.y"
+                :r="6 * t.size"
+                class="sc-tree"
+              />
+            </template>
             <path class="dg-track" :d="selected.thumb" />
           </svg>
           <p style="margin: 0; font-size: 15px">{{ selected.description }}</p>
@@ -193,6 +250,10 @@ async function blank() {
             {{ footprint(selected) }} · {{ selected.pieces }} pieces · {{ selected.difficulty }} ·
             {{ selected.trains }} {{ selected.trains === 1 ? 'train' : 'trains' }}
           </p>
+          <label class="check" style="margin-top: 8px">
+            <input v-model="withScenery" type="checkbox" data-test="with-scenery" />
+            bring the suggested scenery<span v-if="sceneText" class="lb">: {{ sceneText }}</span>
+          </label>
           <button
             type="button"
             class="primary"

@@ -71,6 +71,8 @@ const benchworkSchema = z.strictObject({
   /** Indices of outline edges you can stand at. Absent means every edge. */
   reachable: z.array(z.number().int().min(0).max(255)).max(256).optional(),
   /** The room or furniture the layout has to fit in. */
+  /** Coffee table only: clear height under the glass. */
+  clearHeight: z.number().min(25).max(600).optional(),
   space: z
     .strictObject({
       width: z.number().positive().max(MAX_LENGTH),

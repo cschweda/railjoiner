@@ -34,6 +34,8 @@ export interface PremadeDef {
   outline?: (graph: TrackGraph, margin: number, bounds: Bounds) => Point[]
   /** True for a line with two ends and no loop. Shelf layouts are taken to be this already. */
   pointToPoint?: boolean
+  /** Clear table between the track and the edge, when the usual 2 1/2 in will not fit. */
+  margin?: number
   /** Flex runs laid after the pieces, each from one open end to another. Named f1, f2, ... */
   flex?: { from: string; to: string }[]
   /** Even grades, applied in order: from one endpoint to another along the shorter way. */
@@ -153,6 +155,7 @@ const K = {
   s124: { part: 'kato-unitrack:20-020' },
   s62: { part: 'kato-unitrack:20-040' },
   s186: { part: 'kato-unitrack:20-010' },
+  c249: { part: 'kato-unitrack:20-100' },
   s64: { part: 'kato-unitrack:20-030' },
   s45: { part: 'kato-unitrack:20-091' },
   c315: { part: 'kato-unitrack:20-120' },
@@ -557,6 +560,162 @@ function katoDoubleCrossover(): PlanStep[] {
   ]
 }
 
+/**
+ * 4 x 8 ft: the twice-around stretched to fill the sheet, with a three-track yard beside it.
+ * The yard leaves the main line by a turnout at the top of the level side, so nothing is
+ * switched on a grade.
+ */
+function atlasSheetTwiceAround(): PlanStep[] {
+  const b = 349.25 * Math.SQRT1_2
+  return [
+    { ...A.s, at: { x: -b, y: -b, heading: 45 } },
+    A.s,
+    A.s125,
+    A.s, // p4: under the crossing
+    A.s25,
+    A.s,
+    A.s06,
+    ...lobe(A.c975, A.h975, (s) => s), // p8 to p18
+    A.s06,
+    A.s,
+    A.s25,
+    A.s, // p22: over the crossing
+    A.s125,
+    A.s,
+    A.s,
+    ...repeat(4, A.curve),
+    A.half,
+    ...repeat(4, A.s), // p31 to p34, coming down
+    ...repeat(3, A.curve), // p35 to p37
+    ...repeat(7, A.s),
+    ...repeat(3, A.curve),
+    ...repeat(3, A.s), // p48 to p50
+    { ...A.right, attach: 1, exit: 0 }, // p51: the yard lead trails off here
+    A.half,
+    ...repeat(4, A.curve),
+    // The yard: three tracks beside the main line, running down the sheet.
+    { ...A.back, from: 'p51.2' }, // p57
+    A.right, // p58
+    A.s,
+    A.s,
+    A.s25,
+    A.bumper,
+    { ...A.right, from: 'p58.2' }, // p63
+    A.back,
+    A.s25,
+    A.bumper,
+    { ...A.back, from: 'p63.2' },
+    A.back,
+    A.bumper,
+  ]
+}
+
+/**
+ * 4 x 8 ft: a double-track main round the edge of the sheet, with a three-track yard and an
+ * industry spur inside it. The corners are 11 in radius outside and 9 3/4 in inside.
+ */
+function atlasSheetDoubleTrack(): PlanStep[] {
+  const lap = (curve: PlanStep, bottom: PlanStep[], top: PlanStep[]): PlanStep[] => [
+    ...bottom,
+    ...repeat(3, curve),
+    ...repeat(3, A.s),
+    ...repeat(3, curve),
+    ...top,
+    ...repeat(3, curve),
+    ...repeat(3, A.s),
+    ...repeat(3, curve),
+  ]
+  const outer = lap(A.curve, repeat(12, A.s), repeat(12, A.s))
+  const [first, ...inner] = lap(
+    A.c975,
+    [A.right, ...repeat(11, A.s)], // p43: the yard throat
+    [...repeat(8, A.s), A.right, ...repeat(3, A.s)], // p72: the industry spur
+  ) as [PlanStep, ...PlanStep[]]
+  return [
+    ...outer,
+    { ...first, at: { x: 0, y: -1.25 * IN, heading: 180 } },
+    ...inner,
+    { ...A.right, from: 'p43.2' }, // p85
+    A.back,
+    ...repeat(3, A.s),
+    A.bumper,
+    { ...A.right, from: 'p85.2' }, // p91
+    A.back,
+    A.back,
+    ...repeat(3, A.s),
+    A.bumper,
+    { ...A.back, from: 'p91.2' },
+    A.back,
+    A.back,
+    A.s,
+    A.s,
+    A.bumper,
+    { ...A.back, from: 'p72.2' },
+    A.s,
+    A.s,
+    A.bumper,
+  ]
+}
+
+/**
+ * 2 x 4 ft: the largest oval that fits, on 9 3/4 in radius curves, with a spur inside from
+ * each straight, facing opposite ways.
+ */
+function atlasSmallOval(): PlanStep[] {
+  return [
+    A.right, // p1
+    ...repeat(3, A.s),
+    ...repeat(6, A.c975),
+    A.right, // p11
+    ...repeat(3, A.s),
+    ...repeat(6, A.c975),
+    { ...A.back, from: 'p1.2' },
+    A.s,
+    A.bumper,
+    { ...A.back, from: 'p11.2' },
+    A.s,
+    A.bumper,
+  ]
+}
+
+/** 2 x 4 ft in Unitrack: an oval on 249 mm radius curves with one spur inside. */
+function katoSmallOval(): PlanStep[] {
+  return [
+    K.right, // p1
+    K.s248,
+    K.s62,
+    ...repeat(4, K.c249),
+    K.s248,
+    K.s248,
+    ...repeat(4, K.c249),
+    { ...K.back, from: 'p1.2' },
+    K.s124,
+    K.bumper,
+  ]
+}
+
+/** A coffee table in Atlas track: the oval that fits 24 x 48 in, with one spur inside. */
+function atlasCoffeeTable(): PlanStep[] {
+  return [
+    A.right, // p1
+    ...repeat(3, A.s),
+    ...repeat(6, A.c975),
+    ...repeat(4, A.s),
+    ...repeat(6, A.c975),
+    { ...A.back, from: 'p1.2' },
+    A.s,
+    A.bumper,
+  ]
+}
+
+/** A coffee table in Unitrack: a plain oval, for a train that just runs under the glass. */
+function katoCoffeeTable(): PlanStep[] {
+  return [K.s248, K.s248, ...repeat(4, K.c249), K.s248, K.s248, ...repeat(4, K.c249)]
+}
+
+const COFFEE = { type: 'coffee-table', minWidth: 48 * IN, minDepth: 24 * IN } as const
+const SMALL = { type: 'open-grid', minWidth: 48 * IN, minDepth: 24 * IN } as const
+const SHEET = { type: 'open-grid', minWidth: 96 * IN, minDepth: 48 * IN } as const
 const WALLS = { type: 'around-walls' } as const
 
 const SHELF = { type: 'shelf', minDepth: 12 * IN } as const
@@ -915,5 +1074,90 @@ export const PREMADE: PremadeDef[] = [
     pointToPoint: true,
     table: WALLS,
     outline: (graph, _margin, table) => uOutline(graph, table.width, table.depth, 'e', 12 * IN),
+  },
+  {
+    id: 'atlas-4x8-twice-around-yard',
+    name: '4 × 8, twice around with yard',
+    shape: 'table',
+    catalog: 'atlas-c80',
+    difficulty: 'some experience',
+    trains: 1,
+    description:
+      'A full sheet of plywood: the track laps the table twice, climbing over itself on piers, with a three-track yard beside it.',
+    steps: atlasSheetTwiceAround(),
+    slackJoints: 1,
+    ramps: [
+      { from: 'p5.0', to: 'p22.0', z: [0, PIER] },
+      { from: 'p22.1', to: 'p37.1', z: [PIER, 0] },
+    ],
+    support: 'piers',
+    rules: { clearance: PIER },
+    table: SHEET,
+  },
+  {
+    id: 'atlas-4x8-double-track-yard',
+    name: '4 × 8, double-track main with yard',
+    shape: 'table',
+    catalog: 'atlas-c80',
+    difficulty: 'some experience',
+    trains: 2,
+    description:
+      'A full sheet of plywood: two trains circle on a double-track main while a three-track yard and an industry spur inside it give a third job to do.',
+    steps: atlasSheetDoubleTrack(),
+    feeders: [{ at: 'p43', source: 'packB' }],
+    roster: 2,
+    table: SHEET,
+  },
+  {
+    id: 'atlas-2x4-oval-two-spurs',
+    name: '2 × 4, oval with two spurs',
+    shape: 'table',
+    catalog: 'atlas-c80',
+    difficulty: 'first layout',
+    trains: 1,
+    description:
+      'A layout for a 2 × 4 ft board: the largest oval that fits, on 9 3/4 in radius curves, with a spur off each straight. Short locomotives and cars run best on curves this tight.',
+    steps: atlasSmallOval(),
+    table: SMALL,
+    margin: 2 * IN,
+  },
+  {
+    id: 'kato-2x4-oval-spur',
+    name: '2 × 4, oval with spur',
+    shape: 'table',
+    catalog: 'kato-unitrack',
+    difficulty: 'first layout',
+    trains: 1,
+    description:
+      'A layout for a 2 × 4 ft board: an oval on 249 mm radius curves with a spur inside. Short locomotives and cars run best on curves this tight.',
+    steps: katoSmallOval(),
+    table: SMALL,
+    margin: 2 * IN,
+  },
+  {
+    id: 'atlas-coffee-table-oval-spur',
+    name: 'coffee table, oval with spur',
+    shape: 'table',
+    catalog: 'atlas-c80',
+    difficulty: 'first layout',
+    trains: 1,
+    description:
+      'A 24 × 48 in shadow-box coffee table: an oval on 9 3/4 in radius curves with one spur, under a glass top. The benchwork view lists the case and the glass.',
+    steps: atlasCoffeeTable(),
+    table: COFFEE,
+    margin: 2 * IN,
+  },
+  {
+    id: 'kato-coffee-table-oval',
+    name: 'coffee table, oval',
+    shape: 'table',
+    catalog: 'kato-unitrack',
+    difficulty: 'first layout',
+    trains: 1,
+    description:
+      'A 24 × 48 in shadow-box coffee table: a plain oval on 249 mm radius curves, for a train that just runs under the glass. The benchwork view lists the case and the glass.',
+    steps: katoCoffeeTable(),
+    table: COFFEE,
+    margin: 2 * IN,
   },
 ]

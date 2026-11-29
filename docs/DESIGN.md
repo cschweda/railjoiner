@@ -1,6 +1,6 @@
 # Railjoiner: design document
 
-railjoiner.com. Draft 14, 2026-11-29.
+railjoiner.com. Draft 16, 2026-11-29.
 
 **Precedence:** this document wins over `docs/UI.md`, and `docs/UI.md` wins over the mockups in `ui/`. Color and type tokens live only in `docs/UI.md`.
 
@@ -58,14 +58,15 @@ Each view is an item in the index column. A parts list with maker part numbers a
 
 **The deployment target is Netlify. Railjoiner does not use a DigitalOcean droplet or any other server.**
 
-- The build output is static files only (`nuxt generate`): no serverless or edge functions, no database, no accounts.
+- The build output is static files (`nuxt generate`), plus **one serverless function**, described below. There is no database and there are no accounts.
 - Everything runs in the visitor's browser: the editor, the electrical and physics simulation, the 3D views and the photo render.
 - Layouts live in the browser (IndexedDB) and move between machines as exported files.
 - Catalogs and premade layouts ship as static JSON. Buy links open the shop's own site.
 - A `netlify.toml` in the repository holds the build command, the publish directory, long-lived cache headers for hashed assets, and the cross-origin isolation headers (`Cross-Origin-Opener-Policy`, `Cross-Origin-Embedder-Policy`) if multi-threaded workers are adopted later.
 - **Analytics:** the production site loads Plausible, which counts page views without cookies or personal data. It is the one third-party request the site makes. It is left out of local builds, CI and the staging deploy, and nothing about a layout is ever sent.
+- **Reports:** "report a problem" and "suggest an idea" can be sent straight from the app. The page posts to its own site, where a Netlify Function (`apps/web/netlify/report.mjs`, adapted from Drafter's) passes the report to the maintainer by email through Resend. It is the only server-side code, and the app works fully without it: when the function is missing or not configured, the dialog opens a GitHub issue with the text filled in instead. The function is configured by three environment variables set in Netlify and never in the repository: `RESEND_API_KEY`, `REPORT_TO` and `REPORT_FROM`. Because a public form that sends email invites abuse, the recipient is fixed, a hidden field catches bots, a form filled in under three seconds is refused, every field has a size limit, requests must come from the site's own page as JSON, and each address and the site as a whole are limited per minute.
 - **Deploys:** production deploys come from `main` only and cost build credits. All work is batched on the long-lived `staging` branch, which Netlify builds for free as a branch deploy. `staging` is merged into `main` (a merge commit, never a squash) only when the owner says so.
-- A feature that would need a server (a sharing gallery, cloud sync, live prices, multi-user sessions) is out of scope. If one is ever added it must be optional, and the app must keep working fully without it.
+- Any other feature that would need a server (a sharing gallery, cloud sync, live prices, multi-user sessions) is out of scope. If one is ever added it must be optional, and the app must keep working fully without it.
 
 ### Storage and data safety
 
@@ -262,8 +263,9 @@ Part numbers and dimensions must be loaded from the makers' current catalogs and
 - Filter by shape, by track system and by the space available.
 - A premade layout opens as a normal editable plan with its parts list ready. Opening one makes a copy with a new id; the premade file is never changed.
 - **How they are made:** each layout is written as the list of steps that lays it (`packages/layouts/src/defs.ts`), with optional flex runs between named open ends, even grades between named endpoints, gaps, extra feeders, switches and limits. L and U tabletops are cut to fit: the largest corner or slot that keeps 2 1/2 in clear of the track is taken out of the rectangle. A test builds every one, checks that it closes and passes every layout check on its own tabletop, and compares it with the generated file in `data/`. The library loads a small index with a line-drawing thumbnail; each layout is its own file, fetched when chosen.
-- **All 22 are built, in 28 files across the two systems.** Fourteen layouts are in Atlas Code 80 only, two in Kato Unitrack only (figure 8 with crossing, double-track with crossovers) and six in both. A layout is offered in a system only when that system's pieces close it and the part dimensions can be stood behind: Atlas does not publish the size of its Code 80 crossings, so the level figure 8 is Kato only. The elevated plans (double-track elevated loop, twice around, figure 8 over and under) stand on Atlas piers and carry their own clearance limit of 1 11/16 in, the height of a pier. The oval with reversing loop is the one plan that uses flex, for the track cut across the oval.
-- **Suggested scenery and elevations:** *not built.* The idea: each premade layout carries an optional starting scene stored in the same document (hills, a tunnel, a lake, a town), shown as an overlay in the library preview, with switches for what comes along when the layout is opened. Elevations already come with the layouts that need them.
+- **All 22 are built, and six more by size, in 34 files across the two systems.** Fourteen of the 22 are in Atlas Code 80 only, two in Kato Unitrack only (figure 8 with crossing, double-track with crossovers) and six in both. A layout is offered in a system only when that system's pieces close it and the part dimensions can be stood behind: Atlas does not publish the size of its Code 80 crossings, so the level figure 8 is Kato only. The elevated plans (double-track elevated loop, twice around, figure 8 over and under) stand on Atlas piers and carry their own clearance limit of 1 11/16 in, the height of a pier. The oval with reversing loop is the one plan that uses flex, for the track cut across the oval.
+- **Layouts by board size.** Beyond the 22: two for a 4 × 8 ft sheet (a twice-around with a yard beside it; a double-track main round the edge with a three-track yard and an industry spur inside) and two for a 2 × 4 ft board (an Atlas oval with two spurs on 9 3/4 in radius; a Kato oval with a spur on 249 mm radius, with 2 in of clear table at the edge instead of 2 1/2). Two more are 24 × 48 in shadow-box coffee tables (an Atlas oval with a spur; a plain Kato oval). A test checks each is exactly the size it is named for. More sizes are wanted.
+- **Suggested scenery:** *built.* Every premade layout carries a starting scene in its document: a hill and a lake in the open ground, a house, and two clumps of trees. It is worked out by rule, the same way for every layout: the largest clear circle on the table takes the hill, the next the lake, and so on, all at least 28 mm from the track, so nothing suggested is a tunnel or a bridge. The library preview draws it, and a switch, "bring the suggested scenery", decides whether it comes along when the layout is opened. Afterwards it is ordinary scenery. Hand-made scenes, and more than one per layout, are not built. Elevations come with the layouts that need them.
 - **Rights:** bundled layouts are original designs, or reproduce a maker's own set as sold. Published track plans from books and magazines are not copied.
 
 ## 6. Benchwork
@@ -277,6 +279,7 @@ Part numbers and dimensions must be loaded from the makers' current catalogs and
 - Check: warn when a turnout motor or feeder lands on a cross member.
 - **Frame:** rails follow the outline. Cross members run the short way at the chosen spacing; the rails that run the long way are cut full length and the others fit between them. Legs go at every corner and along any edge longer than 6 ft. A wall shelf gets brackets on the edges that cannot be stood at.
 - **Cut list:** equal cuts are grouped, then packed into 8 ft boards, longest first, with a note for any cut longer than a board. Foam and plywood are counted in 4 × 8 ft sheets.
+- **Coffee table from scratch:** the style is a shadow box. For a rectangular top the engine works out the case and the glass: four sides of 3/4 in stock round the frame, as tall as the frame, the foam, the clear height and the glass together; a ledge inside for the glass; and tempered 1/4 in glass 1/16 in short of the opening all round. The clear height under the glass is kept with the layout (`benchwork.clearHeight`, 5 to 8 in, 6 by default), and the view warns when a hill is too tall for it.
 - **Tabletop:** a rectangle, an L or a U from a few numbers, kept as an outline polygon. A sloping outline is drawn with its rails only.
 - Lumber and sheets are counted on the benchwork view. Putting them in the parts list with the track is still to do, as is the print-ready PDF.
 
@@ -366,6 +369,16 @@ The limit on realism is asset quality (models, textures, ballast and foliage det
 - **R** rotates a free piece by 15° (Shift for 1°), **Delete** removes, arrow keys with **Alt** nudge a free piece, **Ctrl/Cmd+Z** and **Shift+Ctrl/Cmd+Z** undo and redo.
 - A pieces table beside the canvas lists every piece with its part number and joins, as a second way to reach and select anything.
 
+### Settings and About
+
+Two buttons at the foot of the index column, modeled on Drafter's. **Settings** is a dialog for what belongs to the browser and not to a layout: units, theme, and where "where to buy" links go. **About** is a menu: about railjoiner, report a problem, suggest an idea, copy technical details, and the source on GitHub. The About dialog shows the version (from `apps/web/package.json`), the build's commit and date, the system, the browser, the license and who made it.
+
+Both report forms carry the **technical details** automatically, and show them before anything is sent: the version and build, the system and browser, the screen size, units and theme, and the size of the open layout as counts (pieces, flex runs, hills, trains, catalog versions). Never the layout's name or its contents. A reply address is optional.
+
+### Right-click menus
+
+Right-clicking something on a drawing opens a menu of what can be done with it, in place of the browser's own menu: a piece of track on the plan (feed power, swap wires, gap a joint, where to buy, delete), a hill, lake, road or structure on the scenery drawing (add or remove a layer, turn, move, remove), open ground there (add a hill, lake, trees or structure where the pointer is), the nearest edge of the table on the benchwork drawing (whether you can stand at it), and a turnout or the layout on the run view. On the plan the menu key and Shift+F10 open the menu for the selected piece. The menu follows the menu pattern: arrow keys, Enter, Escape, focus returned. Nothing is only in a menu: every action is also in the panel beside the drawing.
+
 ## 10a. UI direction: Line diagram (chosen)
 
 The chosen look is Option C on the view concepts canvas. Its principles, tokens, focus style and the mapping onto Nuxt UI are specified in `docs/UI.md`, and only there. Standalone reference screens are in `ui/`.
@@ -387,7 +400,7 @@ Two rules that touch the design as a whole:
 
 1. **Track editor, 2D, sectional track.** *Built.* Engine geometry and track graph, Atlas Code 80 and Kato Unitrack catalogs, snap and join, undo, save and load, parts list with part numbers, packs and buy links. No flex, no elevation editing, no blocks.
 2. **Flex track and elevations.** *Built.* Flex chains with easements, heights on connection points, grades, over-and-under crossings, the layout checks list.
-3. **Premade layouts and benchwork.** *Built, except suggested scenery.* Layout library with all 22 layouts, benchwork view, cut list, print.
+3. **Premade layouts and benchwork.** *Built.* Layout library with the 22 layouts and six more by board size, each with suggested scenery; benchwork view, cut list, print.
 4. **Run mode, 2D top-down.** *Built.* Strict wiring schema, gaps, blocks, feeders, one DC pack, one locomotive, turnout control, shorts. Proves the electrical and physics core before any 3D.
 5. **3D and cab view.** *Built at the first rendering tier.* Scene builder, three cameras, extruded track and roadbed.
 6. **Foam terrain and scenery.** *Built.* Layer editor, templates, tunnels, bridges, roads, structures, trees, hills made from numbers or drawn by hand, inclines and piers under raised track.

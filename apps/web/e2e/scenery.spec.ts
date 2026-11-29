@@ -18,6 +18,8 @@ test('shape foam terrain over a premade oval and print its templates', async ({ 
     .getByRole('button', { name: /^basic oval/ })
     .first()
     .click()
+  // Start from bare ground: leave the suggested scenery behind.
+  await page.locator('[data-test="with-scenery"]').uncheck()
   await page.getByRole('button', { name: 'open in planner' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'plan' })).toBeVisible()
   await page.getByRole('link', { name: 'scenery', exact: true }).click()
@@ -124,6 +126,8 @@ test('draw a road across the track and a hill by hand, and see raised track held
     .getByRole('button', { name: /^figure 8 over and under/ })
     .first()
     .click()
+  // Start from bare ground: leave the suggested scenery behind.
+  await page.locator('[data-test="with-scenery"]').uncheck()
   await page.getByRole('button', { name: 'open in planner' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'plan' })).toBeVisible()
   await page.getByRole('link', { name: 'scenery', exact: true }).click()

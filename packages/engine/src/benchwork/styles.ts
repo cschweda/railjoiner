@@ -116,20 +116,22 @@ export const STYLES: Record<StyleId, BenchworkStyle> = {
   'coffee-table': {
     id: 'coffee-table',
     name: 'coffee table',
-    summary: 'A small layout under glass.',
+    summary: 'A shadow-box table: a small layout in a case under a glass top.',
     frame: true,
     lumber: '1x4',
     crossMemberSpacing: 16 * IN,
     support: 'legs',
-    railHeight: 17 * IN,
+    // The layout sits low so that the glass, 6 in above it, is at 18 in.
+    railHeight: 11.75 * IN,
     plywood: 0,
     foam: 2 * IN,
     depthLimit: null,
     tips: [
-      '24 × 48 in is a typical top. Check the minimum radius the footprint allows before choosing a table.',
-      'Allow 2 in of foam base, the track, and then clear height to the underside of the glass. 4 in above the rails clears N scale buildings and trees; a hill needs more.',
-      'Cover it with tempered glass or acrylic resting on a ledge, removable for access. Never fixed.',
-      'Leave a slot for the power pack lead, and a gap or grille so heat and humidity do not build up.',
+      '24 × 48 in is a typical top, and the baseline here. Check the minimum radius the footprint allows before choosing a size.',
+      'It is a shadow box: the sides rise past the layout and the glass rests on a ledge inside them. Allow 5 to 8 in from the ground of the layout to the underside of the glass. 5 in clears N scale buildings and trees; a three-layer hill needs 6.',
+      'Order tempered glass, 1/4 in thick, with polished edges, cut to the size in the list. It lifts out for access: never fix it down. Acrylic is lighter and scratches.',
+      'Leave a slot for the power pack lead, and a gap or grille low in one side so heat and humidity do not build up.',
+      'Put the top of the glass 16 to 18 in from the floor. This is a display table, not a puzzle table: nothing slides or folds.',
     ],
   },
   shelf: {

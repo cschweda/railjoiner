@@ -33,6 +33,7 @@ import {
   type Point,
 } from '@railjoiner/engine'
 import { STRUCTURES, structureSpec } from '@railjoiner/catalogs'
+import { menuPoint, openMenu, type MenuItem } from '~/lib/menu'
 import { showLayout, tunnelMouths } from '~/lib/scene3d'
 import { announce, session, slug } from '~/lib/session'
 import { formatLength, fromDisplay, toDisplay } from '~/lib/units'
@@ -135,6 +136,92 @@ function onDrawingClick(e: MouseEvent) {
   mark.x = Math.round(point.x)
   mark.y = Math.round(point.y)
   if (sketching.value) addSketchPoint()
+}
+
+/**
+ * The right-click menu on the drawing. On a hill, a lake, a road or a structure it selects
+ * that thing and offers what can be done with it; on open ground it moves the marked point
+ * there and offers what can be added.
+ */
+function onDrawingMenu(e: MouseEvent) {
+  const at = menuPoint(e)
+  const svg = e.currentTarget as SVGSVGElement
+  const point = at.byKeyboard
+    ? { x: mark.x, y: mark.y }
+    : new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse())
+  const { x, y } = point
+  const locked = session.readOnly.value
+  const structure = structures.value.find((s) => {
+    const turn = (-s.rot * Math.PI) / 180
+    const lx = (x - s.x) * Math.cos(turn) - (y - s.y) * Math.sin(turn)
+    const ly = (x - s.x) * Math.sin(turn) + (y - s.y) * Math.cos(turn)
+    return (
+      Math.abs(lx) <= (s.spec?.width ?? 20) / 2 + 4 && Math.abs(ly) <= (s.spec?.depth ?? 20) / 2 + 4
+    )
+  })
+  const road = roads.value.find((r) => onRoad({ r }, x, y, 3))
+  const hillAt = [...hills.value].reverse().find((h) => pointInOutline(x, y, h.hill.layers[0]!))
+  const lake = lakes.value.find((l) => pointInOutline(x, y, l.outline))
+  const found = structure
+    ? ({ kind: 'structure', id: structure.id, name: structure.spec?.name ?? 'structure' } as const)
+    : road
+      ? ({ kind: 'road', id: road.id, name: `road ${roads.value.indexOf(road) + 1}` } as const)
+      : hillAt
+        ? ({
+            kind: 'hill',
+            id: hillAt.id,
+            name: `hill ${hills.value.indexOf(hillAt) + 1}`,
+          } as const)
+        : lake
+          ? ({ kind: 'lake', id: lake.id, name: `lake ${lakes.value.indexOf(lake) + 1}` } as const)
+          : null
+  if (!found) {
+    mark.x = Math.round(x)
+    mark.y = Math.round(y)
+    openMenu(at, 'add here', [
+      { label: 'add a hill here', run: addHill, disabled: locked },
+      { label: 'add a lake here', run: addLake, disabled: locked },
+      { label: 'add trees here', run: addClump, disabled: locked },
+      {
+        label: `add a ${structureSpec(structurePart.value)?.name ?? 'structure'} here`,
+        run: addStructure,
+        disabled: locked,
+      },
+      { label: 'add this point to the sketch', run: addSketchPoint },
+    ])
+    return
+  }
+  selected.value = { kind: found.kind, id: found.id }
+  const items: MenuItem[] = []
+  if (found.kind === 'hill' && hillAt) {
+    const layers = hillAt.hill.layers.length
+    const setLayers = (n: number) =>
+      hillAt.hill.made ? setRecipe('layers', String(n)) : setDrawnLayers(String(n))
+    items.push(
+      {
+        label: 'add a layer of foam',
+        run: () => setLayers(layers + 1),
+        disabled: locked || layers >= 16,
+      },
+      {
+        label: 'take a layer off',
+        run: () => setLayers(layers - 1),
+        disabled: locked || layers <= 1,
+      },
+    )
+  }
+  if (found.kind === 'structure' && structure) {
+    items.push({
+      label: 'turn it a quarter turn',
+      run: () => setStructureField('rot', String((structure.rot + 90) % 360)),
+      disabled: locked,
+    })
+  }
+  items.push(
+    { label: 'move it to the marked point', run: moveSelected, disabled: locked },
+    { label: 'remove it', run: removeSelected, disabled: locked },
+  )
+  openMenu(at, found.name, items)
 }
 
 // ------------------------------------------------------------------ the sketch
@@ -608,6 +695,7 @@ function setSheet(value: string) {
             :viewBox="viewBox"
             style="cursor: crosshair"
             @click="onDrawingClick"
+            @contextmenu.prevent="onDrawingMenu"
           >
             <polygon :points="pts(doc.benchwork.outline)" class="dg-outline" />
             <polygon
@@ -689,7 +777,7 @@ function setSheet(value: string) {
           <p class="lb">
             lines are hill layers, like contours; grey bands are roads, and a square marks each
             grade crossing. the cross is the marked point, where new things go. click the drawing to
-            move it, or type its position.
+            move it, or type its position. right-click anything for what can be done with it.
           </p>
         </template>
         <template v-else>

@@ -8,6 +8,7 @@ import { formatLength } from '~/lib/units'
  * Mounts the plain-TypeScript editor into the page. Nothing per-drag or per-frame passes
  * through Vue: the editor reads the engine's store and is told to redraw on each commit.
  */
+const emit = defineEmits<{ menu: [at: { x: number; y: number }, pieceId: string | null] }>()
 const container = ref<HTMLElement | null>(null)
 let editor: EditorView | null = null
 
@@ -23,6 +24,7 @@ onMounted(() => {
     formatLength: (mm) => formatLength(mm, session.settings.units),
     announce,
     selectionChanged: (selection) => (session.selection.value = selection),
+    contextMenu: (at, pieceId) => emit('menu', at, pieceId),
   })
   session.editor.value = editor
 })

@@ -4,18 +4,18 @@ import { tabTo } from './helpers'
 /** Phase 3: choose a premade layout, open it as a plan, and read its benchwork cut list. */
 test('open a premade layout and get a cut list for its benchwork', async ({ page }) => {
   await page.goto('/app/layouts')
-  await expect(page.locator('[data-test="count"]')).toHaveText('28 of 28 layouts')
+  await expect(page.locator('[data-test="count"]')).toHaveText('34 of 34 layouts')
 
   // Filters narrow the library.
   await page.locator('#f-system').selectOption('kato-unitrack')
-  await expect(page.locator('[data-test="count"]')).toHaveText('8 of 28 layouts')
+  await expect(page.locator('[data-test="count"]')).toHaveText('10 of 34 layouts')
   await page.locator('#f-space').selectOption('coffee')
-  await expect(page.locator('[data-test="count"]')).toHaveText('0 of 28 layouts')
+  await expect(page.locator('[data-test="count"]')).toHaveText('2 of 34 layouts')
   await page.locator('#f-space').selectOption('any')
   await page.locator('#f-shape').selectOption('L')
-  await expect(page.locator('[data-test="count"]')).toHaveText('0 of 28 layouts')
+  await expect(page.locator('[data-test="count"]')).toHaveText('0 of 34 layouts')
   await page.locator('#f-system').selectOption('any')
-  await expect(page.locator('[data-test="count"]')).toHaveText('5 of 28 layouts')
+  await expect(page.locator('[data-test="count"]')).toHaveText('5 of 34 layouts')
   await page.locator('#f-shape').selectOption('any')
 
   // Choose the Kato passing siding from the keyboard and open it.
@@ -57,4 +57,30 @@ test('open a premade layout and get a cut list for its benchwork', async ({ page
   await page.waitForTimeout(700)
   await page.reload()
   await expect(page.locator('[data-test="fit"]')).toContainText('does not fit')
+})
+
+test('a coffee table layout comes with its case and glass top', async ({ page }) => {
+  await page.goto('/app/layouts')
+  await page.locator('#f-system').selectOption('atlas-c80')
+  await page
+    .getByRole('button', { name: /^coffee table, oval with spur/ })
+    .first()
+    .click()
+  await page.getByRole('button', { name: 'open in planner' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'plan' })).toBeVisible()
+  await page.getByRole('link', { name: 'benchwork', exact: true }).click()
+
+  // A shadow box: sides, a ledge, and tempered glass a little under 24 x 48 in.
+  const box = page.locator('[data-test="shadow-box"]')
+  await expect(box.getByRole('row')).toHaveCount(5)
+  await expect(page.locator('[data-test="glass"]')).toHaveText(/47[. ].* × 23[. ]/)
+  await expect(page.locator('[data-test="box-how"]')).toContainText('6 in from the ground')
+  await expect(page.locator('[data-test="box-how"]')).toContainText('18 in from the floor')
+
+  // The clear height can be anything from 5 to 8 in; more is brought back to 8.
+  await page.locator('#clear-h').fill('12')
+  await page.locator('#clear-h').press('Tab')
+  await expect(page.locator('#clear-h')).toHaveValue('8')
+  await expect(page.locator('[data-test="box-how"]')).toContainText('20 in from the floor')
+  await expect(page.locator('[data-test="too-tall"]')).toHaveCount(0)
 })

@@ -57,14 +57,15 @@ The standard built frame. This is the app's default.
 
 ### 4. Coffee table
 
-A small layout under glass. Popular in N scale because a full oval fits.
+A shadow-box table: a small layout in a case under a glass top. Popular in N scale because a full oval fits. It is a display table, not a puzzle table: nothing slides or folds.
 
-- **Top size:** 24 × 48 in is typical. Check the minimum radius the footprint allows before choosing a table.
-- **Height:** 16 to 18 in to the top surface.
-- **Inside depth:** allow 2 in of foam base, the track, and then clear height to the underside of the glass. 4 in above the rails clears N scale buildings and trees; a hill needs more.
-- **Cover:** tempered glass or acrylic, resting on a ledge and removable for access. Never fixed.
-- **Ventilation and wiring:** a slot for the power pack lead, and a gap or grille so heat and humidity do not build up.
-- **Reach:** everything is reachable from above with the top off, so depth is not a limit here.
+- **Top size:** 24 × 48 in is typical, and the baseline for the premade coffee-table layouts. Check the minimum radius the footprint allows before choosing a size: 24 in of depth takes a 9 3/4 in radius oval with 2 in to spare at each edge.
+- **Height:** 16 to 18 in from the floor to the top of the glass.
+- **Clear height:** 5 to 8 in from the ground of the layout to the underside of the glass; 6 in is the default. 5 in clears N scale buildings and trees; a three-layer hill of 1 in foam needs 6.
+- **Built from scratch:** an open-grid frame of 1×4 with 2 in of foam on it, on short legs. Four sides of 3/4 in plywood or board are fixed round the outside of the frame, flush with its bottom edge, and rise past the layout: frame depth, plus foam, plus the clear height, plus the glass. At the defaults that is 11 3/4 in. The long sides cover the ends of the short ones.
+- **Glass:** tempered, 1/4 in thick, with polished edges, resting on a 3/4 in square ledge fixed inside the sides 1/4 in below their top edge, so the glass sits flush. Size it 1/16 in short all round so it lifts out, and measure the finished opening before ordering. Never fix it down. Acrylic is lighter and scratches.
+- **Ventilation and wiring:** a slot for the power pack lead, and a gap or grille low in one side so heat and humidity do not build up.
+- **Reach:** everything is reachable from above with the glass off, so depth is not a limit here.
 
 ### 5. Wall shelf
 
